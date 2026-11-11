@@ -35,6 +35,7 @@ vi.mock('@/lib/hooks/use-preferences', () => ({ usePreferences: () => ({ data: u
 vi.mock('@/lib/hooks/use-translated-constants', () => ({
   useClothingTypes: () => [],
   useClothingColors: () => [],
+  useColorFamilies: () => [],
   useSubtypeLabel: () => (value: string) => value,
   useTypeLabel: () => (value: string) => value,
 }))
