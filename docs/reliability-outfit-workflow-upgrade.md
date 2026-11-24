@@ -2,9 +2,9 @@
 
 ## Change 00 audit (2026-11-15)
 
-This document records the implementation boundary before any data-model change.
-It is deliberately based on the checked-out application and adapter source, not
-on a production database or assumptions about a user’s history.
+This document records the application implementation boundary before any
+data-model change. It is deliberately based on the checked-out source, not on
+a production database or assumptions about a user’s history.
 
 ### Current architecture
 
@@ -16,7 +16,6 @@ on a production database or assumptions about a user’s history.
 | Current-day feedback | `POST /api/v1/outfits/{id}/feedback` in `api/outfits.py` | The route always uses `get_user_today`; callers cannot provide an historical `worn_on`. |
 | Manual historical wear | `POST /api/v1/outfits/studio` | `mark_worn=true` creates a **new** manual outfit and its wear history. It cannot attach a wear to an existing saved suggestion. |
 | Image source | `ClothingItem.image_path`, `thumbnail_path`, `medium_path`, `original_image_path` and `ItemImage` | Signed API URLs already exist; there is no server-side deterministic outfit-board renderer. |
-| MCP bridge | sibling `hp290/wardrowbe-mcp` repository path in the homelab checkout | Existing adapter tools call the two API paths above and carry confirmation receipts in a private local journal. It currently has no `update_outfit`, unmark, correction, date lookup, or board tool. |
 
 ### Observed defect and baseline
 
@@ -29,27 +28,20 @@ ships; no production record is created or backfilled by this test.
 
 ### Delivery map
 
-The application source and the MCP adapter are distinct Git repositories. A
-reviewable change that needs both therefore has two paired commits/worktrees:
-one in this application repository and one in the homelab adapter repository.
-They must be deployed additively in this order: backend migration/read support,
-backend write support, then the matching adapter tools. The adapter must retain
-old public tool schemas until the new backend version is verified.
-
-| Change | Application files | Adapter / operational files | Dependencies |
-| --- | --- | --- | --- |
-| 00 | this document; `backend/tests/test_reliability_outfit_workflow.py` | adapter contract inventory/tests | none |
-| 01 | `models/outfit.py`, `models/item.py`, new `services/wear_service.py`, Alembic revision, API response/read serializers, reconciliation CLI, domain tests | no write cutover | 00 |
-| 02 | `api/outfits.py`, `services/wear_service.py`, schemas and API tests | `actions.py`, adapter tool schema/tests | 01 |
-| 03 | same wear service/routes and tests | `actions.py` confirmation pair and tests | 01–02 |
-| 04 | outfit revision service/routes/schema and tests | MCP update preview/commit and tests | 01 |
-| 05 | wear correction service/routes/schema and tests | MCP correction preview/commit and tests | 01, 04 |
-| 06 | outfit/event read serializers and date query | MCP read tools/tests | 01–05 |
-| 07 | image board service, authenticated endpoint, image tests | MCP binary image transport/tool tests | 06 |
-| 08 | optional feature-flagged reference-preview adapter | MCP transport/workflow documentation | 07 |
-| 09 | item schemas/model migration and tag provenance tests | item-read contract updates | 01 |
-| 10 | recommendation selection policy/tests | MCP workflow guidance and external ChatGPT snippet | 06–09 |
-| 11 | integration tests, metrics, reconciliation CLI, rollout/recovery docs | release notes, schema examples and deployment checks | throughout |
+| Change | Application files | Dependencies |
+| --- | --- | --- |
+| 00 | this document; `backend/tests/test_reliability_outfit_workflow.py` | none |
+| 01 | `models/outfit.py`, `models/item.py`, new `services/wear_service.py`, Alembic revision, API response/read serializers, reconciliation CLI, domain tests | 00 |
+| 02 | `api/outfits.py`, `services/wear_service.py`, schemas and API tests | 01 |
+| 03 | same wear service/routes and tests | 01–02 |
+| 04 | outfit revision service/routes/schema and tests | 01 |
+| 05 | wear correction service/routes/schema and tests | 01, 04 |
+| 06 | outfit/event read serializers and date query | 01–05 |
+| 07 | image board service, authenticated endpoint, image tests | 06 |
+| 08 | optional feature-flagged reference-preview adapter | 07 |
+| 09 | item schemas/model migration and tag provenance tests | 01 |
+| 10 | recommendation selection policy/tests | 06–09 |
+| 11 | integration tests, metrics, reconciliation CLI, rollout/recovery docs | throughout |
 
 ### Migration and compatibility strategy
 
@@ -80,5 +72,4 @@ old public tool schemas until the new backend version is verified.
   mapping and rollback boundary before it is enabled.
 * The existing schema has no stored account-local date for a wear event beyond
   `date`; new events will persist the requested `YYYY-MM-DD` exactly and use
-  the user timezone only to interpret relative dates at the API/MCP boundary.
-
+  the user timezone only to interpret relative dates at the API boundary.
