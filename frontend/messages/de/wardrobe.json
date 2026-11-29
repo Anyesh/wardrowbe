@@ -20,6 +20,7 @@
       "imageCount": "{count, plural, one {# Bild ausgewählt} other {# Bilder ausgewählt}}",
       "partial": "{success} hochgeladen, {failed} fehlgeschlagen",
       "queued": "{count, plural, one {# Foto zum Hochladen eingereiht} other {# Fotos zum Hochladen eingereiht}}",
+      "removeImage": "{name} entfernen",
       "resultFailed": "{count, plural, one {# Stück fehlgeschlagen} other {# Stücke fehlgeschlagen}}",
       "resultSuccess": "{success} von {total} erfolgreich hochgeladen",
       "skipAi": "KI-Analyse überspringen (mit Platzhalterwerten hinzufügen, Details später bearbeiten)",
@@ -39,6 +40,7 @@
     "notesPlaceholder": "Notizen",
     "previewAlt": "Vorschau",
     "primaryColor": "Hauptfarbe",
+    "removePhoto": "Foto entfernen",
     "selectPlaceholder": "Auswählen...",
     "singleItem": "Einzelnes Stück",
     "submit": "Stück hinzufügen",
@@ -121,6 +123,7 @@
     "confirmTitleAll": "Alle {count, plural, one {# Stück} other {# Stücke}} löschen?"
   },
   "clearFilters": "Filter zurücksetzen",
+  "filtersToggle": "{count, plural, =0 {Filter} one {Filter, # aktiv} other {Filter, # aktiv}}",
   "colorEyedropper": {
     "buttonTitle": "Farbe aus Bild wählen",
     "description": "Klicke auf das Bild, um eine Farbe auszuwählen",
@@ -152,7 +155,6 @@
     "actions": {
       "backgroundRemoveError": "Hintergrund konnte nicht entfernt werden",
       "backgroundRemoved": "Hintergrund entfernt",
-      "cancelEditing": "Bearbeitung abbrechen",
       "deleteConfirm": "Dieses Stück löschen?",
       "deleteDescription": "„{name}“ wird endgültig aus deinem Kleiderschrank gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "deleteError": "Stück konnte nicht gelöscht werden",
@@ -212,6 +214,8 @@
       "analysisInProgress": "Analyse läuft...",
       "deleteImage": "Bild löschen",
       "findMatchingOutfits": "Passende Outfits finden",
+      "nextImage": "Nächstes Bild",
+      "previousImage": "Vorheriges Bild",
       "reanalyzeAndReplace": "KI-Tags neu analysieren und ersetzen",
       "reanalyzeWithAI": "Erneut mit KI analysieren",
       "removeBackground": "Hintergrund entfernen",

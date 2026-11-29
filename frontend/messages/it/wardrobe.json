@@ -20,6 +20,7 @@
       "imageCount": "{count, plural, one {# immagine selezionata} other {# immagini selezionate}}",
       "partial": "{success} caricati, {failed} falliti",
       "queued": "{count, plural, one {# foto in coda per il caricamento} other {# foto in coda per il caricamento}}",
+      "removeImage": "Rimuovi {name}",
       "resultFailed": "{count, plural, one {# capo fallito} other {# capi falliti}}",
       "resultSuccess": "{success} di {total} caricati con successo",
       "skipAi": "Salta l’analisi IA (aggiungi con valori segnaposto, modifica i dettagli in seguito)",
@@ -39,6 +40,7 @@
     "notesPlaceholder": "Note",
     "previewAlt": "Anteprima",
     "primaryColor": "Colore principale",
+    "removePhoto": "Rimuovi foto",
     "selectPlaceholder": "Seleziona...",
     "singleItem": "Capo singolo",
     "submit": "Aggiungi capo",
@@ -121,6 +123,7 @@
     "confirmTitleAll": "{count, plural, one {Eliminare # capo?} other {Eliminare tutti i capi (#)?}}"
   },
   "clearFilters": "Cancella filtri",
+  "filtersToggle": "{count, plural, =0 {Filtri} one {Filtri, # attivo} other {Filtri, # attivi}}",
   "colorEyedropper": {
     "buttonTitle": "Scegli colore dall'immagine",
     "description": "Clicca ovunque sull'immagine per campionare un colore",
@@ -152,7 +155,6 @@
     "actions": {
       "backgroundRemoveError": "Rimozione sfondo fallita",
       "backgroundRemoved": "Sfondo rimosso",
-      "cancelEditing": "Annulla modifica",
       "deleteConfirm": "Eliminare questo capo?",
       "deleteDescription": "Questo eliminerà definitivamente \"{name}\" dal tuo guardaroba. Questa azione non può essere annullata.",
       "deleteError": "Eliminazione capo fallita",
@@ -212,6 +214,8 @@
       "analysisInProgress": "Analisi in corso...",
       "deleteImage": "Elimina immagine",
       "findMatchingOutfits": "Trova outfit abbinati",
+      "nextImage": "Immagine successiva",
+      "previousImage": "Immagine precedente",
       "reanalyzeAndReplace": "Rianalizza e sostituisci i tag IA",
       "reanalyzeWithAI": "Rianalizza con IA",
       "removeBackground": "Rimuovi sfondo",
