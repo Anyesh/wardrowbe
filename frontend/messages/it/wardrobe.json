@@ -1,6 +1,7 @@
 {
   "actions": {
-    "addItem": "Aggiungi capo"
+    "addItem": "Aggiungi capo",
+    "export": "Esporta"
   },
   "addItem": {
     "brandInputPlaceholder": "es., J.Crew",
@@ -20,6 +21,7 @@
       "imageCount": "{count, plural, one {# immagine selezionata} other {# immagini selezionate}}",
       "partial": "{success} caricati, {failed} falliti",
       "queued": "{count, plural, one {# foto in coda per il caricamento} other {# foto in coda per il caricamento}}",
+      "removeImage": "Rimuovi {name}",
       "resultFailed": "{count, plural, one {# capo fallito} other {# capi falliti}}",
       "resultSuccess": "{success} di {total} caricati con successo",
       "skipAi": "Salta l’analisi IA (aggiungi con valori segnaposto, modifica i dettagli in seguito)",
@@ -39,6 +41,7 @@
     "notesPlaceholder": "Note",
     "previewAlt": "Anteprima",
     "primaryColor": "Colore principale",
+    "removePhoto": "Rimuovi foto",
     "selectPlaceholder": "Seleziona...",
     "singleItem": "Capo singolo",
     "submit": "Aggiungi capo",
@@ -121,6 +124,7 @@
     "confirmTitleAll": "{count, plural, one {Eliminare # capo?} other {Eliminare tutti i capi (#)?}}"
   },
   "clearFilters": "Cancella filtri",
+  "filtersToggle": "{count, plural, =0 {Filtri} one {Filtri, # attivo} other {Filtri, # attivi}}",
   "colorEyedropper": {
     "buttonTitle": "Scegli colore dall'immagine",
     "description": "Clicca ovunque sull'immagine per campionare un colore",
@@ -146,13 +150,75 @@
     "loadFailed": "Caricamento capi fallito. Riprova.",
     "noItemsFound": "Nessun capo trovato con i filtri selezionati."
   },
+  "exportDialog": {
+    "copied": "Copiato negli appunti",
+    "copy": "Copia",
+    "description": "Scarica i tuoi capi come file, oppure come skill che un assistente IA può usare per consigliarti.",
+    "download": "Scarica",
+    "downloaded": "{filename} scaricato",
+    "failed": "Impossibile esportare il guardaroba. Riprova.",
+    "format": "Formato",
+    "formats": {
+      "json": {
+        "description": "Tutti gli attributi, per script e altre app.",
+        "name": "Dati JSON"
+      },
+      "markdown": {
+        "description": "I tuoi capi raggruppati per categoria, facili da leggere o da incollare ovunque.",
+        "name": "Catalogo Markdown"
+      },
+      "skill": {
+        "description": "Il tuo guardaroba con regole di stile, pronto da aggiungere come skill in un assistente IA.",
+        "name": "Skill per assistente IA (SKILL.md)"
+      },
+      "text": {
+        "description": "Una riga per capo.",
+        "name": "Testo semplice"
+      }
+    },
+    "includeProfile": "Includi le mie preferenze di stile e le mie taglie",
+    "scope": "Capi",
+    "scopeAll": "Tutto ciò che è mostrato ({count})",
+    "scopeSelected": "{count, plural, one {# capo selezionato} other {# capi selezionati}}",
+    "skillHowTo": "Aggiungi SKILL.md come skill in un assistente IA che le supporta, poi chiedigli cosa indossare oggi.",
+    "title": "Esporta il guardaroba"
+  },
+  "exportFile": {
+    "byBrand": "di {brand}",
+    "kind": "{subtype} ({type})",
+    "labels": {
+      "color": "colore: {value}",
+      "description": "Descrizione: {value}",
+      "details": "Dettagli: {value}",
+      "fit": "vestibilità: {value}",
+      "formality": "formalità: {value}",
+      "material": "materiale: {value}",
+      "notes": "Note: {value}",
+      "pattern": "motivo: {value}",
+      "season": "stagione: {value}",
+      "style": "stile: {value}"
+    },
+    "named": "«{name}»",
+    "sections": {
+      "accessories": "Accessori ({count})",
+      "bottoms": "Parti inferiori ({count})",
+      "footwear": "Calzature e calzini ({count})",
+      "fullBody": "Capi interi e completi ({count})",
+      "other": "Altro ({count})",
+      "outerwear": "Capispalla ({count})",
+      "tops": "Parti superiori ({count})"
+    },
+    "summary": "{count, plural, one {# capo, esportato il {date}} other {# capi, esportati il {date}}}",
+    "textLine": "{title}: {description}",
+    "title": "Guardaroba",
+    "withColors": "{primary} (con {others})"
+  },
   "favorites": "Preferiti",
   "itemCount": "{count, plural, one {# capo nel tuo guardaroba} other {# capi nel tuo guardaroba}}",
   "itemDetail": {
     "actions": {
       "backgroundRemoveError": "Rimozione sfondo fallita",
       "backgroundRemoved": "Sfondo rimosso",
-      "cancelEditing": "Annulla modifica",
       "deleteConfirm": "Eliminare questo capo?",
       "deleteDescription": "Questo eliminerà definitivamente \"{name}\" dal tuo guardaroba. Questa azione non può essere annullata.",
       "deleteError": "Eliminazione capo fallita",
@@ -217,6 +283,8 @@
       "analysisInProgress": "Analisi in corso...",
       "deleteImage": "Elimina immagine",
       "findMatchingOutfits": "Trova outfit abbinati",
+      "nextImage": "Immagine successiva",
+      "previousImage": "Immagine precedente",
       "reanalyzeAndReplace": "Rianalizza e sostituisci i tag IA",
       "reanalyzeWithAI": "Rianalizza con IA",
       "removeBackground": "Rimuovi sfondo",

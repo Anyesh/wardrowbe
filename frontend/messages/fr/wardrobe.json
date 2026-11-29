@@ -1,6 +1,7 @@
 {
   "actions": {
-    "addItem": "Ajouter un article"
+    "addItem": "Ajouter un article",
+    "export": "Exporter"
   },
   "addItem": {
     "brandInputPlaceholder": "ex. J.Crew",
@@ -20,6 +21,7 @@
       "imageCount": "{count, plural, one {# image sélectionnée} other {# images sélectionnées}}",
       "partial": "{success} importés, {failed} en échec",
       "queued": "{count, plural, one {# photo en attente d’import} other {# photos en attente d’import}}",
+      "removeImage": "Retirer {name}",
       "resultFailed": "{count, plural, one {# article en échec} other {# articles en échec}}",
       "resultSuccess": "{success} sur {total} téléchargés avec succès",
       "skipAi": "Ignorer l'analyse IA (ajouter avec des valeurs provisoires, modifier les détails plus tard)",
@@ -39,6 +41,7 @@
     "notesPlaceholder": "Notes",
     "previewAlt": "Aperçu",
     "primaryColor": "Couleur principale",
+    "removePhoto": "Retirer la photo",
     "selectPlaceholder": "Sélectionner...",
     "singleItem": "Article unique",
     "submit": "Ajouter un article",
@@ -121,6 +124,7 @@
     "confirmTitleAll": "{count, plural, one {Supprimer # article ?} other {Supprimer tous les # articles ?}}"
   },
   "clearFilters": "Effacer les filtres",
+  "filtersToggle": "{count, plural, =0 {Filtres} one {Filtres, # actif} other {Filtres, # actifs}}",
   "colorEyedropper": {
     "buttonTitle": "Choisir une couleur depuis l'image",
     "description": "Cliquez n'importe où sur l'image pour prélever une couleur",
@@ -146,13 +150,75 @@
     "loadFailed": "Échec du chargement des articles. Veuillez réessayer.",
     "noItemsFound": "Aucun article trouvé correspondant à vos filtres."
   },
+  "exportDialog": {
+    "copied": "Copié dans le presse-papiers",
+    "copy": "Copier",
+    "description": "Téléchargez vos vêtements sous forme de fichier, ou de skill qu'un assistant IA peut utiliser pour vous conseiller.",
+    "download": "Télécharger",
+    "downloaded": "{filename} téléchargé",
+    "failed": "Impossible d'exporter votre garde-robe. Veuillez réessayer.",
+    "format": "Format",
+    "formats": {
+      "json": {
+        "description": "Tous les attributs, pour des scripts et d'autres applications.",
+        "name": "Données JSON"
+      },
+      "markdown": {
+        "description": "Vos vêtements regroupés par catégorie, faciles à lire ou à coller n'importe où.",
+        "name": "Catalogue Markdown"
+      },
+      "skill": {
+        "description": "Votre garde-robe et des règles de style, prêtes à ajouter comme skill dans un assistant IA.",
+        "name": "Skill pour assistant IA (SKILL.md)"
+      },
+      "text": {
+        "description": "Une ligne par article.",
+        "name": "Texte brut"
+      }
+    },
+    "includeProfile": "Inclure mes préférences de style et mes tailles",
+    "scope": "Articles",
+    "scopeAll": "Tout ce qui est affiché ({count})",
+    "scopeSelected": "{count, plural, one {# article sélectionné} other {# articles sélectionnés}}",
+    "skillHowTo": "Ajoutez SKILL.md comme skill dans un assistant IA qui les prend en charge, puis demandez-lui quoi porter aujourd'hui.",
+    "title": "Exporter la garde-robe"
+  },
+  "exportFile": {
+    "byBrand": "marque : {brand}",
+    "kind": "{subtype} ({type})",
+    "labels": {
+      "color": "couleur : {value}",
+      "description": "Description : {value}",
+      "details": "Détails : {value}",
+      "fit": "coupe : {value}",
+      "formality": "formalité : {value}",
+      "material": "matière : {value}",
+      "notes": "Notes : {value}",
+      "pattern": "motif : {value}",
+      "season": "saison : {value}",
+      "style": "style : {value}"
+    },
+    "named": "« {name} »",
+    "sections": {
+      "accessories": "Accessoires ({count})",
+      "bottoms": "Bas ({count})",
+      "footwear": "Chaussures & chaussettes ({count})",
+      "fullBody": "Une pièce & costumes ({count})",
+      "other": "Autres ({count})",
+      "outerwear": "Vêtements d’extérieur ({count})",
+      "tops": "Hauts ({count})"
+    },
+    "summary": "{count, plural, one {# article, exporté le {date}} other {# articles, exportés le {date}}}",
+    "textLine": "{title} : {description}",
+    "title": "Garde-robe",
+    "withColors": "{primary} (avec {others})"
+  },
   "favorites": "Favoris",
   "itemCount": "{count, plural, one {# article dans votre garde-robe} other {# articles dans votre garde-robe}}",
   "itemDetail": {
     "actions": {
       "backgroundRemoveError": "Échec de la suppression de l'arrière-plan",
       "backgroundRemoved": "Arrière-plan supprimé",
-      "cancelEditing": "Annuler la modification",
       "deleteConfirm": "Supprimer cet article ?",
       "deleteDescription": "Cela supprimera définitivement « {name} » de votre garde-robe. Cette action est irréversible.",
       "deleteError": "Échec de la suppression de l'article",
@@ -217,6 +283,8 @@
       "analysisInProgress": "Analyse en cours...",
       "deleteImage": "Supprimer l'image",
       "findMatchingOutfits": "Trouver des tenues assorties",
+      "nextImage": "Image suivante",
+      "previousImage": "Image précédente",
       "reanalyzeAndReplace": "Réanalyser et remplacer les tags IA",
       "reanalyzeWithAI": "Ré-analyser avec l'IA",
       "removeBackground": "Supprimer l'arrière-plan",

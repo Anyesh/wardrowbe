@@ -1,6 +1,7 @@
 {
   "actions": {
-    "addItem": "添加单品"
+    "addItem": "添加单品",
+    "export": "导出"
   },
   "addItem": {
     "brandInputPlaceholder": "例如：优衣库",
@@ -20,6 +21,7 @@
       "imageCount": "{count, plural, one {已选择 # 张图片} other {已选择 # 张图片}}",
       "partial": "{success} 件上传成功，{failed} 件失败",
       "queued": "{count, plural, one {# 张照片已排队等待上传} other {# 张照片已排队等待上传}}",
+      "removeImage": "移除 {name}",
       "resultFailed": "{count, plural, one {# 件单品上传失败} other {# 件单品上传失败}}",
       "resultSuccess": "{total} 件中 {success} 件上传成功",
       "skipAi": "跳过 AI 分析（使用占位值添加，稍后编辑详情）",
@@ -39,6 +41,7 @@
     "notesPlaceholder": "备注",
     "previewAlt": "预览",
     "primaryColor": "主要颜色",
+    "removePhoto": "移除照片",
     "selectPlaceholder": "选择...",
     "singleItem": "单件",
     "submit": "添加单品",
@@ -121,6 +124,7 @@
     "confirmTitleAll": "删除全部 {count, plural, one {# 件单品} other {# 件单品}}？"
   },
   "clearFilters": "清除筛选",
+  "filtersToggle": "{count, plural, =0 {筛选} other {筛选，已启用 # 项}}",
   "colorEyedropper": {
     "buttonTitle": "从图片取色",
     "description": "点击图片上任意位置取色",
@@ -146,13 +150,75 @@
     "loadFailed": "加载单品失败，请重试。",
     "noItemsFound": "没有找到符合筛选条件的单品。"
   },
+  "exportDialog": {
+    "copied": "已复制到剪贴板",
+    "copy": "复制",
+    "description": "将你的衣物下载为文件，或下载为 AI 助手可用来为你搭配的技能。",
+    "download": "下载",
+    "downloaded": "已下载 {filename}",
+    "failed": "无法导出你的衣柜，请重试。",
+    "format": "格式",
+    "formats": {
+      "json": {
+        "description": "包含所有属性，适用于脚本和其他应用。",
+        "name": "JSON 数据"
+      },
+      "markdown": {
+        "description": "按类别分组的衣物清单，便于阅读或粘贴到任何地方。",
+        "name": "Markdown 目录"
+      },
+      "skill": {
+        "description": "包含你的衣柜和搭配规则，可作为技能添加到 AI 助手中。",
+        "name": "AI 助手技能（SKILL.md）"
+      },
+      "text": {
+        "description": "每件单品一行。",
+        "name": "纯文本"
+      }
+    },
+    "includeProfile": "包含我的风格偏好和尺码",
+    "scope": "单品",
+    "scopeAll": "当前显示的全部（{count}）",
+    "scopeSelected": "{count, plural, other {已选 # 件}}",
+    "skillHowTo": "在支持技能的 AI 助手中将 SKILL.md 添加为技能，然后问它今天穿什么。",
+    "title": "导出衣柜"
+  },
+  "exportFile": {
+    "byBrand": "品牌：{brand}",
+    "kind": "{subtype}（{type}）",
+    "labels": {
+      "color": "颜色：{value}",
+      "description": "描述：{value}",
+      "details": "详情：{value}",
+      "fit": "版型：{value}",
+      "formality": "正式程度：{value}",
+      "material": "材质：{value}",
+      "notes": "备注：{value}",
+      "pattern": "图案：{value}",
+      "season": "季节：{value}",
+      "style": "风格：{value}"
+    },
+    "named": "“{name}”",
+    "sections": {
+      "accessories": "配饰（{count}）",
+      "bottoms": "下装（{count}）",
+      "footwear": "鞋袜（{count}）",
+      "fullBody": "连身装与套装（{count}）",
+      "other": "其他（{count}）",
+      "outerwear": "外套（{count}）",
+      "tops": "上装（{count}）"
+    },
+    "summary": "{count, plural, other {# 件单品}}，导出于 {date}",
+    "textLine": "{title}：{description}",
+    "title": "衣柜",
+    "withColors": "{primary}（含{others}）"
+  },
   "favorites": "收藏",
   "itemCount": "{count, plural, one {衣柜中有 # 件单品} other {衣柜中有 # 件单品}}",
   "itemDetail": {
     "actions": {
       "backgroundRemoveError": "去除背景失败",
       "backgroundRemoved": "背景已去除",
-      "cancelEditing": "取消编辑",
       "deleteConfirm": "确定删除此单品？",
       "deleteDescription": "这将从你的衣柜中永久删除「{name}」。此操作无法撤销。",
       "deleteError": "删除单品失败",
@@ -217,6 +283,8 @@
       "analysisInProgress": "分析进行中...",
       "deleteImage": "删除图片",
       "findMatchingOutfits": "寻找搭配穿搭",
+      "nextImage": "下一张图片",
+      "previousImage": "上一张图片",
       "reanalyzeAndReplace": "重新分析并替换 AI 标签",
       "reanalyzeWithAI": "AI 重新分析",
       "removeBackground": "去除背景",

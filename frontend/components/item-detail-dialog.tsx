@@ -63,12 +63,14 @@ import {
 } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { SplitPhotoDialog } from '@/components/split-photo-dialog';
 import { ApiError } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { usePreferences, useSetItemExcluded } from '@/lib/hooks/use-preferences';
-import { useUpdateItem, useDeleteItem, useReanalyzeItem, useRotateImage, useRemoveBackground, useRestoreOriginal, useReplaceItemImage, useLogWear, useLogWash, useWashHistory, useItemWearStats, useItemWearHistory, useAddItemImage, useDeleteItemImage, useSetPrimaryImage } from '@/lib/hooks/use-items';
+import { invalidatePrimaryImageQueries } from '@/lib/hooks/cache-invalidation';
+import { useUpdateItem, useDeleteItem, useReanalyzeItem, useRotateImage, useRemoveBackground, useRestoreOriginal, useReplaceItemImage, useLogWear, useLogWash, useWashHistory, useItemWearStats, useItemWearHistory, useAddItemImage, useDeleteItemImage, useSetPrimaryImage, tagProcessingLabel } from '@/lib/hooks/use-items';
 import { CLOTHING_SUBTYPES, Item } from '@/lib/types';
 import {
   useClothingTypes,
@@ -207,6 +209,31 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const addImage = useAddItemImage();
   const deleteImage = useDeleteItemImage();
   const setPrimary = useSetPrimaryImage();
+  const queryClient = useQueryClient();
+  const removalStartedFor = useRef<{ id: string; running: boolean } | null>(null);
+  const itemId = item?.id;
+  const itemStatus = item?.status;
+  const itemKind = item?.processing_kind;
+
+  useEffect(() => {
+    removalStartedFor.current = null;
+  }, [itemId, open]);
+
+  useEffect(() => {
+    const removal = removalStartedFor.current;
+    if (!itemId || removal?.id !== itemId) return;
+    if (itemStatus === 'processing') {
+      removal.running = true;
+      return;
+    }
+    if (!removal.running) return;
+    removalStartedFor.current = null;
+    invalidatePrimaryImageQueries(queryClient, itemId);
+    setImageKey((k) => k + 1);
+    if (itemStatus === 'error' && itemKind === 'background_removal') {
+      toast.error(t('actions.backgroundRemoveError'));
+    }
+  }, [itemId, itemStatus, itemKind, queryClient, t]);
 
   useEffect(() => {
     if (item) {
@@ -342,13 +369,14 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   };
 
   const handleRemoveBackground = async () => {
+    removalStartedFor.current = { id: item.id, running: false };
     try {
       await removeBackground.mutateAsync({ id: item.id });
-      setImageKey((k) => k + 1);
-      toast.success(t('actions.backgroundRemoved'));
+      toast.success(tw('ai.removeBackgroundQueued'));
     } catch (error) {
+      removalStartedFor.current = null;
       console.error('Failed to remove background:', error);
-      toast.error(t('actions.backgroundRemoveError'));
+      toast.error(describeError(error, t('actions.backgroundRemoveError')));
     }
   };
 
@@ -376,6 +404,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   };
 
   const isAnalyzing = reanalyzeItem.isPending || item.status === 'processing';
+  const processingLabel = item.status === 'processing' ? tagProcessingLabel(item) : null;
 
   // Use signed URL from backend for better quality in detail view
   const imageUrl = item.image_url || item.image_path;
@@ -418,6 +447,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   onClick={handleToggleFavorite}
                   disabled={updateItem.isPending}
                   title={t('titles.toggleFavorite')}
+                  aria-label={t('titles.toggleFavorite')}
                 >
                   <Heart
                     className={`h-5 w-5 ${
@@ -433,6 +463,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       onClick={() => setShowPairingsDialog(true)}
                       disabled={item.status !== 'ready'}
                       title={t('titles.findMatchingOutfits')}
+                      aria-label={t('titles.findMatchingOutfits')}
                     >
                       <Layers className="h-5 w-5" />
                     </Button>
@@ -445,6 +476,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       }}
                       disabled={item.status !== 'ready'}
                       title={t('titles.suggestOutfit')}
+                      aria-label={t('titles.suggestOutfit')}
                     >
                       <Sparkles className="h-5 w-5 text-primary" />
                     </Button>
@@ -454,6 +486,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       onClick={() => handleReanalyze()}
                       disabled={isAnalyzing}
                       title={isAnalyzing ? t('titles.analysisInProgress') : t('titles.reanalyzeWithAI')}
+                      aria-label={isAnalyzing ? t('titles.analysisInProgress') : t('titles.reanalyzeWithAI')}
                     >
                       <RefreshCw
                         className={`h-5 w-5 ${isAnalyzing ? 'animate-spin text-primary' : ''}`}
@@ -476,6 +509,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   onClick={() => handleRotate('ccw')}
                   disabled={rotateImage.isPending}
                   title={t('titles.rotateLeft')}
+                  aria-label={t('titles.rotateLeft')}
                 >
                   {rotateImage.isPending ? (
                     <Loader2 className="h-5 w-5 animate-spin" />
@@ -489,6 +523,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   onClick={() => handleRotate('cw')}
                   disabled={rotateImage.isPending}
                   title={t('titles.rotateRight')}
+                  aria-label={t('titles.rotateRight')}
                 >
                   {rotateImage.isPending ? (
                     <Loader2 className="h-5 w-5 animate-spin" />
@@ -501,8 +536,11 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                     variant="ghost"
                     size="icon"
                     onClick={handleRemoveBackground}
-                    disabled={removeBackground.isPending || !item.image_url}
+                    disabled={
+                      removeBackground.isPending || !item.image_url || item.status === 'processing'
+                    }
                     title={t('titles.removeBackground')}
+                    aria-label={t('titles.removeBackground')}
                   >
                     {removeBackground.isPending ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
@@ -518,6 +556,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                     onClick={handleRestoreOriginal}
                     disabled={restoreOriginal.isPending}
                     title={t('titles.undoBackgroundRemoval')}
+                    aria-label={t('titles.undoBackgroundRemoval')}
                   >
                     {restoreOriginal.isPending ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
@@ -532,6 +571,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   onClick={() => replaceImageInputRef.current?.click()}
                   disabled={replaceImage.isPending}
                   title={t('titles.replaceImage')}
+                  aria-label={t('titles.replaceImage')}
                 >
                   {replaceImage.isPending ? (
                     <Loader2 className="h-5 w-5 animate-spin" />
@@ -545,6 +585,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                     size="icon"
                     onClick={() => setShowSplit(true)}
                     title={t('titles.splitPhoto')}
+                    aria-label={t('titles.splitPhoto')}
                   >
                     <Scissors className="h-5 w-5" />
                   </Button>
@@ -563,7 +604,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   }}
                 />
                 <Button
-                  variant="ghost"
+                  variant={isEditing ? 'default' : 'ghost'}
                   size="icon"
                   onClick={() => {
                     // Re-read the item on entering edit mode: tagging can finish while the
@@ -575,13 +616,11 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                     }
                     setIsEditing(!isEditing);
                   }}
-                  title={isEditing ? t('actions.cancelEditing') : t('actions.editItem')}
+                  title={t('actions.editItem')}
+                  aria-label={t('actions.editItem')}
+                  aria-pressed={isEditing}
                 >
-                  {isEditing ? (
-                    <X className="h-5 w-5" />
-                  ) : (
-                    <Pencil className="h-5 w-5" />
-                  )}
+                  <Pencil className="h-5 w-5" />
                 </Button>
               </div>
             </div>
@@ -591,6 +630,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
               onClick={() => onOpenChange(false)}
               className="rounded-full flex-shrink-0"
               title={tc('close')}
+              aria-label={tc('close')}
             >
               <X className="h-5 w-5" />
             </Button>
@@ -623,12 +663,14 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                           <button
                             className="absolute left-1 top-1/2 -translate-y-1/2 bg-black/50 text-white rounded-full p-1 hover:bg-black/70"
                             onClick={() => setActiveImageIndex((i) => (i - 1 + allImages.length) % allImages.length)}
+                            aria-label={t('titles.previousImage')}
                           >
                             <ChevronLeft className="h-4 w-4" />
                           </button>
                           <button
                             className="absolute right-1 top-1/2 -translate-y-1/2 bg-black/50 text-white rounded-full p-1 hover:bg-black/70"
                             onClick={() => setActiveImageIndex((i) => (i + 1) % allImages.length)}
+                            aria-label={t('titles.nextImage')}
                           >
                             <ChevronRight className="h-4 w-4" />
                           </button>
@@ -649,7 +691,13 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                 {isAnalyzing && (
                   <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2">
                     <Loader2 className="h-8 w-8 text-white animate-spin" />
-                    <span className="text-white text-sm font-medium">{t('view.aiAnalyzing')}</span>
+                    <span className="text-white text-sm font-medium">
+                      {processingLabel === 'removing_background'
+                        ? tw('ai.removingBackground')
+                        : processingLabel === 'rotating'
+                          ? tw('ai.rotating')
+                          : t('view.aiAnalyzing')}
+                    </span>
                   </div>
                 )}
               </div>
@@ -675,6 +723,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                           <button
                             className="bg-primary text-primary-foreground rounded-full p-0.5 hover:bg-primary/90"
                             title={t('titles.setAsPrimary')}
+                            aria-label={t('titles.setAsPrimary')}
                             onClick={() => {
                               setPrimary.mutate({ itemId: item.id, imageId: img.id });
                               setActiveImageIndex(0);
@@ -685,6 +734,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                           <button
                             className="bg-destructive text-destructive-foreground rounded-full p-0.5 hover:bg-destructive/90"
                             title={t('titles.deleteImage')}
+                            aria-label={t('titles.deleteImage')}
                             onClick={() => {
                               deleteImage.mutate({ itemId: item.id, imageId: img.id });
                               if (activeImageIndex > idx) setActiveImageIndex((i) => i - 1);
