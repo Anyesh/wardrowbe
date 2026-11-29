@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.15.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.14.0...wardrowbe-v1.15.0) (2026-11-29)
+
+
+### ✨ Features
+
+* let users mark items as "don't suggest in outfits" ([#334](https://github.com/Anyesh/wardrowbe/issues/334)) ([30d1cd0](https://github.com/Anyesh/wardrowbe/commit/30d1cd09ccaa53862a9d2a8b9108ff8ceb6ed73c))
+* **wardrobe:** export the wardrobe as an AI assistant skill or a catalogue ([#346](https://github.com/Anyesh/wardrowbe/issues/346)) ([7baa5c0](https://github.com/Anyesh/wardrowbe/commit/7baa5c0383112acd1cb61cc64a96eaff19dd1a72))
+
+
+### 🐛 Bug Fixes
+
+* dev container host user ([#362](https://github.com/Anyesh/wardrowbe/issues/362)) ([fb0e8f7](https://github.com/Anyesh/wardrowbe/commit/fb0e8f7132cf7e57465b2601141c30fe845b0fb5))
+* single bg removal on worker ([#367](https://github.com/Anyesh/wardrowbe/issues/367)) ([0cc0d83](https://github.com/Anyesh/wardrowbe/commit/0cc0d83edfd63be2632b8470898e920281fbf1c7))
+* Wardrowbe 8 icon only buttons across the app ([#365](https://github.com/Anyesh/wardrowbe/issues/365)) ([8590ba7](https://github.com/Anyesh/wardrowbe/commit/8590ba792ac19d1e4a98376fbb1998b83c57fa0e))
+
+
+### 🔧 Maintenance
+
+* **deps:** bump @tanstack/react-query ([#349](https://github.com/Anyesh/wardrowbe/issues/349)) ([6aa47bc](https://github.com/Anyesh/wardrowbe/commit/6aa47bc5d4b7443ab11aaec2c9f0e51a9c952fa1))
+* **deps:** bump the python-dependencies group ([#350](https://github.com/Anyesh/wardrowbe/issues/350)) ([5fde617](https://github.com/Anyesh/wardrowbe/commit/5fde6172cb21c2006b5aace61bc3d4d4d44d667f))
+* **deps:** drop zustand, which nothing imports ([#359](https://github.com/Anyesh/wardrowbe/issues/359)) ([b89ea32](https://github.com/Anyesh/wardrowbe/commit/b89ea32d9bc30240cb26b44b05bc31d3f6b2c26e))
+
+
+### 👷 CI/CD
+
+* stop dependabot proposing Python minor and Node major base image jumps ([#363](https://github.com/Anyesh/wardrowbe/issues/363)) ([e59817b](https://github.com/Anyesh/wardrowbe/commit/e59817b5a16dc9a1ce3312e07a8f4183bb0142e6))
+
 ## [1.14.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.13.0...wardrowbe-v1.14.0) (2026-11-20)
 
 
