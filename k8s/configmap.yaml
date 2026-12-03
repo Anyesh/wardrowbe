@@ -39,6 +39,7 @@ data:
   # otherwise spends the whole completion budget on hidden monologue and returns
   # empty content. Leave blank to send no reasoning_effort at all.
   AI_REASONING_EFFORT: "none"
+  AI_TEXT_TEMPERATURE: "0.4"
   # How many items the worker analyzes at once. One at a time because a
   # single local model serves requests serially, so N in flight multiplies
   # each request's latency by N against AI_TIMEOUT. The backend reads it too,

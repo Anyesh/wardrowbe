@@ -2,7 +2,9 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
+from app.config import Settings
 from app.services.ai_service import (
     AIResponseTruncatedError,
     AIService,
@@ -981,6 +983,72 @@ class TestReasoningEffort:
                 await service.generate_text("suggest an outfit")
 
         assert mock_post.call_count == 1
+
+
+class TestTextTemperature:
+    """AI_TEXT_TEMPERATURE: sent by default, left out when set to none."""
+
+    @staticmethod
+    def _success_response() -> httpx.Response:
+        return _mock_response(
+            {
+                "model": "hosted-model",
+                "choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
+            }
+        )
+
+    @pytest.mark.asyncio
+    async def test_generate_text_sends_default_temperature(self):
+        service = AIService()
+
+        with patch("httpx.AsyncClient.post", return_value=self._success_response()) as mock_post:
+            await service.generate_text("suggest an outfit")
+
+        assert mock_post.call_args.kwargs["json"]["temperature"] == 0.4
+
+    @pytest.mark.asyncio
+    async def test_generate_text_sends_configured_temperature(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_text_temperature": 1.0})
+
+        with patch("httpx.AsyncClient.post", return_value=self._success_response()) as mock_post:
+            await service.generate_text("suggest an outfit")
+
+        assert mock_post.call_args.kwargs["json"]["temperature"] == 1.0
+
+    @pytest.mark.asyncio
+    async def test_generate_text_omits_temperature_when_unset(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_text_temperature": None})
+
+        with patch("httpx.AsyncClient.post", return_value=self._success_response()) as mock_post:
+            await service.generate_text("suggest an outfit")
+
+        assert "temperature" not in mock_post.call_args.kwargs["json"]
+
+    @pytest.mark.parametrize("raw", ["none", "None", " off ", "omit"])
+    def test_none_like_values_disable_temperature(self, raw):
+        assert Settings(ai_text_temperature=raw).ai_text_temperature is None
+
+    @pytest.mark.parametrize("raw", ["", "  "])
+    def test_empty_value_keeps_the_default(self, raw):
+        assert Settings(ai_text_temperature=raw).ai_text_temperature == 0.4
+
+    def test_empty_environment_value_keeps_the_default(self, monkeypatch):
+        monkeypatch.setenv("AI_TEXT_TEMPERATURE", "")
+        assert Settings().ai_text_temperature == 0.4
+
+    @pytest.mark.parametrize("raw", ["-0.1", "2.5", -1, 3])
+    def test_out_of_range_values_are_rejected_at_startup(self, raw):
+        with pytest.raises(ValidationError):
+            Settings(ai_text_temperature=raw)
+
+    @pytest.mark.parametrize("raw", ["0", "2", 1.0])
+    def test_range_bounds_are_accepted(self, raw):
+        assert Settings(ai_text_temperature=raw).ai_text_temperature == float(raw)
+
+    def test_numeric_string_is_parsed(self):
+        assert Settings(ai_text_temperature="0.7").ai_text_temperature == 0.7
 
 
 class TestCodedFailures:
