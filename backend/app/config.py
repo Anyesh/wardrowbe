@@ -3,6 +3,7 @@ from functools import lru_cache
 from typing import Literal
 
 from pydantic import Field, PostgresDsn, field_validator
+from pydantic_core import PydanticUseDefault
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.utils.redis_url import parse_redis_url
@@ -105,14 +106,21 @@ class Settings(BaseSettings):
     ai_reasoning_effort: str | None = Field(default="none")
     # Sampling temperature for text generation (suggestions, pairings). Some
     # providers reject any value but their default (OpenAI reasoning models and
-    # some hosted OpenAI-compatible endpoints), so "none" leaves it out.
-    ai_text_temperature: float | None = Field(default=0.4)
+    # some hosted OpenAI-compatible endpoints), so "none" leaves it out. An empty
+    # value means unset (env_ignore_empty), so it keeps the default. 0-2 is the
+    # widest range OpenAI-compatible APIs accept; anything else fails at startup
+    # rather than on every request.
+    ai_text_temperature: float | None = Field(default=0.4, ge=0, le=2)
 
     @field_validator("ai_text_temperature", mode="before")
     @classmethod
     def normalize_text_temperature(cls, v: str | float | None) -> str | float | None:
-        if isinstance(v, str) and v.strip().lower() in ("", "none", "off", "omit"):
-            return None
+        if isinstance(v, str):
+            cleaned = v.strip().lower()
+            if not cleaned:
+                raise PydanticUseDefault()
+            if cleaned in ("none", "off", "omit"):
+                return None
         return v
 
     @field_validator("ai_reasoning_effort", mode="before")

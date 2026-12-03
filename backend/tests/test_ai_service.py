@@ -2,6 +2,7 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
 from app.config import Settings
 from app.services.ai_service import (
@@ -1025,9 +1026,26 @@ class TestTextTemperature:
 
         assert "temperature" not in mock_post.call_args.kwargs["json"]
 
-    @pytest.mark.parametrize("raw", ["none", "None", "", " off ", "omit"])
+    @pytest.mark.parametrize("raw", ["none", "None", " off ", "omit"])
     def test_none_like_values_disable_temperature(self, raw):
         assert Settings(ai_text_temperature=raw).ai_text_temperature is None
+
+    @pytest.mark.parametrize("raw", ["", "  "])
+    def test_empty_value_keeps_the_default(self, raw):
+        assert Settings(ai_text_temperature=raw).ai_text_temperature == 0.4
+
+    def test_empty_environment_value_keeps_the_default(self, monkeypatch):
+        monkeypatch.setenv("AI_TEXT_TEMPERATURE", "")
+        assert Settings().ai_text_temperature == 0.4
+
+    @pytest.mark.parametrize("raw", ["-0.1", "2.5", -1, 3])
+    def test_out_of_range_values_are_rejected_at_startup(self, raw):
+        with pytest.raises(ValidationError):
+            Settings(ai_text_temperature=raw)
+
+    @pytest.mark.parametrize("raw", ["0", "2", 1.0])
+    def test_range_bounds_are_accepted(self, raw):
+        assert Settings(ai_text_temperature=raw).ai_text_temperature == float(raw)
 
     def test_numeric_string_is_parsed(self):
         assert Settings(ai_text_temperature="0.7").ai_text_temperature == 0.7
