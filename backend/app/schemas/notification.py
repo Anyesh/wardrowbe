@@ -14,6 +14,7 @@ class NotificationChannel(StrEnum):
     mattermost = "mattermost"
     email = "email"
     expo_push = "expo_push"
+    telegram = "telegram"
 
 
 class NtfyConfig(BaseModel):
@@ -50,6 +51,34 @@ class MattermostConfig(BaseModel):
             raise ValueError("Webhook URL must use HTTPS")
         if "/hooks/" not in v:
             raise ValueError("Invalid Mattermost webhook URL format")
+        return v
+
+
+# The token is part of the Bot API URL path, so anything outside BotFather's format is refused
+# rather than letting a "/" or "?" change which endpoint is called.
+_TELEGRAM_BOT_TOKEN = re.compile(r"\d+:[A-Za-z0-9_-]{30,}")
+# A numeric chat id (negative for groups and channels) or a public channel's @username.
+_TELEGRAM_CHAT_ID = re.compile(r"-?\d+|@[A-Za-z][A-Za-z0-9_]{4,31}")
+
+
+class TelegramConfig(BaseModel):
+    bot_token: str
+    chat_id: str
+
+    @field_validator("bot_token")
+    @classmethod
+    def validate_bot_token(cls, v: str) -> str:
+        v = v.strip()
+        if not _TELEGRAM_BOT_TOKEN.fullmatch(v):
+            raise ValueError("Bot token must look like 123456789:ABC... as BotFather gives it")
+        return v
+
+    @field_validator("chat_id", mode="before")
+    @classmethod
+    def validate_chat_id(cls, v: object) -> str:
+        v = str(v).strip()
+        if not _TELEGRAM_CHAT_ID.fullmatch(v):
+            raise ValueError("Chat ID must be a number such as 123456789 or a @channelname")
         return v
 
 

@@ -18,6 +18,8 @@
     },
     "fields": {
       "accessToken": "访问令牌",
+      "botToken": "机器人令牌 *",
+      "chatId": "聊天 ID *",
       "emailAddress": "邮箱地址 *",
       "serverUrl": "服务器地址",
       "topic": "主题 *",
@@ -27,6 +29,8 @@
       "accessTokenOptional": "如果 ntfy 服务器需要认证则必填",
       "accessTokenServerDefault": "留空则使用此服务器上配置的访问令牌",
       "mattermostWebhook": "在 Mattermost 设置中创建一个传入 Webhook",
+      "telegramBotToken": "用 @BotFather 创建机器人，然后粘贴它给你的令牌",
+      "telegramChatId": "你的用户 ID、群组 ID 或 @频道名。请先给机器人发一条消息，这样它才能给你发消息",
       "topicSubscribe": "在你的 ntfy 应用中订阅此主题"
     },
     "invalidConfig": "设置无效",
@@ -39,6 +43,7 @@
       "emailAddress": "you@example.com"
     },
     "priority": "优先级 {level}",
+    "telegramChat": "聊天 {chatId}",
     "test": "测试",
     "testFailed": "发送测试通知失败",
     "testSent": "测试通知已发送",
@@ -47,10 +52,12 @@
       "email": "邮件",
       "expo_push": "移动应用推送",
       "mattermost": "Mattermost",
-      "ntfy": "ntfy 推送通知"
+      "ntfy": "ntfy 推送通知",
+      "telegram": "Telegram"
     },
     "validation": {
       "emailRequired": "需要填写邮箱地址",
+      "telegramRequired": "Telegram 需要机器人令牌和聊天 ID",
       "topicRequired": "ntfy 需要填写主题",
       "webhookRequired": "Mattermost 需要填写 Webhook 地址"
     },

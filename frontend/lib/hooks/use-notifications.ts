@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { useSetTokenIfAvailable, applySessionToken } from '@/lib/hooks/use-session-token';
 import { queryKeys } from '@/lib/hooks/query-keys';
 
-export type NotificationChannel = 'ntfy' | 'mattermost' | 'email' | 'expo_push';
+export type NotificationChannel = 'ntfy' | 'mattermost' | 'email' | 'expo_push' | 'telegram';
 
 // expo_push is registered by the mobile app through /notifications/push-token, never from the form.
 export type ManualNotificationChannel = Exclude<NotificationChannel, 'expo_push'>;

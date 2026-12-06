@@ -47,7 +47,21 @@ const rejectedEmailSetting: NotificationSettings = {
   config_error: 'Value error, An email address cannot have two periods in a row.',
 }
 
+const telegramSetting: NotificationSettings = {
+  ...expoSetting,
+  id: 'telegram-1',
+  channel: 'telegram',
+  config: { bot_token: '123456789:secret-bot-token-value-abcdefghij', chat_id: '42' },
+}
+
 describe('ChannelCard', () => {
+  it('shows the Telegram chat but never the bot token', () => {
+    const { container } = renderCard('en', telegramSetting)
+    expect(screen.getByText('Telegram')).toBeInTheDocument()
+    expect(screen.getByText('Chat 42')).toBeInTheDocument()
+    expect(container.textContent).not.toContain('secret-bot-token')
+  })
+
   it('renders a channel registered by the mobile app', () => {
     renderCard('en', expoSetting)
     expect(screen.getByText('Mobile App Push')).toBeInTheDocument()
@@ -64,7 +78,7 @@ describe('ChannelCard', () => {
     expect(container.textContent?.includes('Invalid settings')).toBe(shown.length > 0)
   })
 
-  it.each(SUPPORTED_LOCALES.flatMap((locale) => [[locale, expoSetting], [locale, rejectedEmailSetting]] as const))(
+  it.each(SUPPORTED_LOCALES.flatMap((locale) => [[locale, expoSetting], [locale, rejectedEmailSetting], [locale, telegramSetting]] as const))(
     'labels every card text in %s',
     (locale, setting) => {
       const { container } = renderCard(locale, setting)

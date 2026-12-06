@@ -18,6 +18,8 @@
     },
     "fields": {
       "accessToken": "Zugriffstoken",
+      "botToken": "Bot-Token *",
+      "chatId": "Chat-ID *",
       "emailAddress": "E-Mail-Adresse *",
       "serverUrl": "Server-URL",
       "topic": "Thema *",
@@ -27,6 +29,8 @@
       "accessTokenOptional": "Erforderlich, wenn dein ntfy-Server Authentifizierung benötigt",
       "accessTokenServerDefault": "Leer lassen, um das auf diesem Server konfigurierte Zugriffstoken zu verwenden",
       "mattermostWebhook": "Erstelle einen eingehenden Webhook in den Mattermost-Einstellungen",
+      "telegramBotToken": "Erstelle einen Bot mit @BotFather und füge das Token ein, das du erhältst",
+      "telegramChatId": "Deine Benutzer-ID, eine Gruppen-ID oder ein @Kanalname. Schreib dem Bot zuerst eine Nachricht, damit er dir schreiben darf",
       "topicSubscribe": "Abonniere dieses Thema in deiner ntfy-App"
     },
     "invalidConfig": "Ungültige Einstellungen",
@@ -39,6 +43,7 @@
       "emailAddress": "du@example.com"
     },
     "priority": "Priorität {level}",
+    "telegramChat": "Chat {chatId}",
     "test": "Testen",
     "testFailed": "Testbenachrichtigung konnte nicht gesendet werden",
     "testSent": "Testbenachrichtigung gesendet",
@@ -47,10 +52,12 @@
       "email": "E-Mail",
       "expo_push": "Push-Benachrichtigungen der Mobil-App",
       "mattermost": "Mattermost",
-      "ntfy": "ntfy Push-Benachrichtigungen"
+      "ntfy": "ntfy Push-Benachrichtigungen",
+      "telegram": "Telegram"
     },
     "validation": {
       "emailRequired": "E-Mail-Adresse ist erforderlich",
+      "telegramRequired": "Bot-Token und Chat-ID sind für Telegram erforderlich",
       "topicRequired": "Thema ist für ntfy erforderlich",
       "webhookRequired": "Webhook-URL ist für Mattermost erforderlich"
     },

@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import re
 from datetime import UTC, date, datetime, time
 from email import message_from_bytes
 from email import policy as email_policy
@@ -24,6 +25,7 @@ from app.schemas.notification import (
     MattermostConfig,
     NotificationChannel,
     NtfyConfig,
+    TelegramConfig,
 )
 from app.services import notification_providers
 from app.services.notification_providers import (
@@ -34,6 +36,7 @@ from app.services.notification_providers import (
     NotificationMessage,
     NtfyNotification,
     NtfyProvider,
+    TelegramProvider,
     build_family_invite_email,
     build_notification_email,
     send_via_channel,
@@ -1399,3 +1402,86 @@ class TestDispatcherDelivery:
         assert result.status == NotificationStatus.sent
         assert tuple(stored) == kept
         assert (outfit.status, outfit.sent_at) == kept
+
+
+TELEGRAM_TOKEN = "123456789:" + "A" * 35
+
+
+def _telegram_response(status: int, body: dict) -> httpx.Response:
+    return httpx.Response(
+        status, json=body, request=httpx.Request("POST", "https://api.telegram.org")
+    )
+
+
+class TestTelegram:
+    def _provider(self) -> TelegramProvider:
+        return TelegramProvider(TelegramConfig(bot_token=TELEGRAM_TOKEN, chat_id=42))
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("bot_token", "123456789:short"),
+            ("bot_token", "123456789:" + "A" * 35 + "/getUpdates?x="),
+            ("bot_token", "not-a-token"),
+            ("chat_id", "abc"),
+            ("chat_id", "@a"),
+            ("chat_id", "42/../x"),
+        ],
+    )
+    def test_config_rejects_malformed_values(self, field, value):
+        config = {"bot_token": TELEGRAM_TOKEN, "chat_id": "42", field: value}
+        with pytest.raises(ValueError):
+            TelegramConfig(**config)
+
+    @pytest.mark.parametrize("chat_id", [42, "42", "-1001234567890", "@my_channel"])
+    def test_config_accepts_user_group_and_channel_ids(self, chat_id):
+        assert TelegramConfig(bot_token=TELEGRAM_TOKEN, chat_id=chat_id).chat_id == str(chat_id)
+
+    @pytest.mark.asyncio
+    async def test_user_text_cannot_inject_markup(self):
+        post = AsyncMock(return_value=_telegram_response(200, {"ok": True, "result": {}}))
+
+        with patch.object(httpx.AsyncClient, "post", post):
+            result = await self._provider().deliver(_hostile_outfit_message())
+
+        assert result["success"] is True
+        assert post.call_args.args[0] == f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+        payload = post.call_args.kwargs["json"]
+        assert payload["chat_id"] == "42"
+        assert payload["parse_mode"] == "HTML"
+        assert "&lt;@here&gt;" in payload["text"]
+        assert "<@here>" not in payload["text"]
+        assert set(re.findall(r"</?([a-z]+)", payload["text"])) <= {"a", "b", "i"}
+        hrefs = re.findall(r'href="([^"]*)"', payload["text"])
+        assert len(hrefs) == 1
+        assert hrefs[0].endswith("/dashboard/history")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("status", "retryable"),
+        [(400, False), (401, False), (403, False), (429, True), (502, True)],
+    )
+    async def test_api_errors_report_description_and_retryability(self, status, retryable):
+        body = {"ok": False, "error_code": status, "description": "Forbidden: bot was blocked"}
+        post = AsyncMock(return_value=_telegram_response(status, body))
+
+        with patch.object(httpx.AsyncClient, "post", post):
+            result = await self._provider().send("hi")
+
+        assert result == {
+            "success": False,
+            "error": f"HTTP {status}: Forbidden: bot was blocked",
+            "retryable": retryable,
+        }
+
+    @pytest.mark.asyncio
+    async def test_network_error_does_not_leak_token(self, caplog):
+        request = httpx.Request("POST", f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage")
+        post = AsyncMock(side_effect=httpx.ConnectError("connection refused", request=request))
+
+        with patch.object(httpx.AsyncClient, "post", post):
+            ok, error = await self._provider().test_connection()
+
+        assert ok is False
+        assert error == "ConnectError: connection refused"
+        assert TELEGRAM_TOKEN not in caplog.text

@@ -84,6 +84,10 @@ export function AddChannelDialog({
       toast.error(t('channels.validation.webhookRequired'));
       return;
     }
+    if (channel === 'telegram' && (!config.bot_token?.trim() || !config.chat_id?.trim())) {
+      toast.error(t('channels.validation.telegramRequired'));
+      return;
+    }
     if (channel === 'email' && !config.address?.trim()) {
       toast.error(t('channels.validation.emailRequired'));
       return;
@@ -145,6 +149,7 @@ export function AddChannelDialog({
                   <SelectItem value="ntfy">{t('channels.types.ntfy')}</SelectItem>
                   <SelectItem value="mattermost">{t('channels.types.mattermost')}</SelectItem>
                   <SelectItem value="email">{t('channels.types.email')}</SelectItem>
+                  <SelectItem value="telegram">{t('channels.types.telegram')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -205,6 +210,39 @@ export function AddChannelDialog({
                   {t('channels.helpers.mattermostWebhook')}
                 </p>
               </div>
+            )}
+
+            {channel === 'telegram' && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="bot-token">{t('channels.fields.botToken')}</Label>
+                  <Input
+                    id="bot-token"
+                    type="password"
+                    autoComplete="off"
+                    value={config.bot_token || ''}
+                    onChange={(e) => setConfig({ ...config, bot_token: e.target.value })}
+                    placeholder="123456789:AA..."
+                    required
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t('channels.helpers.telegramBotToken')}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="chat-id">{t('channels.fields.chatId')}</Label>
+                  <Input
+                    id="chat-id"
+                    value={config.chat_id || ''}
+                    onChange={(e) => setConfig({ ...config, chat_id: e.target.value })}
+                    placeholder="123456789"
+                    required
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t('channels.helpers.telegramChatId')}
+                  </p>
+                </div>
+              </>
             )}
 
             {channel === 'email' && (

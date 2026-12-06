@@ -81,6 +81,7 @@ const SAME_IN_EVERY_LOCALE = new Set([
   'constants.timezones.UTC',
   'notifications.channels.placeholders.accessToken',
   'notifications.channels.types.mattermost',
+  'notifications.channels.types.telegram',
   'settings.aiEndpoints.fields.url',
 ]);
 

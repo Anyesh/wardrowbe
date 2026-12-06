@@ -49,6 +49,17 @@
         "Title": "Today's Casual Outfit - 20°C"
       },
       "url": "https://ntfy.example.com/outfits"
+    },
+    "telegram": {
+      "json": {
+        "chat_id": "42",
+        "link_preview_options": {
+          "is_disabled": true
+        },
+        "parse_mode": "HTML",
+        "text": "<b>Today's Outfit: Casual</b>\n20°C Partly Cloudy\n\nGood morning, Sam! Here's your outfit suggestion for today:\n\n<b>Light layers for a mild day</b>\n\n• Breathable linen\n• Neutral palette\n• Comfortable loafers\n\n<i>Tip: Roll the sleeves</i>\n\n<a href=\"https://wardrobe.example.com/dashboard/history\">View Outfit</a>"
+      },
+      "url": "https://api.telegram.org/bot123456:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/sendMessage"
     }
   },
   "tomorrow": {
@@ -101,6 +112,17 @@
         "Title": "Tomorrow's Casual Outfit - 20°C"
       },
       "url": "https://ntfy.example.com/outfits"
+    },
+    "telegram": {
+      "json": {
+        "chat_id": "42",
+        "link_preview_options": {
+          "is_disabled": true
+        },
+        "parse_mode": "HTML",
+        "text": "<b>Tomorrow's Outfit: Casual</b>\n20°C Partly Cloudy (forecast)\n\nGood evening, Sam! Here's your outfit suggestion for tomorrow:\n\n<b>Light layers for a mild day</b>\n\n• Breathable linen\n• Neutral palette\n• Comfortable loafers\n\n<i>Tip: Roll the sleeves</i>\n\n<a href=\"https://wardrobe.example.com/dashboard/history\">View Outfit</a>"
+      },
+      "url": "https://api.telegram.org/bot123456:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/sendMessage"
     }
   }
 }

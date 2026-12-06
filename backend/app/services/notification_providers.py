@@ -24,6 +24,7 @@ from app.schemas.notification import (
     MattermostConfig,
     NotificationChannel,
     NtfyConfig,
+    TelegramConfig,
 )
 from app.schemas.text import flatten_control_characters
 
@@ -549,6 +550,89 @@ class ExpoPushProvider:
             return False, str(e)
 
 
+# Telegram Provider
+TELEGRAM_API_URL = "https://api.telegram.org"
+
+
+def _telegram_html(text: str) -> str:
+    return html.escape(text, quote=False)
+
+
+# Rendered with parse_mode=HTML, where only <, > and & are markup, so escaping them keeps names
+# and AI text from forging links or formatting.
+def _telegram_text(message: NotificationMessage) -> str:
+    heading = f"<b>{_telegram_html(message.full_heading)}</b>"
+    if message.weather is not None:
+        weather = message.weather
+        forecast = " (forecast)" if weather.forecast else ""
+        condition = _telegram_html(weather.condition or "")
+        heading += f"\n{format_temperature(weather.temperature)} {condition}{forecast}".rstrip()
+    parts = [heading]
+    if message.greeting:
+        parts.append(_telegram_html(message.greeting))
+    if message.has_sections:
+        if message.lead:
+            parts.append(f"<b>{_telegram_html(message.lead)}</b>")
+        if message.highlights:
+            parts.append("\n".join(f"\u2022 {_telegram_html(h)}" for h in message.highlights))
+        if message.tip:
+            parts.append(f"<i>Tip: {_telegram_html(message.tip)}</i>")
+    elif message.body:
+        parts.append(_telegram_html(message.body))
+    if message.url:
+        parts.append(
+            f'<a href="{html.escape(message.url)}">{_telegram_html(message.url_label)}</a>'
+        )
+    return "\n\n".join(parts)
+
+
+class TelegramProvider:
+    def __init__(self, config: TelegramConfig):
+        self.bot_token = config.bot_token
+        self.chat_id = config.chat_id
+
+    async def send(self, text: str) -> dict:
+        payload = {
+            "chat_id": self.chat_id,
+            "text": text,
+            "parse_mode": "HTML",
+            "link_preview_options": {"is_disabled": True},
+        }
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                response = await client.post(
+                    f"{TELEGRAM_API_URL}/bot{self.bot_token}/sendMessage", json=payload
+                )
+        # The request URL holds the bot token, so neither the traceback nor the error is kept.
+        except httpx.HTTPError as e:
+            error = f"{type(e).__name__}: {e}"
+            logger.warning("Telegram send failed: %s", error)
+            return {"success": False, "error": error}
+
+        try:
+            body = response.json()
+        except ValueError:
+            body = {}
+        if response.status_code == 200 and body.get("ok", True):
+            return {"success": True, "message_id": (body.get("result") or {}).get("message_id")}
+
+        error = f"HTTP {response.status_code}: {body.get('description') or response.reason_phrase}"
+        logger.warning("Telegram request failed: %s", error)
+        # A bad token (401), a chat the bot cannot post to (403) or a malformed message (400)
+        # fails the same way next time; rate limits (429) and server errors are worth a retry.
+        retryable = response.status_code == 429 or response.status_code >= 500
+        return {"success": False, "error": error, "retryable": retryable}
+
+    async def deliver(self, message: NotificationMessage) -> dict:
+        return await self.send(_telegram_text(message))
+
+    async def test_connection(self) -> tuple[bool, str]:
+        result = await self.send("This is a test message from Wardrowbe.")
+        if result.get("success"):
+            return True, "Test message sent successfully"
+        return False, result.get("error", "Unknown error")
+
+
 class NotificationProvider(Protocol):
     async def deliver(self, message: NotificationMessage) -> dict: ...
 
@@ -566,6 +650,7 @@ CHANNELS: dict[NotificationChannel, ChannelSpec] = {
     NotificationChannel.mattermost: ChannelSpec(MattermostConfig, MattermostProvider),
     NotificationChannel.email: ChannelSpec(EmailConfig, EmailProvider),
     NotificationChannel.expo_push: ChannelSpec(ExpoPushConfig, ExpoPushProvider),
+    NotificationChannel.telegram: ChannelSpec(TelegramConfig, TelegramProvider),
 }
 
 

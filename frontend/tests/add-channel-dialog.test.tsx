@@ -84,3 +84,28 @@ describe("AddChannelDialog ntfy defaults", () => {
     ).toBeNull();
   });
 });
+
+describe("AddChannelDialog Telegram", () => {
+  it("sends the bot token and chat id as the channel config", async () => {
+    const onAdd = vi.fn().mockResolvedValue(undefined);
+    render(<AddChannelDialog onAdd={onAdd} isLoading={false} />);
+    fireEvent.click(screen.getByText("channels.addChannel"));
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.click(screen.getByRole("option", { name: "channels.types.telegram" }));
+
+    const token = document.getElementById("bot-token") as HTMLInputElement;
+    expect(token.type).toBe("password");
+    fireEvent.change(token, { target: { value: "123456789:AAtoken" } });
+    fireEvent.change(document.getElementById("chat-id")!, {
+      target: { value: "42" },
+    });
+    fireEvent.submit(token.closest("form")!);
+
+    expect(onAdd).toHaveBeenCalledWith({
+      channel: "telegram",
+      enabled: true,
+      priority: 1,
+      config: { bot_token: "123456789:AAtoken", chat_id: "42" },
+    });
+  });
+});

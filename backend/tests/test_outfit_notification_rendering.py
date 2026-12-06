@@ -44,6 +44,7 @@ CHANNELS = {
     "mattermost": {"webhook_url": "https://chat.example.com/hooks/abc"},
     "email": {"address": "sam@example.com"},
     "expo_push": {"push_token": "ExponentPushToken[abc]"},
+    "telegram": {"bot_token": "123456:" + "A" * 35, "chat_id": "42"},
 }
 
 
@@ -99,7 +100,7 @@ def _collapse_whitespace(markup: str) -> str:
 
 
 @pytest.mark.parametrize("day", ["today", "tomorrow"])
-@pytest.mark.parametrize("channel", ["ntfy", "mattermost", "email", "expo_push"])
+@pytest.mark.parametrize("channel", list(CHANNELS))
 @pytest.mark.asyncio
 async def test_outfit_notification_renders_as_expected(channel, day):
     assert await _render(channel, day) == EXPECTED[day][channel]

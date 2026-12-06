@@ -18,6 +18,8 @@
     },
     "fields": {
       "accessToken": "アクセストークン",
+      "botToken": "ボットトークン *",
+      "chatId": "チャットID *",
       "emailAddress": "メールアドレス *",
       "serverUrl": "サーバーURL",
       "topic": "トピック *",
@@ -27,6 +29,8 @@
       "accessTokenOptional": "ntfyサーバーが認証を必要とする場合に必要",
       "accessTokenServerDefault": "空欄の場合は、このサーバーに設定されたアクセストークンを使用します",
       "mattermostWebhook": "Mattermost設定で受信Webhookを作成してください",
+      "telegramBotToken": "@BotFather でボットを作成し、発行されたトークンを貼り付けてください",
+      "telegramChatId": "ユーザーID、グループID、または @チャンネル名。ボットがメッセージを送れるよう、先にボットへメッセージを送ってください",
       "topicSubscribe": "ntfyアプリでこのトピックを購読してください"
     },
     "invalidConfig": "無効な設定",
@@ -39,6 +43,7 @@
       "emailAddress": "you@example.com"
     },
     "priority": "優先度 {level}",
+    "telegramChat": "チャット {chatId}",
     "test": "テスト",
     "testFailed": "テスト通知の送信に失敗しました",
     "testSent": "テスト通知を送信しました",
@@ -47,10 +52,12 @@
       "email": "メール",
       "expo_push": "モバイルアプリのプッシュ通知",
       "mattermost": "Mattermost",
-      "ntfy": "ntfyプッシュ通知"
+      "ntfy": "ntfyプッシュ通知",
+      "telegram": "Telegram"
     },
     "validation": {
       "emailRequired": "メールアドレスは必須です",
+      "telegramRequired": "Telegram にはボットトークンとチャットIDが必要です",
       "topicRequired": "ntfyにはトピックが必要です",
       "webhookRequired": "MattermostにはWebhook URLが必要です"
     },

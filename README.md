@@ -47,7 +47,7 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 
 - **Photo-based wardrobe** - Upload photos, AI extracts clothing details automatically
 - **Smart recommendations** - Outfits matched to weather, occasion, and your preferences
-- **Scheduled notifications** - Daily outfit suggestions via ntfy/Mattermost/email
+- **Scheduled notifications** - Daily outfit suggestions via ntfy/Mattermost/Telegram/email
 - **Family support** - Manage wardrobes for household members
 - **Wear tracking** - History, ratings, and outfit feedback
 - **Analytics** - See what you wear, what you don't, color distribution
@@ -397,7 +397,7 @@ An account can sign in through more than one provider. To block a person or unli
 
 ### Notifications
 
-Users add their own channels in the app: **ntfy** push notifications, **Mattermost** webhooks, or **email** (set `SMTP_HOST` and either `SMTP_USER`/`SMTP_PASSWORD` or, for a relay without authentication, `SMTP_FROM_EMAIL` in `.env`).
+Users add their own channels in the app: **ntfy** push notifications, **Mattermost** webhooks, a **Telegram** bot (a bot token from @BotFather and your chat ID), or **email** (set `SMTP_HOST` and either `SMTP_USER`/`SMTP_PASSWORD` or, for a relay without authentication, `SMTP_FROM_EMAIL` in `.env`).
 
 ### Weather and location
 
