@@ -54,6 +54,8 @@ export function useSplitItem() {
     onSuccess: (_, variables) => {
       invalidateItemCaches(queryClient, variables.itemId);
       queryClient.invalidateQueries({ queryKey: queryKeys.taggingProgress });
+      // New items replace an archived one, which changes the analytics counts.
+      queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
     },
   });
 }

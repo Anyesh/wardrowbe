@@ -173,6 +173,7 @@ export function useCreateItem() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
     },
   });
 }
@@ -232,6 +233,8 @@ export function useUpdateItem() {
     },
     onSettled: (_data, _error, variables) => {
       invalidateItemCaches(queryClient, variables.id);
+      // Analytics counts the types and colours an edit may change.
+      queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
     },
   });
 }
@@ -354,6 +357,7 @@ export function useDeleteItem() {
       // Refetch to ensure consistency
       queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.itemTypes });
+      queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
     },
   });
 }
@@ -369,6 +373,7 @@ export function useArchiveItem() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
     },
   });
 }
@@ -781,6 +786,7 @@ export function useBulkDeleteItems() {
       // Refetch to ensure consistency
       queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.itemTypes });
+      queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
     },
   });
 }
@@ -1269,6 +1275,7 @@ export function useBulkCreateItems() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
     },
     onSettled: () => {
       setUploadProgress(0);

@@ -268,6 +268,8 @@ async function drainOnce(): Promise<boolean> {
   }
 
   queryClient?.invalidateQueries({ queryKey: queryKeys.items.all });
+  // The chunk's items are on the server now, and analytics counts them.
+  queryClient?.invalidateQueries({ queryKey: queryKeys.analytics.all });
   await emit();
   return true;
 }

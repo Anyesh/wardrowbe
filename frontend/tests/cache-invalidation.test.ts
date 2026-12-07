@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import React from 'react'
 import {
   useAddItemImage,
+  useArchiveItem,
+  useCreateItem,
+  useDeleteItem,
   useDeleteItemImage,
   useLogWash,
   useLogWear,
@@ -21,6 +24,7 @@ import {
   useRejectOutfit,
   useSubmitFeedback,
 } from '@/lib/hooks/use-outfits'
+import { useSplitItem } from '@/lib/hooks/use-split'
 import { useCreateStudioOutfit, useCreateWoreInstead, useWearToday } from '@/lib/hooks/use-studio'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -68,7 +72,32 @@ describe('mutation cache invalidation', () => {
   })
 
   it.each([
-    ['useUpdateItem', () => invalidatedKeys(useUpdateItem, { id: 'i1', data: {} }), ITEM_ONLY],
+    // Analytics counts items by type and colour, so adding, editing or removing one refreshes it.
+    [
+      'useUpdateItem',
+      () => invalidatedKeys(useUpdateItem, { id: 'i1', data: {} }),
+      [...ITEM_ONLY, ['analytics']],
+    ],
+    [
+      'useCreateItem',
+      () => invalidatedKeys(useCreateItem, new FormData()),
+      [['items'], ['analytics']],
+    ],
+    [
+      'useDeleteItem',
+      () => invalidatedKeys(useDeleteItem, 'i1'),
+      [['items'], ['item-types'], ['analytics']],
+    ],
+    [
+      'useSplitItem',
+      () => invalidatedKeys(useSplitItem, { itemId: 'i1', boxes: [] }),
+      [...ITEM_ONLY, ['tagging-progress'], ['analytics']],
+    ],
+    [
+      'useArchiveItem',
+      () => invalidatedKeys(useArchiveItem, { id: 'i1' }),
+      [['items'], ['analytics']],
+    ],
     ['useLogWear', () => invalidatedKeys(useLogWear, { id: 'i1' }), ITEM_WEAR],
     ['useAddItemImage', () => invalidatedKeys(useAddItemImage, { itemId: 'i1', file }), ITEM_ONLY],
     [
