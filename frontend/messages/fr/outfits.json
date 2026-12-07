@@ -29,8 +29,12 @@
     }
   },
   "canvas": {
+    "boardLabel": "Planche de la tenue",
+    "bringForward": "Avancer {name}",
     "empty": "Appuyez sur les articles ci-dessous pour commencer à composer votre tenue",
-    "removeItem": "Supprimer {name}"
+    "hint": "Faites glisser un article pour le déplacer, tirez un coin pour le redimensionner",
+    "removeItem": "Supprimer {name}",
+    "sendBackward": "Reculer {name}"
   },
   "cards": {
     "ai": "IA",

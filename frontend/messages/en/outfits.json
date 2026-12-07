@@ -29,8 +29,12 @@
     }
   },
   "canvas": {
+    "boardLabel": "Outfit board",
+    "bringForward": "Bring {name} forward",
     "empty": "Tap items below to start building your outfit",
-    "removeItem": "Remove {name}"
+    "hint": "Drag a garment to move it, pull a corner to resize it",
+    "removeItem": "Remove {name}",
+    "sendBackward": "Send {name} backward"
   },
   "cards": {
     "ai": "AI",

@@ -33,6 +33,7 @@ import {
   studioReducer,
   type StudioItem,
 } from '@/lib/studio/editor-state';
+import { sanitizeLayout } from '@/lib/studio/board-layout';
 import {
   clearDraft,
   loadDraft,
@@ -128,12 +129,14 @@ export default function StudioEditorPage() {
         name: item.name ?? null,
         thumbnail_url: item.thumbnail_url ?? null,
         image_url: item.image_url ?? null,
+        medium_url: item.medium_url ?? null,
         primary_color: item.primary_color ?? null,
       }));
     dispatch({
       type: 'LOAD',
       state: {
         items: resumedItems,
+        layout: sanitizeLayout(pendingDraft.layout),
         name: pendingDraft.name,
         occasion: pendingDraft.occasion,
       },
@@ -152,12 +155,13 @@ export default function StudioEditorPage() {
     const timer = setTimeout(() => {
       saveDraft({
         items: state.items.map((i) => i.id),
+        layout: state.layout,
         name: state.name,
         occasion: state.occasion,
       });
     }, 500);
     return () => clearTimeout(timer);
-  }, [state.isDirty, state.items, state.name, state.occasion, isEditMode]);
+  }, [state.isDirty, state.items, state.layout, state.name, state.occasion, isEditMode]);
 
   const selectedIds = useMemo(
     () => new Set(state.items.map((i) => i.id)),
@@ -178,6 +182,7 @@ export default function StudioEditorPage() {
         name: item.name ?? null,
         thumbnail_url: item.thumbnail_url ?? null,
         image_url: item.image_url ?? null,
+        medium_url: item.medium_url ?? null,
         primary_color: item.primary_color ?? null,
       },
     });
@@ -403,14 +408,21 @@ export default function StudioEditorPage() {
 
       <div className="flex-1 overflow-y-auto p-4">
         <div className="max-w-6xl mx-auto space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6">
             <div>
               <h2 className="text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
                 {t('new.tabs.canvas')}
               </h2>
               <CanvasPanel
                 items={state.items}
+                layout={state.layout}
                 onRemove={(id) => dispatch({ type: 'REMOVE_ITEM', itemId: id })}
+                onPlace={(id, placement) =>
+                  dispatch({ type: 'PLACE_ITEM', itemId: id, placement })
+                }
+                onRestack={(id, direction) =>
+                  dispatch({ type: 'RESTACK_ITEM', itemId: id, direction })
+                }
               />
             </div>
             <div>

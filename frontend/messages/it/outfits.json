@@ -29,8 +29,12 @@
     }
   },
   "canvas": {
+    "boardLabel": "Tavola dell'outfit",
+    "bringForward": "Porta avanti {name}",
     "empty": "Tocca i capi qui sotto per iniziare a comporre il tuo outfit",
-    "removeItem": "Rimuovi {name}"
+    "hint": "Trascina un capo per spostarlo, tira un angolo per ridimensionarlo",
+    "removeItem": "Rimuovi {name}",
+    "sendBackward": "Porta indietro {name}"
   },
   "cards": {
     "ai": "IA",

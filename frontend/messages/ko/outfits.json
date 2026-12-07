@@ -29,8 +29,12 @@
     }
   },
   "canvas": {
+    "boardLabel": "코디 보드",
+    "bringForward": "{name} 앞으로 가져오기",
     "empty": "아래 아이템을 탭해서 코디를 만들어 보세요",
-    "removeItem": "{name} 제거"
+    "hint": "아이템을 드래그해 옮기고, 모서리를 당겨 크기를 바꾸세요",
+    "removeItem": "{name} 제거",
+    "sendBackward": "{name} 뒤로 보내기"
   },
   "cards": {
     "ai": "AI",

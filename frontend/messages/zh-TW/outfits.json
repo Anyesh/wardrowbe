@@ -29,8 +29,12 @@
     }
   },
   "canvas": {
+    "boardLabel": "穿搭畫板",
+    "bringForward": "將 {name} 上移一層",
     "empty": "點選下方單品，開始搭配你的穿搭",
-    "removeItem": "移除 {name}"
+    "hint": "拖曳單品可移動位置，拖曳角落可調整大小",
+    "removeItem": "移除 {name}",
+    "sendBackward": "將 {name} 下移一層"
   },
   "cards": {
     "ai": "AI",

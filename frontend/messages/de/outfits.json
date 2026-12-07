@@ -29,8 +29,12 @@
     }
   },
   "canvas": {
+    "boardLabel": "Outfit-Tafel",
+    "bringForward": "{name} nach vorne",
     "empty": "Tippe unten auf Stücke, um dein Outfit zusammenzustellen",
-    "removeItem": "{name} entfernen"
+    "hint": "Ziehe ein Stück, um es zu verschieben, oder an einer Ecke, um die Größe zu ändern",
+    "removeItem": "{name} entfernen",
+    "sendBackward": "{name} nach hinten"
   },
   "cards": {
     "ai": "KI",

@@ -29,8 +29,12 @@
     }
   },
   "canvas": {
+    "boardLabel": "コーデボード",
+    "bringForward": "{name}を前面へ",
     "empty": "下のアイテムをタップしてコーデを作り始めましょう",
-    "removeItem": "{name}を外す"
+    "hint": "アイテムをドラッグして移動、角を引っ張ってサイズを変更",
+    "removeItem": "{name}を外す",
+    "sendBackward": "{name}を背面へ"
   },
   "cards": {
     "ai": "AI",

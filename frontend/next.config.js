@@ -18,6 +18,12 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // Konva's Node entry requires the native `canvas` package. The outfit board only renders
+  // in the browser, so the server bundle never needs it.
+  webpack: (config) => {
+    config.resolve.alias = { ...config.resolve.alias, canvas: false };
+    return config;
+  },
   // /api/v1/* is proxied by app/api/v1/[...path]/route.ts rather than a rewrite here, because
   // rewrites() is serialized into routes-manifest.json at build time and so cannot honor a
   // runtime BACKEND_URL in the prebuilt image.
