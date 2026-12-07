@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   BookmarkCheck,
   Bot,
@@ -11,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 
+import { BoardPreview } from '@/components/studio/board-preview';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -18,7 +18,7 @@ import { cn, formatDate, formatRelativeDate } from '@/lib/utils';
 import type { Outfit } from '@/lib/hooks/use-outfits';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
 import { useUserToday } from '@/lib/hooks/use-user';
-import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import { useOccasionLabel } from '@/lib/hooks/use-translated-constants';
 import { useLocale, useTranslations, type createTranslator } from 'next-intl';
 import type outfitsMessages from '@/messages/en/outfits.json';
 
@@ -119,15 +119,12 @@ function getMetaLabel(outfit: Outfit, t: OutfitCardTranslator, locale: string, t
 }
 
 export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: OutfitCardProps) {
-  const typeLabel = useTypeLabel();
   const t: OutfitCardTranslator = useTranslations('outfits.cards');
   const locale = useLocale();
   const getUserToday = useUserToday();
   const occasionLabel = useOccasionLabel();
   const getTitle = useOutfitTitle();
   const badge = getSourceBadge(outfit, t);
-  const visibleItems = outfit.items.slice(0, 4);
-  const overflow = outfit.items.length - visibleItems.length;
 
   const handleCheckboxClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -147,7 +144,7 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
       onClick={handleCardClick}
     >
       <CardContent className="p-0">
-        <div className="relative aspect-[5/4] bg-muted">
+        <div className="relative aspect-[5/4] bg-white">
           {selectMode && (
             <div
               className="absolute top-2 left-2 z-10"
@@ -160,37 +157,13 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
               />
             </div>
           )}
-          <div className="absolute inset-0 grid grid-cols-4 gap-0.5 p-2">
-            {visibleItems.map((item, idx) => (
-              <div
-                key={`${item.id}-${idx}`}
-                className="relative rounded overflow-hidden bg-background"
-              >
-                {item.thumbnail_url || item.image_url ? (
-                  <Image
-                    src={(item.thumbnail_url || item.image_url)!}
-                    alt={item.name || typeLabel(item.type)}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 640px) 25vw, 15vw"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <span className="text-[10px] text-muted-foreground">
-                      {typeLabel(item.type)}
-                    </span>
-                  </div>
-                )}
-              </div>
-            ))}
-            {overflow > 0 && (
-              <div className="relative rounded overflow-hidden bg-background flex items-center justify-center">
-                <span className="text-sm font-medium text-muted-foreground">
-                  +{overflow}
-                </span>
-              </div>
-            )}
+          <div className="absolute inset-0 flex justify-center">
+            <BoardPreview
+              items={outfit.items}
+              label={getTitle(outfit)}
+              quality="thumbnail"
+              className="h-full w-auto"
+            />
           </div>
           {badge && (
             <div

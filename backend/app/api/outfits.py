@@ -124,6 +124,7 @@ class OutfitItemResponse(BaseModel):
     primary_color: str | None = None
     colors: list[str] = []
     image_path: str | None = None
+    medium_path: str | None = None
     thumbnail_path: str | None = None
     layer_type: str | None = None
     position: int
@@ -133,6 +134,11 @@ class OutfitItemResponse(BaseModel):
     @property
     def image_url(self) -> str | None:
         return sign_optional(self.image_path)
+
+    @computed_field
+    @property
+    def medium_url(self) -> str | None:
+        return sign_optional(self.medium_path)
 
     @computed_field
     @property
@@ -404,6 +410,7 @@ def outfit_to_response(
                 primary_color=item.primary_color,
                 colors=item.colors or [],
                 image_path=item.image_path,
+                medium_path=item.medium_path,
                 thumbnail_path=item.thumbnail_path,
                 layer_type=outfit_item.layer_type,
                 position=outfit_item.position,

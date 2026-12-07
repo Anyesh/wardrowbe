@@ -85,6 +85,7 @@ export default function StudioEditorPage() {
       name: item.name ?? null,
       thumbnail_url: item.thumbnail_url ?? null,
       image_url: item.image_url ?? null,
+      medium_url: item.medium_url ?? null,
       primary_color: item.primary_color ?? null,
     }));
     dispatch({
