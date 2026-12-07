@@ -2,7 +2,8 @@ import asyncio
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -213,6 +214,9 @@ async def create_item(
     name: str | None = Form(None),
     brand: str | None = Form(None),
     notes: str | None = Form(None),
+    purchase_date: date | None = Form(None),
+    purchase_price: Decimal | None = Form(None, ge=0, max_digits=10, decimal_places=2),
+    secondhand: bool = Form(False),
     colors: str | None = Form(None),
     primary_color: str | None = Form(None),
     favorite: bool = Form(False),
@@ -224,6 +228,9 @@ async def create_item(
         name=name,
         brand=brand,
         notes=notes,
+        purchase_date=purchase_date,
+        purchase_price=purchase_price,
+        secondhand=secondhand,
         colors=colors.split(",") if colors else None,
         primary_color=primary_color,
         favorite=favorite,

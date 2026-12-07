@@ -43,6 +43,19 @@
   },
   "loadError": "分析の読み込みに失敗しました。もう一度お試しください。",
   "percent": "{value}%",
+  "spending": {
+    "byType": {
+      "description": "アイテムの種類ごとの支払額",
+      "title": "種類別の支出"
+    },
+    "byYear": {
+      "description": "購入年ごとの支払額",
+      "title": "年別の支出",
+      "undated": "ほかに購入日なしで {amount}（{count} 点）"
+    },
+    "itemCount": "{count} 点",
+    "noData": "データがありません"
+  },
   "stats": {
     "acceptanceRate": {
       "description": "の提案を承認",
@@ -52,6 +65,11 @@
     "outfitsGenerated": {
       "description": "今週 {count} 件",
       "title": "生成されたコーデ"
+    },
+    "totalInvestment": {
+      "description": "価格ありのアイテム {count} 点 · 平均 {average}",
+      "noData": "アイテムに購入価格を追加しましょう",
+      "title": "総投資額"
     },
     "totalItems": {
       "description": "着用可能 {count} 件",
