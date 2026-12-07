@@ -243,6 +243,7 @@
       "washed": "Stück als gewaschen markiert"
     },
     "brand": "Marke",
+    "invalidPrice": "Gib einen Preis von null oder mehr mit höchstens zwei Nachkommastellen ein.",
     "name": "Name",
     "neverSuggest": {
       "error": "Einstellung konnte nicht aktualisiert werden",
@@ -259,12 +260,15 @@
       "washIntervalDefault": "Standard: {count}"
     },
     "primaryColor": "Hauptfarbe",
+    "purchaseDate": "Kaufdatum",
+    "purchasePrice": "Kaufpreis",
     "replaceAnalysis": {
       "alreadyQueued": "Dieser Artikel wird bereits analysiert, daher wurde nichts ersetzt. Versuche es erneut, wenn die Analyse fertig ist.",
       "confirm": "Neu analysieren und ersetzen",
       "description": "Die KI betrachtet das Foto erneut und ersetzt ihre früheren Einschätzungen. Tags, die du selbst bearbeitet hast, bleiben erhalten. Manche Änderungen aus älteren Versionen wurden nicht erfasst und können deshalb ebenfalls ersetzt werden.",
       "title": "KI-Tags neu analysieren und ersetzen?"
     },
+    "secondhand": "Second-Hand / Flohmarkt / Vintage",
     "subtype": "Untertyp",
     "tagsEditor": {
       "fit": "Passform",
@@ -316,6 +320,9 @@
       "needsWashing": "Muss gewaschen werden",
       "never": "Nie",
       "primaryImage": "Primär",
+      "purchasePrice": "Bezahlt: {price}",
+      "purchasedOn": "Gekauft am {date}",
+      "secondhand": "Second-Hand / Flohmarkt / Vintage",
       "timeline": "{count, plural, one {Verlauf (# Ereignis)} other {Verlauf (# Ereignisse)}}",
       "today": "Heute",
       "totalWears": "Insgesamt getragen",

@@ -14,6 +14,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
@@ -140,6 +141,10 @@ class ClothingItem(Base):
     brand: Mapped[str | None] = mapped_column(String(100))
     purchase_date: Mapped[date | None] = mapped_column(Date)
     purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    # Bought secondhand, thrifted or vintage rather than new. Server default only: with a
+    # Python one every ORM insert would name the column, including the migration tests that
+    # insert rows into a schema from before it existed.
+    secondhand: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     notes: Mapped[str | None] = mapped_column(Text)
     favorite: Mapped[bool] = mapped_column(Boolean, default=False)
 

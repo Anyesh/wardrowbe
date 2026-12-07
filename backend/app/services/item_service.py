@@ -301,6 +301,7 @@ class ItemService:
             notes=item_data.notes,
             purchase_date=item_data.purchase_date,
             purchase_price=item_data.purchase_price,
+            secondhand=item_data.secondhand,
             favorite=item_data.favorite,
         )
 
@@ -311,6 +312,9 @@ class ItemService:
 
     async def update(self, item: ClothingItem, item_data: ItemUpdate) -> ClothingItem:
         update_data = item_data.model_dump(exclude_unset=True)
+        # A NOT NULL flag: null from a client means "no change", not "clear".
+        if update_data.get("secondhand", False) is None:
+            del update_data["secondhand"]
 
         # A null (or empty) tags object means "no change". Clearing one tag is a null
         # *inside* the object; writing None for the whole thing would wipe every tag, the

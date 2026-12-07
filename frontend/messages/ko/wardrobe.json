@@ -243,6 +243,7 @@
       "washed": "세탁 완료로 표시되었어요"
     },
     "brand": "브랜드",
+    "invalidPrice": "0 이상, 소수점 둘째 자리까지의 가격을 입력하세요.",
     "name": "이름",
     "neverSuggest": {
       "error": "설정을 업데이트하지 못했습니다",
@@ -259,12 +260,15 @@
       "washIntervalDefault": "기본값: {count}"
     },
     "primaryColor": "메인 색상",
+    "purchaseDate": "구매일",
+    "purchasePrice": "구매 가격",
     "replaceAnalysis": {
       "alreadyQueued": "이 아이템은 이미 분석 중이라 아무것도 바뀌지 않았어요. 분석이 끝나면 다시 시도해 주세요.",
       "confirm": "다시 분석하고 바꾸기",
       "description": "AI가 사진을 다시 살펴보고 이전 추측을 바꿔요. 직접 수정한 태그는 그대로 유지돼요. 이전 버전에서 수정한 내용 중 일부는 기록되지 않아서 바뀔 수 있어요.",
       "title": "AI 태그를 다시 분석해서 바꿀까요?"
     },
+    "secondhand": "중고 / 빈티지",
     "subtype": "세부 유형",
     "tagsEditor": {
       "fit": "핏",
@@ -316,6 +320,9 @@
       "needsWashing": "세탁 필요",
       "never": "없음",
       "primaryImage": "대표",
+      "purchasePrice": "구매가 {price}",
+      "purchasedOn": "{date} 구매",
+      "secondhand": "중고 / 빈티지",
       "timeline": "{count, plural, other {타임라인 (#건)}}",
       "today": "오늘",
       "totalWears": "총 착용 횟수",

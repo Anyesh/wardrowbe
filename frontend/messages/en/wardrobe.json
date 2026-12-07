@@ -243,6 +243,7 @@
       "washed": "Item marked as washed"
     },
     "brand": "Brand",
+    "invalidPrice": "Enter a price of zero or more, with at most two decimals.",
     "name": "Name",
     "neverSuggest": {
       "error": "Couldn't update this setting",
@@ -259,12 +260,15 @@
       "washIntervalDefault": "Default: {count}"
     },
     "primaryColor": "Primary Color",
+    "purchaseDate": "Purchase date",
+    "purchasePrice": "Purchase price",
     "replaceAnalysis": {
       "alreadyQueued": "This item is already being analyzed, so nothing was replaced. Try again when it finishes.",
       "confirm": "Re-analyze and replace",
       "description": "The AI looks at the photo again and replaces its earlier guesses. Tags you edited yourself are kept. Some edits from older versions were not recorded, so they can be replaced too.",
       "title": "Re-analyze and replace AI tags?"
     },
+    "secondhand": "Secondhand / thrifted / vintage",
     "subtype": "Subtype",
     "tagsEditor": {
       "fit": "Fit",
@@ -316,6 +320,9 @@
       "needsWashing": "Needs washing",
       "never": "Never",
       "primaryImage": "Primary",
+      "purchasePrice": "Paid {price}",
+      "purchasedOn": "Bought {date}",
+      "secondhand": "Secondhand / thrifted / vintage",
       "timeline": "{count, plural, one {Timeline (# event)} other {Timeline (# events)}}",
       "today": "Today",
       "totalWears": "Total wears",

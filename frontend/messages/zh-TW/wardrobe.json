@@ -243,6 +243,7 @@
       "washed": "單品已標記為已洗"
     },
     "brand": "品牌",
+    "invalidPrice": "請輸入不小於零、最多兩位小數的價格。",
     "name": "名稱",
     "neverSuggest": {
       "error": "無法更新此設定",
@@ -259,12 +260,15 @@
       "washIntervalDefault": "預設：{count}"
     },
     "primaryColor": "主色",
+    "purchaseDate": "購買日期",
+    "purchasePrice": "購買價格",
     "replaceAnalysis": {
       "alreadyQueued": "此單品已在分析中，因此沒有取代任何內容。請在分析完成後再試一次。",
       "confirm": "重新分析並取代",
       "description": "AI 會重新查看照片並取代先前的判斷。你自己編輯過的標籤會保留。舊版本中所做的部分修改沒有被記錄，因此也可能被取代。",
       "title": "重新分析並取代 AI 標籤？"
     },
+    "secondhand": "二手 / 古著 / 復古",
     "subtype": "子類型",
     "tagsEditor": {
       "fit": "版型",
@@ -316,6 +320,9 @@
       "needsWashing": "需要洗滌",
       "never": "從未",
       "primaryImage": "主要",
+      "purchasePrice": "價格 {price}",
+      "purchasedOn": "購於 {date}",
+      "secondhand": "二手 / 古著 / 復古",
       "timeline": "{count, plural, one {時間軸（# 筆紀錄）} other {時間軸（# 筆紀錄）}}",
       "today": "今天",
       "totalWears": "總穿著次數",
