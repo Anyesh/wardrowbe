@@ -5,6 +5,7 @@ import {
   garmentSize,
   isBack,
   isFront,
+  layoutFromOutfitItems,
   MAX_PLACEMENT_WIDTH,
   MIN_PLACEMENT_WIDTH,
   movePlacement,
@@ -97,6 +98,17 @@ describe('sanitizeLayout', () => {
     });
     expect(layout).toEqual({ ok: { cx: 0.5, cy: 0.5, w: 0.3, z: 0 } });
     expect(sanitizeLayout(undefined)).toEqual({});
+  });
+});
+
+describe('layoutFromOutfitItems', () => {
+  it('reads the saved board and leaves out items saved before it existed', () => {
+    const layout = layoutFromOutfitItems([
+      { id: 't', board: { cx: 0.3, cy: 0.2, w: 0.5, z: 4 } },
+      { id: 'j', board: null },
+      { id: 's' },
+    ]);
+    expect(layout).toEqual({ t: { cx: 0.3, cy: 0.2, w: 0.5, z: 0 } });
   });
 });
 

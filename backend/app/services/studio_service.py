@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
 from itertools import combinations
 from uuid import UUID
@@ -16,6 +17,7 @@ from app.models.outfit import (
     OutfitStatus,
 )
 from app.models.user import User
+from app.schemas.outfit import BoardPlacement
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.utils.clothing import canonical_item_order
@@ -33,6 +35,25 @@ class OutfitWornImmutableError(Coded, Exception):
 
 class OutfitNotTemplateError(Coded, Exception):
     code = "OUTFIT_NOT_TEMPLATE"
+
+
+BOARD_COLUMNS = ("board_cx", "board_cy", "board_w", "board_z")
+
+
+def board_columns(placement: BoardPlacement | None) -> dict:
+    """The OutfitItem board columns for a placement; empty (all null) without one."""
+    if placement is None:
+        return {}
+    return {
+        "board_cx": placement.cx,
+        "board_cy": placement.cy,
+        "board_w": placement.w,
+        "board_z": placement.z,
+    }
+
+
+def copied_board_columns(outfit_item: OutfitItem) -> dict:
+    return {column: getattr(outfit_item, column) for column in BOARD_COLUMNS}
 
 
 async def load_full_outfit(db: AsyncSession, outfit_id: UUID) -> Outfit:
@@ -111,6 +132,7 @@ class StudioService:
         formality: str | None = None,
         palette: list[str] | None = None,
         notes: str | None = None,
+        layout: Mapping[UUID, BoardPlacement] | None = None,
     ) -> Outfit:
         items = await validate_item_ownership(self.db, user.id, item_ids)
         ordered = self._order_items_canonically(items)
@@ -136,7 +158,14 @@ class StudioService:
         await self.db.flush()
 
         for pos, item in enumerate(ordered):
-            self.db.add(OutfitItem(outfit_id=outfit.id, item_id=item.id, position=pos))
+            self.db.add(
+                OutfitItem(
+                    outfit_id=outfit.id,
+                    item_id=item.id,
+                    position=pos,
+                    **board_columns((layout or {}).get(item.id)),
+                )
+            )
 
         feedback = self.learning.create_synthetic_feedback(
             outfit_id=outfit.id, accepted=True, worn_at=effective_worn
@@ -286,6 +315,7 @@ class StudioService:
                     item_id=oi.item_id,
                     position=oi.position,
                     layer_type=oi.layer_type,
+                    **copied_board_columns(oi),
                 )
             )
 
@@ -332,6 +362,7 @@ class StudioService:
                     item_id=oi.item_id,
                     position=oi.position,
                     layer_type=oi.layer_type,
+                    **copied_board_columns(oi),
                 )
             )
 
@@ -357,6 +388,7 @@ class StudioService:
         outfit_id: UUID,
         name: str | None,
         items: list[UUID] | None,
+        layout: Mapping[UUID, BoardPlacement] | None = None,
     ) -> Outfit:
         result = await self.db.execute(
             select(Outfit)
@@ -388,18 +420,32 @@ class StudioService:
             added = new_pairs - old_pairs
             removed = old_pairs - new_pairs
 
+            # Without a new layout, an item that stays keeps its place on the board.
+            kept_board = {oi.item_id: copied_board_columns(oi) for oi in outfit.items}
+
             self.db.expire(outfit, attribute_names=["items"])
             await self.db.execute(sa_delete(OutfitItem).where(OutfitItem.outfit_id == outfit.id))
             await self.db.flush()
 
             for pos, item in enumerate(ordered):
-                self.db.add(OutfitItem(outfit_id=outfit.id, item_id=item.id, position=pos))
+                board = (
+                    board_columns(layout.get(item.id))
+                    if layout is not None
+                    else kept_board.get(item.id, {})
+                )
+                self.db.add(OutfitItem(outfit_id=outfit.id, item_id=item.id, position=pos, **board))
             await self.db.flush()
 
             refreshed = await self._reload_outfit(outfit.id)
             if added or removed:
                 await self.learning.process_item_diff(refreshed, removed_pairs=removed)
             outfit = refreshed
+        elif layout is not None:
+            # Laying out the board only moves the items, so a worn outfit may be laid out too.
+            for oi in outfit.items:
+                if oi.item_id in layout:
+                    for column, value in board_columns(layout[oi.item_id]).items():
+                        setattr(oi, column, value)
 
         await self.db.flush()
         return await self._reload_outfit(outfit.id)

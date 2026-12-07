@@ -33,7 +33,7 @@ import {
   studioReducer,
   type StudioItem,
 } from '@/lib/studio/editor-state';
-import { sanitizeLayout } from '@/lib/studio/board-layout';
+import { layoutFromOutfitItems, sanitizeLayout } from '@/lib/studio/board-layout';
 import {
   clearDraft,
   loadDraft,
@@ -91,6 +91,7 @@ export default function StudioEditorPage() {
       type: 'LOAD',
       state: {
         items,
+        layout: layoutFromOutfitItems(editOutfit.items),
         name: editOutfit.name ?? '',
         occasion: editOutfit.occasion ?? null,
       },
@@ -205,6 +206,7 @@ export default function StudioEditorPage() {
           payload: {
             name: state.name.trim() || undefined,
             items: state.items.map((i) => i.id),
+            layout: state.layout,
           },
         });
         toast.success(t('new.outfitUpdated'));
@@ -231,6 +233,7 @@ export default function StudioEditorPage() {
         name: state.name.trim() || undefined,
         scheduled_for: markWorn ? getUserToday() : null,
         mark_worn: markWorn,
+        layout: state.layout,
       });
       clearDraft();
       toast.success(markWorn ? t('new.savedAndMarkedWorn') : t('new.savedToLookbook'));

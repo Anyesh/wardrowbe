@@ -224,3 +224,14 @@ export function sanitizeLayout(raw: unknown): BoardLayout {
   }
   return normalizeZ(out);
 }
+
+/** The saved layout of an outfit's items; items saved before the board existed are left out. */
+export function layoutFromOutfitItems(
+  items: Array<{ id: string; board?: BoardPlacement | null }>
+): BoardLayout {
+  const raw: Record<string, BoardPlacement> = {};
+  for (const item of items) {
+    if (item.board) raw[item.id] = item.board;
+  }
+  return sanitizeLayout(raw);
+}

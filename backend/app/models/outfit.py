@@ -8,6 +8,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -156,6 +157,14 @@ class OutfitItem(Base):
     )
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     layer_type: Mapped[str | None] = mapped_column(String(20))
+
+    # Where the item sits on the Studio board: centre (board_cx, board_cy) as fractions of
+    # the board width and height, width (board_w) as a fraction of the board width and
+    # stacking order (board_z, 0 at the back). All null until the outfit is laid out.
+    board_cx: Mapped[float | None] = mapped_column(Float, nullable=True)
+    board_cy: Mapped[float | None] = mapped_column(Float, nullable=True)
+    board_w: Mapped[float | None] = mapped_column(Float, nullable=True)
+    board_z: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     # Relationships
     outfit: Mapped["Outfit"] = relationship("Outfit", back_populates="items")

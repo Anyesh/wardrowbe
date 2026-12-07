@@ -6,6 +6,7 @@ import { useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import type { Outfit } from '@/lib/hooks/use-outfits';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { invalidateEveryItemWearCache } from '@/lib/hooks/cache-invalidation';
+import type { BoardLayout } from '@/lib/studio/board-layout';
 
 export interface StudioCreatePayload {
   items: string[];
@@ -14,6 +15,7 @@ export interface StudioCreatePayload {
   scheduled_for?: string | null;
   mark_worn?: boolean;
   source_item_id?: string | null;
+  layout?: BoardLayout;
 }
 
 export function useCreateStudioOutfit() {
@@ -84,6 +86,7 @@ export function useWearToday(templateId: string) {
 export interface PatchOutfitPayload {
   name?: string;
   items?: string[];
+  layout?: BoardLayout;
 }
 
 export function usePatchOutfit() {
