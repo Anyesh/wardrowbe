@@ -12,10 +12,9 @@ import {
   type BoardLayout,
   type BoardPlacement,
 } from '@/lib/studio/board-layout';
+import { loadCutout } from '@/lib/studio/cutout';
 import type { StudioItem } from '@/lib/studio/editor-state';
 
-// Pure white, so that with the multiply blend the white left around a garment by
-// background removal disappears into the board.
 const BOARD_COLOR = '#ffffff';
 
 export interface OutfitBoardProps {
@@ -32,23 +31,30 @@ export function boardImageUrl(item: StudioItem): string | null {
   return item.medium_url || item.image_url || item.thumbnail_url || null;
 }
 
-function useHtmlImage(src: string | null): HTMLImageElement | null {
-  const [image, setImage] = useState<HTMLImageElement | null>(null);
+/** The garment photo with its background cleared, so it covers what lies behind it. */
+function useCutout(src: string | null): HTMLCanvasElement | HTMLImageElement | null {
+  const [image, setImage] = useState<HTMLCanvasElement | HTMLImageElement | null>(null);
   useEffect(() => {
     setImage(null);
     if (!src) return;
-    const img = new window.Image();
     let cancelled = false;
-    img.onload = () => {
-      if (!cancelled) setImage(img);
-    };
-    img.src = src;
+    loadCutout(src).then(
+      (img) => {
+        if (!cancelled) setImage(img);
+      },
+      () => {}
+    );
     return () => {
       cancelled = true;
-      img.onload = null;
     };
   }, [src]);
   return image;
+}
+
+function naturalSize(image: HTMLCanvasElement | HTMLImageElement): [number, number] {
+  return image instanceof HTMLImageElement
+    ? [image.naturalWidth, image.naturalHeight]
+    : [image.width, image.height];
 }
 
 interface GarmentProps {
@@ -70,13 +76,28 @@ function Garment({
   onSelect,
   onPlace,
 }: GarmentProps) {
-  const image = useHtmlImage(boardImageUrl(item));
-  const { width, height } = garmentSize(
-    placement.w,
-    boardWidth,
-    image?.naturalWidth ?? 0,
-    image?.naturalHeight ?? 0
-  );
+  const image = useCutout(boardImageUrl(item));
+  const [photoWidth, photoHeight] = image ? naturalSize(image) : [0, 0];
+  const { width, height } = garmentSize(placement.w, boardWidth, photoWidth, photoHeight);
+  const node = useRef<Konva.Image | null>(null);
+
+  // Only the garment itself, not the transparent margin around it, answers clicks and drags,
+  // so a garment behind another can be picked wherever it shows.
+  useEffect(() => {
+    const garment = node.current;
+    if (!garment || !image) return;
+    try {
+      garment.cache({ pixelRatio: window.devicePixelRatio || 1 });
+      garment.drawHitFromCache();
+    } catch {
+      // A photo the page may not read (another origin) keeps its whole rectangle as hit area.
+      garment.clearCache();
+    }
+    garment.getLayer()?.batchDraw();
+    return () => {
+      garment.clearCache();
+    };
+  }, [image, width, height]);
 
   const setCursor = (event: Konva.KonvaEventObject<MouseEvent>, cursor: string) => {
     const container = event.target.getStage()?.container();
@@ -85,7 +106,10 @@ function Garment({
 
   return (
     <KonvaImage
-      ref={(node) => register(item.id, node)}
+      ref={(garment) => {
+        node.current = garment;
+        register(item.id, garment);
+      }}
       image={image ?? undefined}
       // Until the photo arrives, a light square keeps the garment visible and movable.
       fill={image ? undefined : '#eeeeee'}
@@ -95,7 +119,6 @@ function Garment({
       height={height}
       offsetX={width / 2}
       offsetY={height / 2}
-      globalCompositeOperation="multiply"
       draggable
       dragBoundFunc={(pos) => ({
         x: clamp(pos.x, 0, boardWidth),
