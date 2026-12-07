@@ -31,7 +31,7 @@
   "canvas": {
     "boardLabel": "Outfit board",
     "bringForward": "Bring {name} forward",
-    "empty": "Tap items below to start building your outfit",
+    "empty": "Tap items in your wardrobe to start building your outfit",
     "hint": "Drag a garment to move it, pull a corner to resize it",
     "removeItem": "Remove {name}",
     "sendBackward": "Send {name} backward"
@@ -148,6 +148,7 @@
       "notFound": "Outfit not found",
       "notFoundDesc": "This outfit no longer exists. It may have been deleted from another tab or device."
     },
+    "itemCount": "{count, plural, one {# item in this outfit} other {# items in this outfit}}",
     "nameRequired": "Give your lookbook entry a name before saving",
     "outfitUpdated": "Outfit updated",
     "saveChanges": "Save Changes",

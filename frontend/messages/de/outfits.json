@@ -31,7 +31,7 @@
   "canvas": {
     "boardLabel": "Outfit-Tafel",
     "bringForward": "{name} nach vorne",
-    "empty": "Tippe unten auf Stücke, um dein Outfit zusammenzustellen",
+    "empty": "Tippe auf Stücke aus deiner Garderobe, um dein Outfit zusammenzustellen",
     "hint": "Ziehe ein Stück, um es zu verschieben, oder an einer Ecke, um die Größe zu ändern",
     "removeItem": "{name} entfernen",
     "sendBackward": "{name} nach hinten"
@@ -148,6 +148,7 @@
       "notFound": "Outfit nicht gefunden",
       "notFoundDesc": "Dieses Outfit existiert nicht mehr. Möglicherweise wurde es in einem anderen Tab oder auf einem anderen Gerät gelöscht."
     },
+    "itemCount": "{count, plural, one {# Stück in diesem Outfit} other {# Stücke in diesem Outfit}}",
     "nameRequired": "Gib deinem Lookbook-Eintrag vor dem Speichern einen Namen",
     "outfitUpdated": "Outfit aktualisiert",
     "saveChanges": "Änderungen speichern",

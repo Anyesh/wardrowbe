@@ -31,7 +31,7 @@
   "canvas": {
     "boardLabel": "Planche de la tenue",
     "bringForward": "Avancer {name}",
-    "empty": "Appuyez sur les articles ci-dessous pour commencer à composer votre tenue",
+    "empty": "Appuyez sur les articles de votre garde-robe pour commencer à composer votre tenue",
     "hint": "Faites glisser un article pour le déplacer, tirez un coin pour le redimensionner",
     "removeItem": "Supprimer {name}",
     "sendBackward": "Reculer {name}"
@@ -148,6 +148,7 @@
       "notFound": "Tenue introuvable",
       "notFoundDesc": "Cette tenue n'existe plus. Elle a peut-être été supprimée depuis un autre onglet ou appareil."
     },
+    "itemCount": "{count, plural, one {# article dans cette tenue} other {# articles dans cette tenue}}",
     "nameRequired": "Donnez un nom à votre entrée de lookbook avant de sauvegarder",
     "outfitUpdated": "Tenue mise à jour",
     "saveChanges": "Enregistrer les modifications",

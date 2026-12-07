@@ -31,7 +31,7 @@
   "canvas": {
     "boardLabel": "コーデボード",
     "bringForward": "{name}を前面へ",
-    "empty": "下のアイテムをタップしてコーデを作り始めましょう",
+    "empty": "ワードローブのアイテムをタップしてコーデを作り始めましょう",
     "hint": "アイテムをドラッグして移動、角を引っ張ってサイズを変更",
     "removeItem": "{name}を外す",
     "sendBackward": "{name}を背面へ"
@@ -148,6 +148,7 @@
       "notFound": "コーデが見つかりません",
       "notFoundDesc": "このコーデはすでに存在しません。別のタブやデバイスから削除された可能性があります。"
     },
+    "itemCount": "{count, plural, one {このコーデに# 件のアイテム} other {このコーデに# 件のアイテム}}",
     "nameRequired": "保存する前にルックブックの名前を入力してください",
     "outfitUpdated": "コーデを更新しました",
     "saveChanges": "変更を保存",

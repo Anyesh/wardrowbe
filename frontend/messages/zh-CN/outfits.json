@@ -31,7 +31,7 @@
   "canvas": {
     "boardLabel": "穿搭画板",
     "bringForward": "将 {name} 上移一层",
-    "empty": "点击下方的单品开始搭配您的穿搭",
+    "empty": "点击衣橱中的单品开始搭配您的穿搭",
     "hint": "拖动单品可移动位置，拖动角落可调整大小",
     "removeItem": "移除 {name}",
     "sendBackward": "将 {name} 下移一层"
@@ -148,6 +148,7 @@
       "notFound": "未找到穿搭",
       "notFoundDesc": "这套穿搭已不存在。它可能已在其他标签页或设备上被删除。"
     },
+    "itemCount": "{count, plural, one {此穿搭有 # 件单品} other {此穿搭有 # 件单品}}",
     "nameRequired": "保存前请为造型册条目命名",
     "outfitUpdated": "穿搭已更新",
     "saveChanges": "保存更改",

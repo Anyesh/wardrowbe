@@ -31,7 +31,7 @@
   "canvas": {
     "boardLabel": "Tavola dell'outfit",
     "bringForward": "Porta avanti {name}",
-    "empty": "Tocca i capi qui sotto per iniziare a comporre il tuo outfit",
+    "empty": "Tocca i capi del tuo guardaroba per iniziare a comporre l'outfit",
     "hint": "Trascina un capo per spostarlo, tira un angolo per ridimensionarlo",
     "removeItem": "Rimuovi {name}",
     "sendBackward": "Porta indietro {name}"
@@ -148,6 +148,7 @@
       "notFound": "Outfit non trovato",
       "notFoundDesc": "Questo outfit non esiste più. Potrebbe essere stato eliminato da un'altra scheda o dispositivo."
     },
+    "itemCount": "{count, plural, one {# capo nell'outfit} other {# capi nell'outfit}}",
     "nameRequired": "Dai un nome alla tua voce del lookbook prima di salvare",
     "outfitUpdated": "Outfit aggiornato",
     "saveChanges": "Salva modifiche",

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { AlertCircle, AlertTriangle, ChevronLeft, Loader2 } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -343,59 +343,57 @@ export default function StudioEditorPage() {
   const cancelHref = isEditMode && editId ? `/dashboard/outfits/${editId}` : '/dashboard/outfits';
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="sticky top-0 z-10 bg-background border-b px-4 py-3 flex items-center justify-between">
-        <Button variant="ghost" size="sm" asChild>
-          <Link href={cancelHref}>
-            <ChevronLeft className="h-4 w-4 mr-1" />
-            {tc('cancel')}
-          </Link>
-        </Button>
-        <h1 className="text-lg font-semibold">
-          {isEditMode ? t('new.editOutfit') : t('new.studio')}
-        </h1>
-        <div className="flex flex-col items-end">
-          <div className="flex gap-2">
-            {!isEditMode && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!canSave}
-                onClick={() => handleSave(true)}
-              >
-                {mutationPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  t('new.wearToday')
-                )}
-              </Button>
-            )}
-            <Button size="sm" disabled={!canSave} onClick={() => handleSave(false)}>
+    <div className="space-y-6">
+      {/* Laid out like the other pages' headers (e.g. the wardrobe): a large title on the
+          left, the actions, cancel included, at their normal size on the right. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight">
+            {isEditMode ? t('new.editOutfit') : t('new.studio')}
+          </h1>
+          {/* Always one line of text, like the wardrobe's item count: what is missing to
+              save, or how many items the outfit has. */}
+          <p className="min-h-[1.25rem] text-sm text-muted-foreground">
+            {state.items.length === 0 && state.occasion === null
+              ? t('new.validation.needItemAndOccasion')
+              : state.items.length === 0
+                ? t('new.validation.needItem')
+                : state.occasion === null
+                  ? t('new.validation.needOccasion')
+                  : t('new.itemCount', { count: state.items.length })}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {!isEditMode && (
+            <Button
+              variant="outline"
+              disabled={!canSave}
+              onClick={() => handleSave(true)}
+            >
               {mutationPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
-              ) : isEditMode ? (
-                t('new.saveChanges')
               ) : (
-                t('new.saveToLookbook')
+                t('new.wearToday')
               )}
             </Button>
-          </div>
-          {!canSave && !mutationPending && (
-            <p className="text-xs text-muted-foreground mt-1 text-right">
-              {state.items.length === 0 && state.occasion === null
-                ? t('new.validation.needItemAndOccasion')
-                : state.items.length === 0
-                  ? t('new.validation.needItem')
-                  : state.occasion === null
-                    ? t('new.validation.needOccasion')
-                    : ''}
-            </p>
           )}
+          <Button disabled={!canSave} onClick={() => handleSave(false)}>
+            {mutationPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isEditMode ? (
+              t('new.saveChanges')
+            ) : (
+              t('new.saveToLookbook')
+            )}
+          </Button>
+          <Button variant="ghost" asChild>
+            <Link href={cancelHref}>{tc('cancel')}</Link>
+          </Button>
         </div>
       </div>
 
       {pendingDraft && (
-        <div className="bg-blue-50 border-b border-blue-200 px-4 py-3 flex items-center justify-between gap-4">
+        <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 flex items-center justify-between gap-4">
           <p className="text-sm text-blue-900">
             {t('new.draft.found')}
           </p>
@@ -410,44 +408,43 @@ export default function StudioEditorPage() {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className="max-w-6xl mx-auto space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6">
-            <div>
-              <h2 className="text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
-                {t('new.tabs.canvas')}
-              </h2>
-              <CanvasPanel
-                items={state.items}
-                layout={state.layout}
-                onRemove={(id) => dispatch({ type: 'REMOVE_ITEM', itemId: id })}
-                onPlace={(id, placement) =>
-                  dispatch({ type: 'PLACE_ITEM', itemId: id, placement })
-                }
-                onRestack={(id, direction) =>
-                  dispatch({ type: 'RESTACK_ITEM', itemId: id, direction })
-                }
-              />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
-                {t('new.tabs.details')}
-              </h2>
-              <DetailsPanel
-                items={state.items}
-                name={state.name}
-                occasion={state.occasion}
-                onNameChange={(n) => dispatch({ type: 'SET_NAME', name: n })}
-                onOccasionChange={(o) =>
-                  dispatch({ type: 'SET_OCCASION', occasion: o })
-                }
-                onAiMerge={(merged) =>
-                  dispatch({ type: 'REPLACE_CANVAS', items: merged })
-                }
-              />
-            </div>
+      {/* As in a collage editor: the board on the left, the details and the wardrobe to
+          pick from on the right, the wardrobe scrolling on its own so the board stays in view. */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6">
+        <div>
+          <h2 className="text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
+            {t('new.tabs.canvas')}
+          </h2>
+          <CanvasPanel
+            items={state.items}
+            layout={state.layout}
+            onRemove={(id) => dispatch({ type: 'REMOVE_ITEM', itemId: id })}
+            onPlace={(id, placement) =>
+              dispatch({ type: 'PLACE_ITEM', itemId: id, placement })
+            }
+            onRestack={(id, direction) =>
+              dispatch({ type: 'RESTACK_ITEM', itemId: id, direction })
+            }
+          />
+        </div>
+        <div className="space-y-6">
+          <div>
+            <h2 className="text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
+              {t('new.tabs.details')}
+            </h2>
+            <DetailsPanel
+              items={state.items}
+              name={state.name}
+              occasion={state.occasion}
+              onNameChange={(n) => dispatch({ type: 'SET_NAME', name: n })}
+              onOccasionChange={(o) =>
+                dispatch({ type: 'SET_OCCASION', occasion: o })
+              }
+              onAiMerge={(merged) =>
+                dispatch({ type: 'REPLACE_CANVAS', items: merged })
+              }
+            />
           </div>
-
           <div>
             <h2 className="text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
               {t('new.tabs.yourWardrobe')}
@@ -457,7 +454,7 @@ export default function StudioEditorPage() {
               onToggle={handleToggle}
               hideNeedsWash={true}
               emptyMessage={t('new.tabs.emptyWardrobe')}
-              heightClass="h-[280px]"
+              heightClass="h-[min(60vh,640px)]"
             />
           </div>
         </div>

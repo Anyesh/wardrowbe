@@ -98,7 +98,7 @@ export default function OutfitDetailPage() {
   const title = getTitle(outfit);
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <Button variant="ghost" size="sm" asChild>
           <Link href="/dashboard/outfits">
@@ -158,11 +158,11 @@ export default function OutfitDetailPage() {
 
       <Card>
         <CardContent className="p-4">
-          <div className="grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid gap-6 md:grid-cols-[minmax(0,560px)_minmax(0,1fr)]">
             <BoardPreview
               items={outfit.items}
               label={title}
-              className="max-w-[560px] rounded-lg border"
+              className="rounded-lg border"
             />
             <div>
               <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
