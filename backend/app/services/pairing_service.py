@@ -1,6 +1,4 @@
-import json
 import logging
-import re
 from uuid import UUID
 
 from sqlalchemy import and_, or_, select
@@ -14,6 +12,7 @@ from app.services.ai_service import AIResponseTruncatedError, AIService, require
 from app.utils.clothing import covered_regions, deduplicate_by_body_slot
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
+from app.utils.json_extract import extract_json
 from app.utils.prompts import load_prompt, picked_item_ids
 from app.utils.timezone import get_user_today
 
@@ -120,61 +119,11 @@ class PairingService:
         return source_description, items_text, source_number, number_map
 
     def _parse_ai_response(self, content: str) -> list[dict]:
-        def strip_comments(json_str: str) -> str:
-            json_str = re.sub(r"//[^\n]*", "", json_str)
-            json_str = re.sub(r"/\*[\s\S]*?\*/", "", json_str)
-            return json_str
-
-        # Try direct JSON parse
-        try:
-            result = json.loads(content.strip())
-            if isinstance(result, list):
-                return result
-            # If it's a dict with pairings array
-            if isinstance(result, dict) and "pairings" in result:
-                return result["pairings"]
-            return [result]
-        except json.JSONDecodeError:
-            pass
-
-        # Try with comments stripped
-        try:
-            result = json.loads(strip_comments(content.strip()))
-            if isinstance(result, list):
-                return result
-            return [result]
-        except json.JSONDecodeError:
-            pass
-
-        # Try extracting JSON from markdown code block
-        json_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", content)
-        if json_match:
-            extracted = json_match.group(1)
-            try:
-                result = json.loads(extracted)
-                if isinstance(result, list):
-                    return result
-                return [result]
-            except json.JSONDecodeError:
-                pass
-
-        # Try finding JSON array with balanced brackets
-        start_idx = content.find("[")
-        if start_idx != -1:
-            bracket_count = 0
-            for i, char in enumerate(content[start_idx:], start_idx):
-                if char == "[":
-                    bracket_count += 1
-                elif char == "]":
-                    bracket_count -= 1
-                    if bracket_count == 0:
-                        json_str = content[start_idx : i + 1]
-                        try:
-                            result = json.loads(json_str)
-                            if isinstance(result, list):
-                                return result
-                        except json.JSONDecodeError:
-                            break
+        parsed = extract_json(content, openers="[")
+        if isinstance(parsed, list):
+            return parsed
+        if isinstance(parsed, dict):
+            return parsed["pairings"] if "pairings" in parsed else [parsed]
 
         raise ValueError(f"Could not parse AI response as JSON: {content[:200]}")
 

@@ -310,6 +310,22 @@ class TestTagParsing:
         assert tags.material == "down"
 
 
+class TestTagReplyExtraction:
+    @pytest.mark.parametrize(
+        "reply",
+        [
+            'Sure! Here is the JSON for {this item}: {"type": "shirt", "primary_color": "blue"} '
+            "Hope that helps {smile}.",
+            'Result: {"type": "shirt", "primary_color": "blue", "description": "has a } in it"} done',
+            '{note: this is a shirt}\n```json\n{"type": "shirt", "primary_color": "blue"}\n```',
+        ],
+    )
+    def test_braces_in_prose_do_not_hide_the_tags(self, reply):
+        tags = AIService()._parse_tags_from_response(reply)
+        assert tags.type == "shirt"
+        assert tags.primary_color == "blue"
+
+
 class TestClothingTags:
     """Tests for ClothingTags model."""
 

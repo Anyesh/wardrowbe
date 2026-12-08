@@ -537,6 +537,44 @@ class TestMultiOutfitParse:
         assert "items" in result[0]
 
 
+class TestOutfitReplyExtraction:
+    @pytest.mark.parametrize(
+        "content",
+        [
+            'Here are looks {formal and casual}:\n{"outfits": [{"items": [1, 2]}, {"items": [3, 4]}]}',
+            'Done {see below} {"outfits": [{"items": [1, 2], "headline": "a } b"}, {"items": [3, 4]}]} enjoy {:}',
+            '{draft}\n```json\n{"outfits": [{"items": [1, 2]}, {"items": [3, 4]}]}\n```',
+        ],
+    )
+    def test_braces_in_prose_do_not_hide_the_outfits(self, content):
+        service = RecommendationService.__new__(RecommendationService)
+        result = service._parse_multi_outfit_response(content)
+        assert len(result) == 2
+        assert result[0]["items"] == [1, 2]
+
+
+class TestOutfitReplyFragments:
+    def test_a_comment_in_the_outer_object_keeps_every_outfit(self):
+        service = RecommendationService.__new__(RecommendationService)
+        content = (
+            'Sure:\n{"outfits": [{"items": [1, 2]}, {"items": [3, 4]}], // two looks\n "note": "x"}'
+        )
+        assert len(service._parse_multi_outfit_response(content)) == 2
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            '{"outfits": [{"items": [1, 2], "headline": "a"}, {"items": [3, ',
+            '{"outfits": [{"items": [1, 2], "headline": "a',
+            '{"outfits": [{"items": [1, 2],}]}',
+        ],
+    )
+    def test_a_broken_reply_is_not_saved_as_a_fragment(self, content):
+        service = RecommendationService.__new__(RecommendationService)
+        with pytest.raises(ValueError):
+            service._parse_multi_outfit_response(content)
+
+
 class TestFormatItemsEnriched:
     def test_recency_annotation(self):
         service = RecommendationService.__new__(RecommendationService)
