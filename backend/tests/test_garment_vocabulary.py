@@ -189,6 +189,11 @@ def test_only_tops_are_layerable():
     assert {ITEM_ROLE[t] for t in layerable} == {"base_top"}
 
 
+def test_recommendation_prompt_lets_a_layerable_top_go_over_the_top():
+    prompt = render_outfit_prompt(load_prompt("recommendation"))
+    assert "ONE layerable top (sweater, sweatshirt)" in prompt
+
+
 @pytest.mark.parametrize("prompt_name", ["recommendation", "item_pairing"])
 def test_outfit_prompts_list_the_vocabulary_for_each_silhouette_role(prompt_name):
     prompt = render_outfit_prompt(load_prompt(prompt_name))

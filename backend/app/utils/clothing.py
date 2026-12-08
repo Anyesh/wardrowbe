@@ -260,6 +260,27 @@ def remove_legwear(
     return kept
 
 
+def remove_layered_top(
+    item_ids: list[UUID], item_type_map: dict[UUID, str], keep: set[UUID]
+) -> list[UUID]:
+    # A sweater that is the only top stays, so the upper body is never left bare.
+    has_plain_top = any(
+        ITEM_ROLE.get(item_type_map.get(iid, "")) == "base_top"
+        and item_type_map.get(iid, "") not in LAYERABLE_TOP_TYPES
+        for iid in item_ids
+    )
+    if not has_plain_top:
+        return item_ids
+    kept = []
+    for iid in item_ids:
+        item_type = item_type_map.get(iid, "")
+        if iid not in keep and item_type in LAYERABLE_TOP_TYPES:
+            logger.info(f"Removing {item_type} item {iid}: too warm for a second top")
+            continue
+        kept.append(iid)
+    return kept
+
+
 def canonical_item_order(item_ids: list[UUID], item_type_map: dict[UUID, str]) -> list[UUID]:
     original_positions = {iid: idx for idx, iid in enumerate(item_ids)}
 
