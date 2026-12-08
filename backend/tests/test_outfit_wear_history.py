@@ -138,3 +138,152 @@ async def test_an_outfit_worn_from_the_lookbook_is_listed_as_worn(
     )
     assert listed.status_code == 200
     assert [outfit["id"] for outfit in listed.json()["outfits"]] == [worn.json()["id"]]
+
+
+async def _worn_outfit(client, auth_headers, item_ids):
+    created = await client.post(
+        "/api/v1/outfits/studio",
+        json={"items": item_ids, "occasion": "casual", "scheduled_for": "2026-10-04"},
+        headers=auth_headers,
+    )
+    outfit_id = created.json()["id"]
+    worn = await client.post(
+        f"/api/v1/outfits/{outfit_id}/feedback", json={"worn": True}, headers=auth_headers
+    )
+    assert worn.status_code == 200
+    assert worn.json()["worn_at"] is not None
+    return outfit_id
+
+
+async def _didnt_wear(client, auth_headers, outfit_id):
+    response = await client.post(
+        f"/api/v1/outfits/{outfit_id}/feedback",
+        json={"actually_worn": False},
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    return response.json()
+
+
+@pytest.mark.asyncio
+async def test_answering_didnt_wear_undoes_the_outfits_wear(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    item_ids = await _items(db_session, test_user.id)
+    outfit_id = await _worn_outfit(client, auth_headers, item_ids)
+
+    feedback = await _didnt_wear(client, auth_headers, outfit_id)
+
+    assert feedback["worn_at"] is None
+    assert feedback["actually_worn"] is False
+    for item_id in item_ids:
+        assert await _history(client, auth_headers, item_id) == []
+        item = (await client.get(f"/api/v1/items/{item_id}", headers=auth_headers)).json()
+        assert item["wear_count"] == 0
+        assert item["last_worn_at"] is None
+        assert item["wears_since_wash"] == 0
+        assert item["needs_wash"] is False
+
+
+@pytest.mark.asyncio
+async def test_answering_didnt_wear_keeps_the_items_other_wears(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    item_ids = await _items(db_session, test_user.id)
+    logged = await client.post(
+        f"/api/v1/items/{item_ids[0]}/wear",
+        json={"worn_at": "2026-01-05"},
+        headers=auth_headers,
+    )
+    assert logged.status_code == 200
+    outfit_id = await _worn_outfit(client, auth_headers, item_ids)
+
+    await _didnt_wear(client, auth_headers, outfit_id)
+    await _didnt_wear(client, auth_headers, outfit_id)
+
+    [entry] = await _history(client, auth_headers, item_ids[0])
+    assert entry["worn_at"] == "2026-01-05"
+    item = (await client.get(f"/api/v1/items/{item_ids[0]}", headers=auth_headers)).json()
+    assert item["wear_count"] == 1
+    assert item["last_worn_at"] == "2026-01-05"
+    assert item["wears_since_wash"] == 1
+
+
+@pytest.mark.asyncio
+async def test_a_didnt_wear_outfit_is_not_listed_as_worn_or_kept_immutable(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    item_ids = await _items(db_session, test_user.id)
+    outfit_id = await _worn_outfit(client, auth_headers, item_ids)
+
+    await _didnt_wear(client, auth_headers, outfit_id)
+
+    listed = await client.get(
+        "/api/v1/outfits", params={"worn": True, "is_lookbook": False}, headers=auth_headers
+    )
+    assert outfit_id not in [outfit["id"] for outfit in listed.json()["outfits"]]
+    edited = await client.patch(
+        f"/api/v1/outfits/{outfit_id}", json={"items": item_ids[:2]}, headers=auth_headers
+    )
+    assert edited.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_marking_worn_after_didnt_wear_counts_the_wear_again(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    item_ids = await _items(db_session, test_user.id)
+    outfit_id = await _worn_outfit(client, auth_headers, item_ids)
+    await _didnt_wear(client, auth_headers, outfit_id)
+
+    worn = await client.post(
+        f"/api/v1/outfits/{outfit_id}/feedback", json={"worn": True}, headers=auth_headers
+    )
+
+    assert worn.json()["worn_at"] is not None
+    assert worn.json()["actually_worn"] is not False
+    [entry] = await _history(client, auth_headers, item_ids[0])
+    assert entry["outfit"]["id"] == outfit_id
+    listed = await client.get(
+        "/api/v1/outfits", params={"worn": True, "is_lookbook": False}, headers=auth_headers
+    )
+    assert outfit_id in [outfit["id"] for outfit in listed.json()["outfits"]]
+
+
+@pytest.mark.asyncio
+async def test_feedback_cannot_say_worn_and_didnt_wear_at_once(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    item_ids = await _items(db_session, test_user.id)
+    created = await client.post(
+        "/api/v1/outfits/studio",
+        json={"items": item_ids, "occasion": "casual", "scheduled_for": "2026-10-05"},
+        headers=auth_headers,
+    )
+
+    response = await client.post(
+        f"/api/v1/outfits/{created.json()['id']}/feedback",
+        json={"worn": True, "actually_worn": False},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 422
+    assert await _history(client, auth_headers, item_ids[0]) == []
+
+
+@pytest.mark.asyncio
+async def test_answering_didnt_wear_leaves_wears_since_the_last_wash_alone(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    item_ids = await _items(db_session, test_user.id)
+    outfit_id = await _worn_outfit(client, auth_headers, item_ids)
+    washed = await client.post(f"/api/v1/items/{item_ids[0]}/wash", json={}, headers=auth_headers)
+    assert washed.status_code == 200
+    logged = await client.post(f"/api/v1/items/{item_ids[0]}/wear", json={}, headers=auth_headers)
+    assert logged.status_code == 200
+
+    await _didnt_wear(client, auth_headers, outfit_id)
+
+    item = (await client.get(f"/api/v1/items/{item_ids[0]}", headers=auth_headers)).json()
+    assert item["wear_count"] == 1
+    assert item["wears_since_wash"] == 1
