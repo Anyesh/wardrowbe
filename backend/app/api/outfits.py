@@ -211,6 +211,8 @@ class BulkOutfitFilters(BaseModel):
     search: str | None = None
     occasions: Annotated[list[str] | None, Field(max_length=MAX_SEARCH_OCCASIONS)] = None
     cloned_from_outfit_id: UUID | None = None
+    item_id: UUID | None = None
+    is_pairing: bool | None = None
 
     @field_validator("status", "source")
     @classmethod
@@ -613,6 +615,8 @@ async def list_outfits(
     cloned_from_outfit_id: UUID | None = Query(
         None, description="Filter to wear instances of a specific template"
     ),
+    item_id: UUID | None = Query(None, description="Outfits that contain this item"),
+    is_pairing: bool | None = Query(None, description="true for pairings only, false to omit them"),
 ) -> OutfitListResponse:
     service = OutfitService(db)
 
@@ -639,6 +643,8 @@ async def list_outfits(
         if occasions
         else None,
         cloned_from_outfit_id=cloned_from_outfit_id,
+        item_id=item_id,
+        is_pairing=is_pairing,
     )
 
     outfits, total = await service.list_with_filters(filters, pagination.page, pagination.page_size)

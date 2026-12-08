@@ -299,6 +299,14 @@
     },
     "type": "タイプ",
     "unrecognizedType": "AIは「{value}」と判定しましたが、対応していない種類です。下から最も近い種類を選んでください。「{value}」はサブタイプとして残せます。",
+    "usage": {
+      "empty": "まだどのコーデや組み合わせにも含まれていません。",
+      "loadFailed": "このアイテムの使用先をすべて読み込めませんでした。",
+      "lookbook": "ルックブック",
+      "outfits": "コーデ（{count}）",
+      "pairings": "組み合わせ（{count}）",
+      "title": "使用先"
+    },
     "view": {
       "addedDate": "{date}に追加",
       "aiAnalysis": "AI分析",
