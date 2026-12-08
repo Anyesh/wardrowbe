@@ -32,7 +32,7 @@ from app.models.learning import (
 from app.models.outfit import Outfit, OutfitItem, OutfitStatus, UserFeedback
 from app.models.preference import UserPreference
 from app.utils.clothing import ITEM_ROLE
-from app.utils.garment_vocabulary import canonical_primary_color
+from app.utils.garment_vocabulary import LAYERABLE_TOP_TYPES, canonical_primary_color
 from app.utils.scales import rating_to_signed, rating_to_unit
 from app.utils.signed_urls import sign_optional
 
@@ -47,8 +47,13 @@ def slot_composition(item_types: Iterable[str | None]) -> dict[str, str]:
     for item_type in item_types:
         normalized = (item_type or "").lower()
         role = ITEM_ROLE.get(normalized)
-        if role and role != "accessory":
+        if normalized in LAYERABLE_TOP_TYPES:
+            composition["layered_top"] = normalized
+        elif role and role != "accessory":
             composition[_COMPOSITION_KEYS.get(role, role)] = normalized
+    # A sweater worn as the only top is recorded as the top.
+    if "top" not in composition and "layered_top" in composition:
+        composition["top"] = composition.pop("layered_top")
     return composition
 
 
