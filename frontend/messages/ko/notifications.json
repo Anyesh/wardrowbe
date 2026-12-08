@@ -70,6 +70,7 @@
   "schedule": {
     "addFailed": "일정 추가 실패",
     "addSchedule": "일정 추가",
+    "aiOff": "이 서버에서 코디를 고르는 내장 AI가 꺼져 있어 다시 켤 때까지 이 일정으로는 아무것도 보내지 않습니다.",
     "dayLabel": "요일",
     "deleteConfirm": {
       "description": "이 전송 일정이 삭제돼요.",

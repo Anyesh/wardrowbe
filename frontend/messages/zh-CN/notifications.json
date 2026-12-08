@@ -70,6 +70,7 @@
   "schedule": {
     "addFailed": "添加时间表失败",
     "addSchedule": "添加时间表",
+    "aiOff": "此服务器已关闭用于挑选这些穿搭的内置 AI，因此在重新开启之前，这些计划不会发送任何内容。",
     "dayLabel": "日",
     "deleteConfirm": {
       "description": "这将移除此推送时间表。",

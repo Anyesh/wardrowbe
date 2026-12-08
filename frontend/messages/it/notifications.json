@@ -70,6 +70,7 @@
   "schedule": {
     "addFailed": "Aggiunta programmazione fallita",
     "addSchedule": "Aggiungi programmazione",
+    "aiOff": "L'IA integrata che sceglie questi outfit è disattivata su questo server, quindi queste pianificazioni non inviano nulla finché non viene riattivata.",
     "dayLabel": "Giorno",
     "deleteConfirm": {
       "description": "Questo rimuoverà la programmazione di consegna.",
