@@ -37,7 +37,7 @@ data:
   AI_MAX_RETRIES: "3"
   # Reasoning effort for thinking-capable models. "none" because a thinking model
   # otherwise spends the whole completion budget on hidden monologue and returns
-  # empty content. Leave blank to send no reasoning_effort at all.
+  # empty content. A blank value is the same as unset: "none" is sent.
   AI_REASONING_EFFORT: "none"
   # AI_TEXT_TEMPERATURE defaults to 0.4; "none" sends no temperature at all.
   # AI_TEXT_TEMPERATURE: "0.4"

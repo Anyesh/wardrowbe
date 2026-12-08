@@ -126,12 +126,62 @@ def compute_tag_completeness(tags: "ClothingTags") -> float:
     return round(score, 2)
 
 
+_ERROR_BODY_LOG_LIMIT = 500
+
+
 def _message_rejects_logprobs(message: str) -> bool:
     return "logprobs" in message.lower()
 
 
-def _response_rejects_logprobs(response: httpx.Response) -> bool:
-    return response.status_code == 400 and _message_rejects_logprobs(response.text)
+def _message_rejects_max_tokens(message: str) -> bool:
+    text = message.lower()
+    return "max_tokens" in text and "max_completion_tokens" in text
+
+
+def _message_rejects_temperature(message: str) -> bool:
+    return "temperature" in message.lower()
+
+
+def _is_client_error(response: httpx.Response) -> bool:
+    return 400 <= response.status_code < 500
+
+
+def _error_body_excerpt(response: httpx.Response, api_key: str | None) -> str:
+    text = response.text
+    if api_key:
+        text = text.replace(api_key, "***")
+    return text[:_ERROR_BODY_LOG_LIMIT]
+
+
+class _ParamFallbacks:
+    """Request parameters a provider may refuse, dropped or renamed one rejection at a time."""
+
+    def __init__(self, *, logprobs: bool = False, temperature: float | None = None):
+        self.token_param = "max_tokens"
+        self.logprobs = logprobs
+        self.temperature = temperature
+
+    def apply(self, body: dict, max_tokens: int) -> None:
+        body[self.token_param] = max_tokens
+        if self.temperature is not None:
+            body["temperature"] = self.temperature
+        if self.logprobs:
+            body["logprobs"] = True
+            body["top_logprobs"] = 3
+
+    def drop_rejected(self, message: str, response: httpx.Response | None = None) -> str | None:
+        if response is not None and not _is_client_error(response):
+            return None
+        if self.logprobs and _message_rejects_logprobs(message):
+            self.logprobs = False
+            return "logprobs"
+        if self.token_param == "max_tokens" and _message_rejects_max_tokens(message):
+            self.token_param = "max_completion_tokens"
+            return "max_tokens"
+        if self.temperature is not None and _message_rejects_temperature(message):
+            self.temperature = None
+            return "temperature"
+        return None
 
 
 def _response_body(response: httpx.Response) -> object:
@@ -170,17 +220,14 @@ _REASONING_EFFORT_REJECTION_MARKERS = (
     "reasoning_effort",
     "reasoning",
     "think value",
-    "unsupported parameter",
 )
 
 
 def _message_rejects_reasoning_effort(message: str) -> bool:
-    # Servers disagree on how they name the field they are rejecting. OpenAI answers
-    # "Unsupported parameter: 'reasoning_effort' ...", while Ollama releases predating the
-    # "none" effort level answer `invalid think value: "none" (must be "high", "medium",
-    # "low", true, or false)` and never mention reasoning_effort at all. Matching only the
-    # OpenAI wording would leave those Ollama users with every request failing, because the
-    # default effort is sent on every call and the strip-and-retry would never fire.
+    # Ollama releases predating the "none" effort level answer `invalid think value: "none"
+    # (must be "high", "medium", "low", true, or false)` without naming reasoning_effort, so
+    # the markers cannot be limited to that field name. They must not include the generic
+    # "unsupported parameter", which OpenAI also uses for max_tokens and logprobs.
     text = message.lower()
     return any(marker in text for marker in _REASONING_EFFORT_REJECTION_MARKERS)
 
@@ -453,7 +500,7 @@ class AIService:
         for endpoint in self._endpoints:
             logger.info(f"Trying AI endpoint for {task_name}: {endpoint.name}")
             model = endpoint.vision_model if use_vision_model else endpoint.text_model
-            use_logprobs = request_logprobs
+            params = _ParamFallbacks(logprobs=request_logprobs)
             use_reasoning_effort = bool(self.settings.ai_reasoning_effort)
             current_reasoning_effort = self.settings.ai_reasoning_effort
 
@@ -465,11 +512,8 @@ class AIService:
                             "model": model,
                             "messages": messages,
                             "stream": False,
-                            "max_tokens": self.settings.ai_max_tokens,
                         }
-                        if use_logprobs:
-                            request_body["logprobs"] = True
-                            request_body["top_logprobs"] = 3
+                        params.apply(request_body, self.settings.ai_max_tokens)
                         if use_reasoning_effort and current_reasoning_effort:
                             request_body["reasoning_effort"] = current_reasoning_effort
 
@@ -483,12 +527,12 @@ class AIService:
                         data = _response_body(response)
                         provider_error = _provider_error_message(data)
                         if provider_error is not None:
-                            if use_logprobs and _message_rejects_logprobs(provider_error):
+                            dropped = params.drop_rejected(provider_error)
+                            if dropped:
                                 logger.warning(
-                                    f"{endpoint.name} rejected logprobs for {task_name}, "
+                                    f"{endpoint.name} rejected {dropped} for {task_name}, "
                                     f"retrying without it: {provider_error}"
                                 )
-                                use_logprobs = False
                                 continue
                             if use_reasoning_effort and _message_rejects_reasoning_effort(
                                 provider_error
@@ -503,7 +547,7 @@ class AIService:
                         choice = _first_choice(data)
                         content = choice["message"].get("content")
                         logprobs_content = None
-                        if use_logprobs:
+                        if params.logprobs:
                             lp = choice.get("logprobs")
                             if lp:
                                 logprobs_content = lp.get("content")
@@ -538,18 +582,14 @@ class AIService:
                         last_error = e
                         logger.warning(f"Provider error from {endpoint.name}: {e}")
                     except httpx.HTTPStatusError as e:
-                        # Some providers (e.g. Gemini's OpenAI-compat endpoint, or Gemini
-                        # native without the paid tier) reject the logprobs param outright.
-                        # Retry the same attempt without it instead of burning the retry
-                        # budget or losing the tags entirely - this doesn't count against
-                        # ai_max_retries since it's a capability mismatch, not a transient
-                        # failure.
-                        if use_logprobs and _response_rejects_logprobs(e.response):
+                        # A rejected parameter is a capability mismatch, not a transient
+                        # failure, so the retry does not count against ai_max_retries.
+                        dropped = params.drop_rejected(e.response.text, e.response)
+                        if dropped:
                             logger.warning(
-                                f"{endpoint.name} rejected logprobs for {task_name}, "
+                                f"{endpoint.name} rejected {dropped} for {task_name}, "
                                 f"retrying without it: {e}"
                             )
-                            use_logprobs = False
                             continue
                         if use_reasoning_effort and _response_rejects_reasoning_effort(e.response):
                             logger.warning(
@@ -559,7 +599,10 @@ class AIService:
                             use_reasoning_effort = False
                             continue
                         last_error = e
-                        logger.warning(f"HTTP error from {endpoint.name}: {e}")
+                        logger.warning(
+                            f"HTTP error from {endpoint.name}: {e}: "
+                            f"{_error_body_excerpt(e.response, self.api_key)}"
+                        )
                     except httpx.RequestError as e:
                         last_error = e
                         logger.warning(f"Request error from {endpoint.name}: {e}")
@@ -771,6 +814,7 @@ class AIService:
         for endpoint in self._endpoints:
             logger.info(f"Trying text generation via {endpoint.name}")
 
+            params = _ParamFallbacks(temperature=self.settings.ai_text_temperature)
             use_reasoning_effort = bool(self.settings.ai_reasoning_effort)
             current_reasoning_effort = self.settings.ai_reasoning_effort
 
@@ -781,10 +825,8 @@ class AIService:
                             "model": endpoint.text_model,
                             "messages": messages,
                             "stream": False,
-                            "max_tokens": self.settings.ai_max_tokens,
                         }
-                        if self.settings.ai_text_temperature is not None:
-                            request_body["temperature"] = self.settings.ai_text_temperature
+                        params.apply(request_body, self.settings.ai_max_tokens)
                         if use_reasoning_effort and current_reasoning_effort:
                             request_body["reasoning_effort"] = current_reasoning_effort
 
@@ -798,6 +840,13 @@ class AIService:
                         data = _response_body(response)
                         provider_error = _provider_error_message(data)
                         if provider_error is not None:
+                            dropped = params.drop_rejected(provider_error)
+                            if dropped:
+                                logger.warning(
+                                    f"{endpoint.name} rejected {dropped}, "
+                                    f"retrying without it: {provider_error}"
+                                )
+                                continue
                             if use_reasoning_effort and _message_rejects_reasoning_effort(
                                 provider_error
                             ):
@@ -853,6 +902,12 @@ class AIService:
                         if attempt < self.settings.ai_max_retries - 1:
                             continue
                     except httpx.HTTPStatusError as e:
+                        dropped = params.drop_rejected(e.response.text, e.response)
+                        if dropped:
+                            logger.warning(
+                                f"{endpoint.name} rejected {dropped}, retrying without it: {e}"
+                            )
+                            continue
                         if use_reasoning_effort and _response_rejects_reasoning_effort(e.response):
                             logger.warning(
                                 f"{endpoint.name} rejected reasoning_effort, retrying without it: {e}"
@@ -860,7 +915,10 @@ class AIService:
                             use_reasoning_effort = False
                             continue
                         last_error = e
-                        logger.warning(f"HTTP error from {endpoint.name}: {e}")
+                        logger.warning(
+                            f"HTTP error from {endpoint.name}: {e}: "
+                            f"{_error_body_excerpt(e.response, self.api_key)}"
+                        )
                         if attempt < self.settings.ai_max_retries - 1:
                             continue
                     except httpx.RequestError as e:

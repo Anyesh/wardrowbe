@@ -327,6 +327,7 @@ class TestRetryBackoff:
 
         class _Resp:
             status_code = 500
+            text = ""
 
             def raise_for_status(self):
                 raise httpx.HTTPStatusError("boom", request=None, response=self)

@@ -10,6 +10,7 @@ from app.services.ai_service import (
     AIService,
     AIUnusableResponseError,
     ClothingTags,
+    _message_rejects_reasoning_effort,
 )
 from app.utils.errors import Coded
 from app.utils.locale import LANGUAGE_NAMES, SUPPORTED_LOCALES
@@ -1047,6 +1048,171 @@ class TestTextTemperature:
 
     def test_numeric_string_is_parsed(self):
         assert Settings(ai_text_temperature="0.7").ai_text_temperature == 0.7
+
+
+class TestOpenAIReasoningModels:
+    @staticmethod
+    def _openai_error(message: str, param: str, code: str, status_code: int = 400):
+        return _mock_response(
+            {
+                "error": {
+                    "message": message,
+                    "type": "invalid_request_error",
+                    "param": param,
+                    "code": code,
+                }
+            },
+            status_code=status_code,
+        )
+
+    @classmethod
+    def _max_tokens_rejected(cls) -> httpx.Response:
+        return cls._openai_error(
+            "Unsupported parameter: 'max_tokens' is not supported with this model. "
+            "Use 'max_completion_tokens' instead.",
+            "max_tokens",
+            "unsupported_parameter",
+        )
+
+    @classmethod
+    def _temperature_rejected(cls) -> httpx.Response:
+        return cls._openai_error(
+            "Unsupported value: 'temperature' does not support 0.4 with this model. "
+            "Only the default (1) value is supported.",
+            "temperature",
+            "unsupported_value",
+        )
+
+    @staticmethod
+    def _success() -> httpx.Response:
+        return _mock_response(
+            {
+                "model": "gpt-6.1-terra",
+                "choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
+            }
+        )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["text", "tags"])
+    async def test_retries_with_max_completion_tokens_after_rejection(self, path):
+        service = AIService()
+        responses = [self._max_tokens_rejected(), self._success()]
+
+        with patch("httpx.AsyncClient.post", side_effect=responses) as mock_post:
+            assert await _complete(service, path) == "ok"
+
+        first, second = (call.kwargs["json"] for call in mock_post.call_args_list)
+        assert first["max_tokens"] == service.settings.ai_max_tokens
+        assert "max_tokens" not in second
+        assert second["max_completion_tokens"] == service.settings.ai_max_tokens
+        assert second["reasoning_effort"] == "none"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["text", "tags"])
+    async def test_keeps_max_completion_tokens_on_later_attempts(self, path):
+        service = AIService()
+        responses = [
+            self._max_tokens_rejected(),
+            _mock_response({"error": {"message": "overloaded"}}, status_code=503),
+            self._success(),
+        ]
+
+        with (
+            patch("httpx.AsyncClient.post", side_effect=responses) as mock_post,
+            patch("asyncio.sleep", new=AsyncMock()),
+        ):
+            assert await _complete(service, path) == "ok"
+
+        assert "max_tokens" not in mock_post.call_args_list[2].kwargs["json"]
+
+    @pytest.mark.parametrize(
+        "message",
+        [
+            "Unsupported parameter: 'max_tokens' is not supported with this model. "
+            "Use 'max_completion_tokens' instead.",
+            "Unsupported parameter: 'logprobs' is not supported with this model.",
+            "Unsupported value: 'temperature' does not support 0.4 with this model.",
+        ],
+    )
+    def test_other_parameter_errors_are_not_reasoning_effort_rejections(self, message):
+        assert not _message_rejects_reasoning_effort(message)
+
+    def test_reasoning_effort_rejection_is_still_recognised(self):
+        assert _message_rejects_reasoning_effort(
+            "Unsupported parameter: 'reasoning_effort' is not supported with this model."
+        )
+
+    @pytest.mark.asyncio
+    async def test_retries_without_logprobs_after_403(self):
+        service = AIService()
+        responses = [
+            self._openai_error(
+                "Unsupported parameter: 'logprobs' is not supported with this model.",
+                "logprobs",
+                "unsupported_parameter",
+                status_code=403,
+            ),
+            self._success(),
+        ]
+
+        with patch("httpx.AsyncClient.post", side_effect=responses) as mock_post:
+            content, error, _ = await service._call_with_fallback(
+                [{"role": "user", "content": "tag this"}], "tags", request_logprobs=True
+            )
+
+        assert error is None
+        assert content == "ok"
+        assert mock_post.call_count == 2
+        assert "logprobs" not in mock_post.call_args_list[1].kwargs["json"]
+
+    @pytest.mark.asyncio
+    async def test_a_403_about_something_else_is_not_retried_as_logprobs(self):
+        service = AIService()
+        forbidden = self._openai_error("Project does not have access", "", "forbidden", 403)
+
+        with (
+            patch("httpx.AsyncClient.post", return_value=forbidden) as mock_post,
+            patch("asyncio.sleep", new=AsyncMock()),
+        ):
+            content, error, _ = await service._call_with_fallback(
+                [{"role": "user", "content": "tag this"}], "tags", request_logprobs=True
+            )
+
+        assert content is None
+        assert isinstance(error, httpx.HTTPStatusError)
+        assert mock_post.call_count == service.settings.ai_max_retries
+
+    @pytest.mark.asyncio
+    async def test_generate_text_retries_without_temperature_after_rejection(self):
+        service = AIService()
+        responses = [self._temperature_rejected(), self._success()]
+
+        with patch("httpx.AsyncClient.post", side_effect=responses) as mock_post:
+            assert await service.generate_text("suggest an outfit") == "ok"
+
+        first, second = (call.kwargs["json"] for call in mock_post.call_args_list)
+        assert first["temperature"] == 0.4
+        assert "temperature" not in second
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["text", "tags"])
+    async def test_http_error_body_is_logged_truncated(self, path, caplog):
+        service = AIService()
+        long_message = "bad request " + "x" * 2000
+        rejected = _mock_response({"error": {"message": long_message}}, status_code=400)
+
+        with (
+            caplog.at_level("WARNING", logger="app.services.ai_service"),
+            patch("httpx.AsyncClient.post", return_value=rejected),
+            patch("asyncio.sleep", new=AsyncMock()),
+            pytest.raises(httpx.HTTPStatusError),
+        ):
+            await _complete(service, path)
+
+        logged = [r.getMessage() for r in caplog.records if "HTTP error" in r.getMessage()]
+        assert logged
+        assert all("bad request" in line for line in logged)
+        assert all(len(line) < 1000 for line in logged)
 
 
 class TestCodedFailures:
