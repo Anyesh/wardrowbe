@@ -696,6 +696,44 @@ class ItemService:
         await self.db.flush()
         return histories
 
+    async def undo_outfit_wears(self, user_id: UUID, outfit_id: UUID) -> None:
+        result = await self.db.execute(
+            select(ItemHistory, ClothingItem)
+            .join(ClothingItem, ClothingItem.id == ItemHistory.item_id)
+            .where(ItemHistory.outfit_id == outfit_id, ClothingItem.user_id == user_id)
+            .with_for_update(of=ClothingItem)
+            .execution_options(populate_existing=True)
+        )
+        rows = result.all()
+        for history, _item in rows:
+            await self.db.delete(history)
+        await self.db.flush()
+
+        for history, item in rows:
+            last_wash = await self.db.scalar(
+                select(func.max(WashHistory.created_at)).where(WashHistory.item_id == item.id)
+            )
+            # A wear logged before the latest wash was already cleared from the counter.
+            counted_since_wash = (last_wash is None or history.created_at > last_wash) and (
+                item.last_washed_at is None or history.worn_at >= item.last_washed_at
+            )
+            effective_interval = (
+                item.wash_interval
+                if item.wash_interval is not None
+                else DEFAULT_WASH_INTERVALS.get(item.type, 3)
+            )
+            item.wear_count = max(item.wear_count - 1, 0)
+            if counted_since_wash and item.wears_since_wash > 0:
+                tipped_wash = item.wears_since_wash >= effective_interval
+                item.wears_since_wash -= 1
+                if tipped_wash and item.wears_since_wash < effective_interval:
+                    item.needs_wash = False
+            if item.last_worn_at == history.worn_at:
+                item.last_worn_at = await self.db.scalar(
+                    select(func.max(ItemHistory.worn_at)).where(ItemHistory.item_id == item.id)
+                )
+        await self.db.flush()
+
     async def log_wash(
         self,
         item: ClothingItem,
