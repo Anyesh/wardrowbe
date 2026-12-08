@@ -51,7 +51,7 @@ def slot_composition(item_types: Iterable[str | None]) -> dict[str, str]:
             composition["layered_top"] = normalized
         elif role and role != "accessory":
             composition[_COMPOSITION_KEYS.get(role, role)] = normalized
-    # A sweater worn as the only top is recorded as the top, as it was before layering.
+    # A sweater worn as the only top is recorded as the top.
     if "top" not in composition and "layered_top" in composition:
         composition["top"] = composition.pop("layered_top")
     return composition

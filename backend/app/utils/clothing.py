@@ -97,8 +97,8 @@ def deduplicate_by_body_slot(
 
 # Each region is dressed by whatever takes its slot, so a one-piece covers upper and lower
 # while a suit covers only lower and still needs a top. A coat or blazer over nothing does
-# not dress the upper body; only the types the vocabulary marks worn_alone (a hoodie) stand
-# in for a top.
+# not dress the upper body; a worn_alone layer (a hoodie) and a layerable top (a sweater)
+# do, even with no plain top under them.
 REGION_SLOTS: dict[str, str] = {"upper": "base_top", "lower": "bottom", "feet": "footwear"}
 
 
