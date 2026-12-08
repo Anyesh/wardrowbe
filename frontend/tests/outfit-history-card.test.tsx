@@ -86,6 +86,14 @@ describe('OutfitHistoryCard', () => {
     expect(screen.queryByRole('button', { name: /rate/ })).not.toBeInTheDocument()
   })
 
+  it('stops asking to accept or dismiss a suggestion once it was worn', () => {
+    renderCard(outfit({ source: 'external', feedback: worn }))
+
+    expect(screen.queryByRole('button', { name: /accept/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /dismiss/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'worn' })).toBeInTheDocument()
+  })
+
   it('still asks to accept or dismiss a pending suggestion', () => {
     renderCard(outfit({ source: 'on_demand' }))
 
