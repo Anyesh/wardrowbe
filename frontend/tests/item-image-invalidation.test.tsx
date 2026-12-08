@@ -28,6 +28,7 @@ const PRIMARY_IMAGE_KEYS = [
   ['pairings'],
   ['learning'],
   ['analytics'],
+  ['wear-history'],
 ]
 
 function setup() {

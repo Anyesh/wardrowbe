@@ -33,6 +33,7 @@ export function invalidatePrimaryImageQueries(queryClient: QueryClient, itemId: 
   queryClient.invalidateQueries({ queryKey: queryKeys.pairings.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.learning.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.wearHistory.all });
 }
 
 export function invalidateOutfitCaches(queryClient: QueryClient, outfitId?: string) {
