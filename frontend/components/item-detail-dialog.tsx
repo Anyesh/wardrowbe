@@ -31,6 +31,7 @@ import {
   Star,
   ImageIcon,
   EyeOff,
+  CalendarClock,
 } from 'lucide-react';
 import {
   Dialog,
@@ -91,6 +92,8 @@ import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { ItemTagsEditor } from '@/components/item-tags-editor';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
+import { WornDateForm } from '@/components/shared/worn-date-form';
+import { useUserToday } from '@/lib/hooks/use-user';
 import {
   diffTags,
   draftFromTags,
@@ -202,6 +205,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const { data: features } = useFeatures();
   const aiUiEnabled = useAiUiEnabled();
   const logWear = useLogWear();
+  const getUserToday = useUserToday();
+  const [pickingWornDate, setPickingWornDate] = useState(false);
   const logWash = useLogWash();
   const { data: washHistory } = useWashHistory(item?.id || '');
   const { data: wearStats } = useItemWearStats(item?.id || '');
@@ -286,13 +291,14 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     }
   };
 
-  const handleLogWear = async () => {
+  const handleLogWear = async (wornAt?: string) => {
     try {
-      await logWear.mutateAsync({ id: item.id });
+      await logWear.mutateAsync({ id: item.id, worn_at: wornAt });
       toast.success(t('actions.wearLogged'));
+      setPickingWornDate(false);
     } catch (error) {
       console.error('Failed to log wear:', error);
-      toast.error(t('actions.wearLogError'));
+      toast.error(describeError(error, t('actions.wearLogError')));
     }
   };
 
@@ -989,15 +995,26 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                           variant="outline"
                           size="sm"
                           className="h-7 text-xs"
-                          onClick={handleLogWear}
+                          onClick={() => handleLogWear()}
                           disabled={logWear.isPending}
                         >
-                          {logWear.isPending ? (
+                          {logWear.isPending && !pickingWornDate ? (
                             <Loader2 className="h-3 w-3 animate-spin mr-1" />
                           ) : (
                             <Shirt className="h-3 w-3 mr-1" />
                           )}
                           {t('actions.logWear')}
+                        </Button>
+                        <Button
+                          variant={pickingWornDate ? 'secondary' : 'outline'}
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={() => setPickingWornDate((open) => !open)}
+                          aria-label={t('actions.logEarlierWear')}
+                          aria-expanded={pickingWornDate}
+                          title={t('actions.logEarlierWear')}
+                        >
+                          <CalendarClock className="h-3 w-3" />
                         </Button>
                         <Button
                           variant="outline"
@@ -1015,6 +1032,17 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         </Button>
                       </div>
                     </div>
+                    {pickingWornDate && (
+                      <WornDateForm
+                        today={getUserToday()}
+                        submitLabel={t('actions.logWear')}
+                        pending={logWear.isPending}
+                        onSubmit={(date) => handleLogWear(date)}
+                        onCancel={() => setPickingWornDate(false)}
+                        size="sm"
+                        className="rounded-md bg-muted/50 p-2"
+                      />
+                    )}
                     <div className="space-y-1.5">
                       <div className="flex justify-between text-xs text-muted-foreground">
                         <span>{t('view.wearsSinceWash', { current: item.wears_since_wash, max: item.effective_wash_interval })}</span>

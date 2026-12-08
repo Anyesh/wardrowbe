@@ -144,5 +144,6 @@
   "pageLoad": {
     "description": "Beim Laden dieses Inhalts ist ein Fehler aufgetreten. Möglicherweise ist es nur ein vorübergehendes Problem.",
     "title": "Seite konnte nicht geladen werden"
-  }
+  },
+  "WORN_DATE_IN_FUTURE": "Ein Tragen kann nicht nach heute datiert werden."
 }
