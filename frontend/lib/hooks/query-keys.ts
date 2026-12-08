@@ -1,5 +1,6 @@
 import type { ItemFilter } from '@/lib/types';
 import type { OutfitFilters } from '@/lib/hooks/use-outfits';
+import type { PairingFilters } from '@/lib/hooks/use-pairings';
 
 // Invariant: the optimistic updaters call setQueriesData on queryKeys.items.all and
 // queryKeys.outfits.all and assume every cache entry under those prefixes is a list response
@@ -83,8 +84,8 @@ export const queryKeys = {
   },
   pairings: {
     all: PAIRINGS,
-    list: (pageSize: number, sourceType: string | undefined) =>
-      [...PAIRINGS, 'list', pageSize, sourceType] as const,
+    list: (pageSize: number, filters: PairingFilters) =>
+      [...PAIRINGS, 'list', pageSize, filters] as const,
     forItem: (itemId: string) => [...PAIRINGS, 'item', itemId] as const,
     forItemPage: (itemId: string, page: number, pageSize: number) =>
       [...PAIRINGS, 'item', itemId, page, pageSize] as const,

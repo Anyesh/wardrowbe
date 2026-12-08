@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { toast } from 'sonner'
 import { ItemDetailDialog } from '@/components/item-detail-dialog'
+import { emptyApiGet } from './api-mocks'
 import { api, ApiError } from '@/lib/api'
 import { queryKeys } from '@/lib/hooks/query-keys'
 import { useItem, useRemoveBackground } from '@/lib/hooks/use-items'
@@ -81,7 +82,7 @@ function invalidatedKeys(spy: MockInstance<QueryClient['invalidateQueries']>) {
 
 beforeEach(() => {
   vi.mocked(api.get).mockReset()
-  vi.mocked(api.get).mockResolvedValue([])
+  vi.mocked(api.get).mockImplementation(emptyApiGet)
   vi.mocked(api.post).mockReset()
   vi.mocked(api.post).mockResolvedValue({ status: 'queued', job_id: 'j1' })
   vi.mocked(toast.success).mockClear()

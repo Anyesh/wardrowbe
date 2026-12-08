@@ -299,6 +299,14 @@
     },
     "type": "Typ",
     "unrecognizedType": "Die KI hat „{value}“ erkannt, das ist kein unterstützter Typ. Wähle unten den passendsten Typ; „{value}“ kannst du als Untertyp behalten.",
+    "usage": {
+      "empty": "Noch in keinem Outfit und keiner Kombination.",
+      "loadFailed": "Die Outfits mit diesem Teil konnten nicht geladen werden.",
+      "lookbook": "Lookbook",
+      "outfits": "Outfits ({count})",
+      "pairings": "Kombinationen ({count})",
+      "title": "Verwendet in"
+    },
     "view": {
       "addedDate": "Hinzugefügt am {date}",
       "aiAnalysis": "KI-Analyse",
