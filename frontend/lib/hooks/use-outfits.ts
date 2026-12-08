@@ -186,7 +186,7 @@ export function useSubmitFeedback() {
       api.post<FeedbackResponse>(`/outfits/${outfitId}/feedback`, feedback),
     onSuccess: (_, { outfitId, feedback }) => {
       invalidateOutfitCaches(queryClient, outfitId);
-      if (feedback.worn) invalidateEveryItemWearCache(queryClient);
+      if (feedback.worn || feedback.actually_worn === false) invalidateEveryItemWearCache(queryClient);
     },
   });
 }
