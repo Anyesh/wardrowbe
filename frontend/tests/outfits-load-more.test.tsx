@@ -153,7 +153,7 @@ describe('worn filter', () => {
 })
 
 describe('lookbook not-worn filter', () => {
-  it('asks for lookbook outfits never worn and keeps the filter for select-all', async () => {
+  it('asks for lookbook outfits never worn', async () => {
     nav.params = new URLSearchParams('filter=my-looks')
     vi.mocked(api.get).mockResolvedValue({
       outfits: [],
