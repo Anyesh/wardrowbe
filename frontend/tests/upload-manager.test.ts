@@ -209,6 +209,61 @@ describe('startDrain', () => {
     expect(fetch).toHaveBeenCalledTimes(3)
   })
 
+  it('reads every file into memory before rewriting its record, and sends those bytes', async () => {
+    await enqueueFiles(
+      [
+        new File(['abcd'], 'a.jpg', { type: 'image/jpeg' }),
+        new File(['efgh'], 'b.jpg', { type: 'image/jpeg' }),
+      ],
+      false
+    )
+    const read = vi.spyOn(Blob.prototype, 'arrayBuffer')
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put')
+    vi.mocked(fetch).mockReset()
+    const sent: Record<string, string> = {}
+    vi.mocked(fetch).mockImplementationOnce(async (_url, init) => {
+      const images = (init?.body as FormData).getAll('images') as File[]
+      for (const image of images) sent[image.name] = await image.text()
+      return jsonResponse({
+        total: 2,
+        successful: 2,
+        failed: 0,
+        results: [
+          { filename: 'a.jpg', success: true },
+          { filename: 'b.jpg', success: true },
+        ],
+      })
+    })
+
+    await manager.startDrain()
+
+    const rewrites = put.mock.calls
+      .map((call, i) => ({ record: call[0] as { status?: string }, order: put.mock.invocationCallOrder[i] }))
+      .filter(({ record }) => record.status === 'uploading')
+    expect(rewrites).toHaveLength(2)
+    const queuedReads = read.mock.invocationCallOrder.filter(
+      (order) => order < Math.min(...rewrites.map((r) => r.order))
+    )
+    expect(queuedReads).toHaveLength(2)
+    expect(sent).toEqual({ 'a.jpg': 'abcd', 'b.jpg': 'efgh' })
+  })
+
+  it('retries a chunk whose stored file cannot be read, without sending it', async () => {
+    await enqueueFiles([makeFile('a.jpg')], false)
+    vi.spyOn(Blob.prototype, 'arrayBuffer').mockRejectedValue(
+      new DOMException('The file could not be read', 'NotReadableError')
+    )
+    vi.mocked(fetch).mockReset()
+
+    await manager.startDrain()
+
+    expect(fetch).not.toHaveBeenCalled()
+    const [record] = await getPendingUploads()
+    expect(record.status).toBe('pending')
+    expect(record.attempts).toBe(1)
+    expect(record.lastError).toBe('The file could not be read')
+  })
+
   it('is idempotent - a concurrent call while draining does not start a second loop', async () => {
     // isDraining is set synchronously before startDrain's first await, so
     // the guard doesn't depend on fetch timing - no need to hand-pause the
