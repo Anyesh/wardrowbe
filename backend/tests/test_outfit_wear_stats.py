@@ -1,5 +1,5 @@
 from datetime import date
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
@@ -138,6 +138,8 @@ async def test_not_worn_filter_counts_a_denied_wear_as_not_worn(
 ):
     item_ids = await _items(db_session, test_user.id)
     template = await _template(client, auth_headers, item_ids, "Look")
+    worn = await _template(client, auth_headers, item_ids, "Worn")
+    await _wear(client, auth_headers, worn, "2026-10-02")
     denied = await _wear(client, auth_headers, template, "2026-10-01")
     await client.post(
         f"/api/v1/outfits/{denied}/feedback",
@@ -146,6 +148,39 @@ async def test_not_worn_filter_counts_a_denied_wear_as_not_worn(
     )
 
     assert list(await _lookbook(client, auth_headers, not_worn=True)) == [template]
+
+
+@pytest.mark.asyncio
+async def test_a_lookbook_copy_worn_on_its_own_is_not_a_wear_of_its_source(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    item_ids = await _items(db_session, test_user.id)
+    source = await client.post(
+        "/api/v1/outfits/studio",
+        json={
+            "items": item_ids,
+            "occasion": "casual",
+            "scheduled_for": "2026-10-01",
+            "mark_worn": True,
+        },
+        headers=auth_headers,
+    )
+    assert source.status_code == 201
+    source_id = source.json()["id"]
+    copy = await client.post(
+        f"/api/v1/outfits/{source_id}/clone-to-lookbook",
+        json={"name": "Saved look"},
+        headers=auth_headers,
+    )
+    assert copy.status_code == 200
+    response = await client.post(
+        f"/api/v1/outfits/{copy.json()['id']}/feedback", json={"worn": True}, headers=auth_headers
+    )
+    assert response.status_code == 200
+
+    stats = await OutfitService(db_session).get_wear_stats([UUID(source_id)])
+
+    assert stats[UUID(source_id)].count == 1
 
 
 @pytest.mark.asyncio

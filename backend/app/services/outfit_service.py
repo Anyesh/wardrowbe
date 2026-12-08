@@ -80,7 +80,11 @@ def _wears() -> Subquery:
     copies = (
         select(Outfit.cloned_from_outfit_id.label("outfit_id"), UserFeedback.worn_at)
         .join(UserFeedback, UserFeedback.outfit_id == Outfit.id)
-        .where(Outfit.cloned_from_outfit_id.is_not(None), _is_worn())
+        .where(
+            Outfit.cloned_from_outfit_id.is_not(None),
+            Outfit.scheduled_for.is_not(None),
+            _is_worn(),
+        )
     )
     return union_all(own, copies).subquery("wears")
 
