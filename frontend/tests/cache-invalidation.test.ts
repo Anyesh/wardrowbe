@@ -21,7 +21,12 @@ import {
   useRejectOutfit,
   useSubmitFeedback,
 } from '@/lib/hooks/use-outfits'
-import { useCreateStudioOutfit, useCreateWoreInstead, useWearToday } from '@/lib/hooks/use-studio'
+import {
+  useCreateStudioOutfit,
+  useCreateWoreInstead,
+  usePatchOutfit,
+  useWearToday,
+} from '@/lib/hooks/use-studio'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
@@ -49,7 +54,13 @@ async function invalidatedKeys<V>(
 
 const ITEM_ONLY = [['items'], ['item', 'i1']]
 const ITEM_AND_OUTFITS = [['items'], ['item', 'i1'], ['outfits'], ['calendarOutfits']]
-const OUTFIT_LISTS = [['outfits'], ['calendarOutfits'], ['pendingOutfits'], ['analytics']]
+const OUTFIT_LISTS = [
+  ['outfits'],
+  ['calendarOutfits'],
+  ['pendingOutfits'],
+  ['analytics'],
+  ['pairings'],
+]
 const ITEM_WEAR = [['items'], ['item', 'i1'], ['wear-stats', 'i1'], ['wear-history', 'i1']]
 const EVERY_ITEM_WEAR = [['items'], ['item'], ['wear-stats'], ['wear-history']]
 const OUTFIT_AND_LISTS = [
@@ -58,6 +69,7 @@ const OUTFIT_AND_LISTS = [
   ['calendarOutfits'],
   ['pendingOutfits'],
   ['analytics'],
+  ['pairings'],
 ]
 
 describe('mutation cache invalidation', () => {
@@ -146,6 +158,11 @@ describe('mutation cache invalidation', () => {
       'useWearToday',
       () => invalidatedKeys(() => useWearToday('o1'), {}),
       [['outfits'], ['calendarOutfits'], ...EVERY_ITEM_WEAR],
+    ],
+    [
+      'usePatchOutfit',
+      () => invalidatedKeys(usePatchOutfit, { id: 'o1', payload: { items: ['i1', 'i2'] } }),
+      [['outfit', 'o1'], ['outfits'], ['pairings']],
     ],
     ['useDeleteOutfit', () => invalidatedKeys(useDeleteOutfit, 'o1'), OUTFIT_LISTS],
     [
