@@ -10,9 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.item import ClothingItem, ItemStatus
 from app.models.user import User
+from app.services.ai_service import ClothingTags
 from app.services.image_service import ImageService
 from app.workers.background_removal import remove_item_background_job
 from app.workers.rotation import rotate_item_image_job
+from app.workers.tagging import tag_item_image
 
 JOB_ID = "versioned-names-job"
 GREEN = (10, 200, 30)
@@ -260,3 +262,90 @@ class TestRestoreOriginal:
         assert response.json()["thumbnail_url"].startswith(
             f"/api/v1/images/{restored['thumbnail_path']}?"
         )
+
+
+class TestRotateKeepsTheBackup:
+    @pytest.mark.asyncio
+    async def test_restore_still_works_after_a_rotate(
+        self, client: AsyncClient, auth_headers, db_session: AsyncSession, test_user: User
+    ):
+        item = await _make_item(db_session, test_user)
+        await _run_remove_background_job(db_session, item.id)
+        backup = (await _paths(db_session, item.id))["original_image_path"]
+
+        rotated = await client.post(f"/api/v1/items/{item.id}/rotate", headers=auth_headers)
+        assert rotated.status_code == 200
+        assert (await _paths(db_session, item.id))["original_image_path"] == backup
+        assert _exists(backup)
+
+        await _run_rotate_job(db_session, item.id)
+        assert _exists(backup)
+
+        restored = await client.post(
+            f"/api/v1/items/{item.id}/restore-original", headers=auth_headers
+        )
+        assert restored.status_code == 200
+        assert _close(_pixel((await _paths(db_session, item.id))["thumbnail_path"]), GREEN)
+
+
+class TestQueuedTaggingAfterARotate:
+    @pytest.mark.asyncio
+    async def test_tagging_queued_before_a_rotate_analyses_the_rotated_photo(
+        self, client: AsyncClient, auth_headers, db_session: AsyncSession, test_user: User
+    ):
+        item = await _make_item(db_session, test_user, type="unknown")
+        queued_path = str(ImageService().get_image_path(item.image_path))
+        await client.post(f"/api/v1/items/{item.id}/rotate", headers=auth_headers)
+        rotated = (await _paths(db_session, item.id))["image_path"]
+        await db_session.execute(
+            update(ClothingItem)
+            .where(ClothingItem.id == item.id)
+            .values(status=ItemStatus.processing)
+        )
+        await db_session.commit()
+        analysed: list[str] = []
+
+        class StubAI:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def analyze_image(self, path, locale="en"):
+                analysed.append(str(path))
+                return ClothingTags(type="shirt", primary_color="blue", colors=["blue"])
+
+        with (
+            patch("app.workers.tagging.AIService", StubAI),
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            result = await tag_item_image({"job_try": 1}, str(item.id), queued_path)
+
+        assert result["status"] == "success"
+        assert analysed == [str(ImageService().get_image_path(rotated))]
+
+
+class TestPhotoChangeWhileAnImageJobRuns:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind", ["rotate", "background_removal"])
+    @pytest.mark.parametrize("action", ["rotate", "restore-original"])
+    async def test_is_refused_and_leaves_the_files_alone(
+        self,
+        client: AsyncClient,
+        auth_headers,
+        db_session: AsyncSession,
+        test_user: User,
+        kind: str,
+        action: str,
+    ):
+        item = await _make_item(db_session, test_user)
+        await _run_remove_background_job(db_session, item.id)
+        await _claim(db_session, item.id, kind)
+        before = await _paths(db_session, item.id)
+
+        response = await client.post(f"/api/v1/items/{item.id}/{action}", headers=auth_headers)
+
+        assert response.status_code == 409
+        assert response.json()["error_code"] == "ITEM_BUSY"
+        assert await _paths(db_session, item.id) == before
+        for path in before.values():
+            assert _exists(path), path

@@ -490,13 +490,20 @@ class ItemService:
             .values(status=ItemStatus.error)
         )
 
-    async def lock_image_paths(self, item_id: UUID) -> dict[str, str | None]:
+    async def lock_image_paths(self, item_id: UUID) -> dict[str, str | None] | None:
+        """Lock the item and return its image paths, or None while an image job owns them."""
         row = (
             await self.db.execute(
-                select(*IMAGE_PATH_COLUMNS).where(ClothingItem.id == item_id).with_for_update()
+                select(ClothingItem.status, ClothingItem.processing_kind, *IMAGE_PATH_COLUMNS)
+                .where(ClothingItem.id == item_id)
+                .with_for_update()
             )
         ).one()
-        return row._asdict()
+        paths = row._asdict()
+        status, kind = paths.pop("status"), paths.pop("processing_kind")
+        if status == ItemStatus.processing and kind in IMAGE_PROCESSING_KINDS:
+            return None
+        return paths
 
     async def claim_for_image_job(
         self, item_id: UUID, user_id: UUID, kind: ProcessingKind

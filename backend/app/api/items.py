@@ -1727,6 +1727,10 @@ async def _rewrite_item_image(
     once the new names are committed.
     """
     current = await ItemService(db).lock_image_paths(item.id)
+    if current is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
+        )
     written = await asyncio.to_thread(rewrite, current)
     await db.execute(update(ClothingItem).where(ClothingItem.id == item.id).values(**written))
     await db.commit()
@@ -1761,6 +1765,8 @@ async def rotate_item_image(
             db, item, lambda paths: ImageService().rotate_image(paths["image_path"], direction)
         )
         return ItemResponse.model_validate(item)
+    except CodedHTTPException:
+        raise
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "IMAGE_ROTATE_FAILED") from None
     except Exception as e:
@@ -1849,6 +1855,8 @@ async def restore_item_original(
 
     try:
         await _rewrite_item_image(db, item, restore)
+    except CodedHTTPException:
+        raise
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "IMAGE_RESTORE_FAILED") from None
     except Exception as e:

@@ -261,14 +261,8 @@ async def tag_item_image(
         await mark_item_tagging_skipped(ctx, item_id)
         return {"status": "skipped", "reason": "vision disabled", "item_id": item_id}
 
+    path = Path(image_path)
     try:
-        # Verify image exists
-        path = Path(image_path)
-        if not path.exists():
-            logger.error(f"Image not found for item {item_id}: {image_path}")
-            await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
-            return {"status": "error", "error": "Image not found"}
-
         # Get user's AI endpoints from preferences, and mark this attempt as started
         ai_endpoints = None
         locale = DEFAULT_LOCALE
@@ -279,6 +273,14 @@ async def tag_item_image(
             item = result.scalar_one_or_none()
             if item is None:
                 raise ItemVanishedError(f"Item {item_id} not visible to worker")
+
+            # A rotate or background removal since queueing replaced the queued file.
+            if not path.exists() and item.image_path:
+                path = Path(get_settings().storage_path) / item.image_path
+            if not path.exists():
+                logger.error(f"Image not found for item {item_id}: {path}")
+                await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
+                return {"status": "error", "error": "Image not found"}
 
             locale_result = await db.execute(select(User.locale).where(User.id == item.user_id))
             locale = locale_result.scalar_one_or_none() or DEFAULT_LOCALE
@@ -452,7 +454,7 @@ async def tag_item_image(
         # as success. arq only reschedules on Retry, so a plain re-raise would
         # surface the failure but still never retry.
         if _is_final_attempt(ctx) or repeats_identically(e):
-            await update_item_status_to_error(ctx, item_id, analysis_failure(e, Path(image_path)))
+            await update_item_status_to_error(ctx, item_id, analysis_failure(e, path))
             raise
         await clear_ai_started_at(ctx, item_id)
         raise Retry(defer=retry_delay_seconds(ctx)) from e

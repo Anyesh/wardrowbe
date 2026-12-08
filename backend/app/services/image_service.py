@@ -211,13 +211,14 @@ class ImageService:
     def delete_superseded(
         self, old: Mapping[str, str | None], new: Mapping[str, str | None]
     ) -> None:
-        """Delete the files in `old` that `new` no longer names.
+        """Delete the files of the columns `new` rewrites that `new` no longer names.
 
-        Call it only after `new` is committed, so a failed commit never leaves
-        a row pointing at a deleted file.
+        Columns `new` leaves out (a rotate keeps the backup) are untouched. Call it
+        only after `new` is committed, so a failed commit never leaves a row
+        pointing at a deleted file.
         """
         kept = {path for path in new.values() if path}
-        self.delete_images({key: path for key, path in old.items() if path not in kept})
+        self.delete_images({key: old[key] for key in new if key in old and old[key] not in kept})
 
     def delete_images(self, paths: Mapping[str, str | None]) -> None:
         """Delete all image files for an item."""
