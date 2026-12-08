@@ -301,7 +301,7 @@
     "unrecognizedType": "Die KI hat „{value}“ erkannt, das ist kein unterstützter Typ. Wähle unten den passendsten Typ; „{value}“ kannst du als Untertyp behalten.",
     "usage": {
       "empty": "Noch in keinem Outfit und keiner Kombination.",
-      "loadFailed": "Die Outfits mit diesem Teil konnten nicht geladen werden.",
+      "loadFailed": "Nicht alle Stellen, an denen dieses Teil verwendet wird, konnten geladen werden.",
       "lookbook": "Lookbook",
       "outfits": "Outfits ({count})",
       "pairings": "Kombinationen ({count})",

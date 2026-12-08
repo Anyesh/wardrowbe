@@ -301,7 +301,7 @@
     "unrecognizedType": "AI detected “{value}”, which isn't a supported type. Pick the closest type below; you can keep “{value}” as the subtype.",
     "usage": {
       "empty": "Not in any outfit or pairing yet.",
-      "loadFailed": "Couldn't load the outfits that use this item.",
+      "loadFailed": "Couldn't load everywhere this item is used.",
       "lookbook": "Lookbook",
       "outfits": "Outfits ({count})",
       "pairings": "Pairings ({count})",

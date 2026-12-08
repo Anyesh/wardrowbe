@@ -301,7 +301,7 @@
     "unrecognizedType": "AI 辨識為「{value}」，但這不是支援的類型。請在下方選擇最接近的類型；可以將「{value}」保留為子類型。",
     "usage": {
       "empty": "尚未出現在任何穿搭或穿搭組合中。",
-      "loadFailed": "無法載入使用此單品的穿搭。",
+      "loadFailed": "無法完整載入此單品的使用情況。",
       "lookbook": "造型冊",
       "outfits": "穿搭（{count}）",
       "pairings": "穿搭組合（{count}）",

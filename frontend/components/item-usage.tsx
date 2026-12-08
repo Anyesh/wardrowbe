@@ -1,17 +1,17 @@
-"use client";
+'use client';
 
-import { useId } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import { Shirt } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { useInfiniteOutfits } from "@/lib/hooks/use-outfits";
-import { usePairings } from "@/lib/hooks/use-pairings";
-import { useOutfitTitle } from "@/lib/hooks/use-outfit-title";
-import { useTypeLabel } from "@/lib/hooks/use-translated-constants";
-import type { Outfit, OutfitItem } from "@/lib/types";
-import { formatDate } from "@/lib/utils";
+import { useId } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Shirt } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
+import { useInfiniteOutfits } from '@/lib/hooks/use-outfits';
+import { usePairings } from '@/lib/hooks/use-pairings';
+import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
+import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import type { Outfit, OutfitItem } from '@/lib/types';
+import { formatDate } from '@/lib/utils';
 
 const PAGE_SIZE = 5;
 
@@ -30,15 +30,9 @@ interface UsageListProps {
   onLoadMore: () => void;
 }
 
-function UsageList({
-  label,
-  entries,
-  hasMore,
-  loadingMore,
-  onLoadMore,
-}: UsageListProps) {
-  const t = useTranslations("wardrobe.itemDetail.usage");
-  const tc = useTranslations("common");
+function UsageList({ label, entries, hasMore, loadingMore, onLoadMore }: UsageListProps) {
+  const t = useTranslations('wardrobe.itemDetail.usage');
+  const tc = useTranslations('common');
   const typeLabel = useTypeLabel();
   const locale = useLocale();
   const labelId = useId();
@@ -73,18 +67,12 @@ function UsageList({
                   </span>
                 ))}
               </span>
-              <span className="min-w-0 flex-1 truncate font-medium">
-                {entry.title}
-              </span>
+              <span className="min-w-0 flex-1 truncate font-medium">{entry.title}</span>
               <span className="whitespace-nowrap text-muted-foreground">
-                {entry.scheduledFor
-                  ? formatDate(entry.scheduledFor, locale)
-                  : t("lookbook")}
+                {entry.scheduledFor ? formatDate(entry.scheduledFor, locale) : t('lookbook')}
               </span>
               <span className="sr-only">
-                {entry.items
-                  .map((item) => item.name || typeLabel(item.type))
-                  .join(", ")}
+                {entry.items.map((item) => item.name || typeLabel(item.type)).join(', ')}
               </span>
             </Link>
           </li>
@@ -97,8 +85,9 @@ function UsageList({
           className="h-7 px-2 text-xs"
           onClick={onLoadMore}
           disabled={loadingMore}
+          aria-describedby={labelId}
         >
-          {tc("loadMore")}
+          {tc('loadMore')}
         </Button>
       )}
     </div>
@@ -106,12 +95,9 @@ function UsageList({
 }
 
 export function ItemUsage({ itemId }: { itemId: string }) {
-  const t = useTranslations("wardrobe.itemDetail.usage");
+  const t = useTranslations('wardrobe.itemDetail.usage');
   const getTitle = useOutfitTitle();
-  const outfits = useInfiniteOutfits(
-    { item_id: itemId, is_pairing: false },
-    PAGE_SIZE,
-  );
+  const outfits = useInfiniteOutfits({ item_id: itemId, is_pairing: false }, PAGE_SIZE);
   const pairings = usePairings(PAGE_SIZE, { itemId });
 
   const outfitPages = outfits.data?.pages ?? [];
@@ -136,24 +122,24 @@ export function ItemUsage({ itemId }: { itemId: string }) {
       items: pairing.items,
     }));
 
+  const failed = outfits.isError || pairings.isError;
   let body;
-  if (outfits.isError || pairings.isError) {
-    body = <p className="text-xs text-muted-foreground">{t("loadFailed")}</p>;
-  } else if (outfits.isPending || pairings.isPending) {
+  if (outfits.isPending || pairings.isPending) {
     body = (
       <div className="space-y-1.5" aria-hidden="true">
         <div className="h-6 animate-pulse rounded-md bg-muted" />
         <div className="h-6 w-2/3 animate-pulse rounded-md bg-muted" />
       </div>
     );
-  } else if (outfitTotal === 0 && pairingTotal === 0) {
-    body = <p className="text-xs text-muted-foreground">{t("empty")}</p>;
+  } else if (!failed && outfitTotal === 0 && pairingTotal === 0) {
+    body = <p className="text-xs text-muted-foreground">{t('empty')}</p>;
   } else {
     body = (
       <div className="space-y-3">
+        {failed && <p className="text-xs text-muted-foreground">{t('loadFailed')}</p>}
         {outfitTotal > 0 && (
           <UsageList
-            label={t("outfits", { count: outfitTotal })}
+            label={t('outfits', { count: outfitTotal })}
             entries={outfitEntries}
             hasMore={!!outfits.hasNextPage}
             loadingMore={outfits.isFetchingNextPage}
@@ -162,7 +148,7 @@ export function ItemUsage({ itemId }: { itemId: string }) {
         )}
         {pairingTotal > 0 && (
           <UsageList
-            label={t("pairings", { count: pairingTotal })}
+            label={t('pairings', { count: pairingTotal })}
             entries={pairingEntries}
             hasMore={!!pairings.hasNextPage}
             loadingMore={pairings.isFetchingNextPage}
@@ -177,7 +163,7 @@ export function ItemUsage({ itemId }: { itemId: string }) {
     <div className="space-y-2 border-t pt-2">
       <div className="flex items-center gap-2 text-sm font-medium">
         <Shirt className="h-4 w-4 text-muted-foreground" />
-        {t("title")}
+        {t('title')}
       </div>
       {body}
     </div>

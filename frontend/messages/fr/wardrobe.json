@@ -301,7 +301,7 @@
     "unrecognizedType": "L’IA a détecté « {value} », qui n’est pas un type pris en charge. Choisissez le type le plus proche ci-dessous ; vous pouvez garder « {value} » comme sous-type.",
     "usage": {
       "empty": "Dans aucune tenue ni combinaison pour l'instant.",
-      "loadFailed": "Impossible de charger les tenues qui utilisent cet article.",
+      "loadFailed": "Impossible de charger tous les endroits où cet article est utilisé.",
       "lookbook": "Lookbook",
       "outfits": "Tenues ({count})",
       "pairings": "Combinaisons ({count})",
