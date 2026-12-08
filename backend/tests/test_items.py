@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.models.item import ClothingItem, ItemHistory, ItemStatus
 from app.models.user import User
 from app.schemas.item import ItemCreate, ItemFilter
+from app.services.image_service import ImageService
 from app.services.item_service import ItemService
 from app.workers.tagging import analysis_failure, update_item_status_to_error
 
@@ -1786,6 +1787,27 @@ class TestItemColorNormalisation:
         data = response.json()
         assert data["colors"] == ["gray"]
         assert data["primary_color"] == "gray"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "data",
+        [{"primary_color": "x" * 51}, {"colors": "white," + "x" * 51}],
+        ids=["primary", "colours"],
+    )
+    async def test_create_rejects_a_long_colour_before_storing_the_photo(
+        self, client: AsyncClient, auth_headers, data
+    ):
+        with patch.object(ImageService, "process_and_store", new=AsyncMock()) as store:
+            response = await client.post(
+                "/api/v1/items",
+                files={"image": ("shirt.jpg", _make_test_image_bytes(), "image/jpeg")},
+                data={**data, "skip_ai": "true"},
+                headers=auth_headers,
+            )
+
+        assert response.status_code == 422
+        assert response.json()["error_code"] == "VALIDATION_ERROR"
+        store.assert_not_awaited()
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
