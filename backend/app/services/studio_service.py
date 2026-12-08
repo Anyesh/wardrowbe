@@ -20,7 +20,7 @@ from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.utils.clothing import canonical_item_order
 from app.utils.errors import Coded, CodedValueError
-from app.utils.timezone import get_user_today
+from app.utils.timezone import get_user_today, resolve_worn_date
 
 
 class ItemOwnershipError(Coded, Exception):
@@ -309,7 +309,7 @@ class StudioService:
         if template.scheduled_for is not None:
             raise OutfitNotTemplateError("wear_today requires a lookbook template")
 
-        target_date = scheduled_for if scheduled_for is not None else get_user_today(user)
+        target_date = resolve_worn_date(user, scheduled_for)
 
         wear = Outfit(
             user_id=user.id,

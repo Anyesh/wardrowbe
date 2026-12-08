@@ -1,0 +1,198 @@
+from datetime import timedelta
+from uuid import uuid4
+
+import pytest
+from httpx import AsyncClient
+from sqlalchemy import func, select
+
+from app.models.item import ClothingItem, ItemHistory, ItemStatus
+from app.utils.timezone import get_user_today
+
+
+async def _item(db_session, user_id, item_type="t-shirt"):
+    item = ClothingItem(
+        id=uuid4(),
+        user_id=user_id,
+        type=item_type,
+        image_path=f"test/{item_type}-{uuid4()}.jpg",
+        status=ItemStatus.ready,
+        primary_color="blue",
+    )
+    db_session.add(item)
+    await db_session.commit()
+    return item
+
+
+async def _set_timezone(db_session, user, timezone):
+    user.timezone = timezone
+    await db_session.commit()
+
+
+async def _history_count(db_session, item_id):
+    return await db_session.scalar(
+        select(func.count()).select_from(ItemHistory).where(ItemHistory.item_id == item_id)
+    )
+
+
+class TestItemWearOnAPastDate:
+    @pytest.mark.asyncio
+    async def test_a_wear_last_week_counts_and_sets_last_worn(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        item = await _item(db_session, test_user.id)
+        last_week = get_user_today(test_user) - timedelta(days=7)
+
+        response = await client.post(
+            f"/api/v1/items/{item.id}/wear",
+            json={"worn_at": last_week.isoformat()},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["wear_count"] == 1
+        assert body["last_worn_at"] == last_week.isoformat()
+        history = await client.get(f"/api/v1/items/{item.id}/history", headers=auth_headers)
+        assert [entry["worn_at"] for entry in history.json()] == [last_week.isoformat()]
+
+    @pytest.mark.asyncio
+    async def test_an_older_wear_logged_late_keeps_the_later_last_worn_date(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        item = await _item(db_session, test_user.id)
+        today = get_user_today(test_user)
+        await client.post(f"/api/v1/items/{item.id}/wear", json={}, headers=auth_headers)
+
+        response = await client.post(
+            f"/api/v1/items/{item.id}/wear",
+            json={"worn_at": (today - timedelta(days=10)).isoformat()},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()["wear_count"] == 2
+        assert response.json()["last_worn_at"] == today.isoformat()
+
+    @pytest.mark.asyncio
+    async def test_a_wear_in_the_future_is_refused_and_records_nothing(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        item = await _item(db_session, test_user.id)
+        tomorrow = get_user_today(test_user) + timedelta(days=1)
+
+        response = await client.post(
+            f"/api/v1/items/{item.id}/wear",
+            json={"worn_at": tomorrow.isoformat()},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 400
+        assert response.json()["error_code"] == "WORN_DATE_IN_FUTURE"
+        await db_session.refresh(item)
+        assert item.wear_count == 0
+        assert await _history_count(db_session, item.id) == 0
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("timezone", ["Pacific/Kiritimati", "Pacific/Pago_Pago"])
+    async def test_future_is_judged_by_the_users_own_today(
+        self, client: AsyncClient, db_session, test_user, auth_headers, timezone
+    ):
+        await _set_timezone(db_session, test_user, timezone)
+        item = await _item(db_session, test_user.id)
+        today = get_user_today(test_user)
+
+        accepted = await client.post(
+            f"/api/v1/items/{item.id}/wear",
+            json={"worn_at": today.isoformat()},
+            headers=auth_headers,
+        )
+        refused = await client.post(
+            f"/api/v1/items/{item.id}/wear",
+            json={"worn_at": (today + timedelta(days=1)).isoformat()},
+            headers=auth_headers,
+        )
+
+        assert accepted.status_code == 200
+        assert refused.status_code == 400
+
+    @pytest.mark.asyncio
+    async def test_a_wear_from_before_the_last_wash_does_not_make_the_item_dirty(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        item = await _item(db_session, test_user.id)
+        today = get_user_today(test_user)
+        await client.post(f"/api/v1/items/{item.id}/wear", json={}, headers=auth_headers)
+        washed = await client.post(
+            f"/api/v1/items/{item.id}/wash",
+            json={"washed_at": (today - timedelta(days=2)).isoformat()},
+            headers=auth_headers,
+        )
+        assert washed.status_code == 200, washed.text
+
+        before_wash = await client.post(
+            f"/api/v1/items/{item.id}/wear",
+            json={"worn_at": (today - timedelta(days=5)).isoformat()},
+            headers=auth_headers,
+        )
+        on_wash_day = await client.post(
+            f"/api/v1/items/{item.id}/wear",
+            json={"worn_at": (today - timedelta(days=2)).isoformat()},
+            headers=auth_headers,
+        )
+
+        assert before_wash.json()["wear_count"] == 2
+        assert before_wash.json()["wears_since_wash"] == 0
+        assert on_wash_day.json()["wear_count"] == 3
+        assert on_wash_day.json()["wears_since_wash"] == 1
+
+
+class TestOutfitWornOnAPastDate:
+    async def _template(self, client, db_session, test_user, auth_headers):
+        items = [
+            await _item(db_session, test_user.id, item_type)
+            for item_type in ("t-shirt", "jeans", "sneakers")
+        ]
+        created = await client.post(
+            "/api/v1/outfits/studio",
+            json={"items": [str(i.id) for i in items], "occasion": "casual", "name": "Weekend"},
+            headers=auth_headers,
+        )
+        assert created.status_code == 201
+        return created.json()["id"], items
+
+    @pytest.mark.asyncio
+    async def test_a_lookbook_outfit_worn_last_week_is_dated_then(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        template_id, items = await self._template(client, db_session, test_user, auth_headers)
+        last_week = get_user_today(test_user) - timedelta(days=7)
+
+        response = await client.post(
+            f"/api/v1/outfits/{template_id}/wear-today",
+            json={"scheduled_for": last_week.isoformat()},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()["scheduled_for"] == last_week.isoformat()
+        for item in items:
+            await db_session.refresh(item)
+            assert item.last_worn_at == last_week
+
+    @pytest.mark.asyncio
+    async def test_a_lookbook_outfit_worn_tomorrow_is_refused(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        template_id, items = await self._template(client, db_session, test_user, auth_headers)
+        tomorrow = get_user_today(test_user) + timedelta(days=1)
+
+        response = await client.post(
+            f"/api/v1/outfits/{template_id}/wear-today",
+            json={"scheduled_for": tomorrow.isoformat()},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 400
+        assert response.json()["error_code"] == "WORN_DATE_IN_FUTURE"
+        for item in items:
+            assert await _history_count(db_session, item.id) == 0
