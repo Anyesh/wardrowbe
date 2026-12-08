@@ -269,3 +269,21 @@ async def test_feedback_cannot_say_worn_and_didnt_wear_at_once(
 
     assert response.status_code == 422
     assert await _history(client, auth_headers, item_ids[0]) == []
+
+
+@pytest.mark.asyncio
+async def test_answering_didnt_wear_leaves_wears_since_the_last_wash_alone(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    item_ids = await _items(db_session, test_user.id)
+    outfit_id = await _worn_outfit(client, auth_headers, item_ids)
+    washed = await client.post(f"/api/v1/items/{item_ids[0]}/wash", json={}, headers=auth_headers)
+    assert washed.status_code == 200
+    logged = await client.post(f"/api/v1/items/{item_ids[0]}/wear", json={}, headers=auth_headers)
+    assert logged.status_code == 200
+
+    await _didnt_wear(client, auth_headers, outfit_id)
+
+    item = (await client.get(f"/api/v1/items/{item_ids[0]}", headers=auth_headers)).json()
+    assert item["wear_count"] == 1
+    assert item["wears_since_wash"] == 1

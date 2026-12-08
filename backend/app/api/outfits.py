@@ -871,6 +871,7 @@ async def submit_feedback(
         .options(
             selectinload(Outfit.feedback), selectinload(Outfit.items).selectinload(OutfitItem.item)
         )
+        .with_for_update(of=Outfit)
     )
 
     result = await db.execute(query)
