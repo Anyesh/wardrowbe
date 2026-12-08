@@ -104,12 +104,6 @@ class Settings(BaseSettings):
     ai_max_retries: int = Field(default=3)
     ai_max_tokens: int = Field(default=8000)
     ai_reasoning_effort: str | None = Field(default="none")
-    # Sampling temperature for text generation (suggestions, pairings). Some
-    # providers reject any value but their default (OpenAI reasoning models and
-    # some hosted OpenAI-compatible endpoints), so "none" leaves it out. An empty
-    # value means unset (env_ignore_empty), so it keeps the default. 0-2 is the
-    # widest range OpenAI-compatible APIs accept; anything else fails at startup
-    # rather than on every request.
     ai_text_temperature: float | None = Field(default=0.4, ge=0, le=2)
 
     @field_validator("ai_text_temperature", mode="before")

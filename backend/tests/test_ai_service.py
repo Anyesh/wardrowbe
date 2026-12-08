@@ -986,8 +986,6 @@ class TestReasoningEffort:
 
 
 class TestTextTemperature:
-    """AI_TEXT_TEMPERATURE: sent by default, left out when set to none."""
-
     @staticmethod
     def _success_response() -> httpx.Response:
         return _mock_response(

@@ -86,6 +86,10 @@ def test_compose_leaves_ai_timeout_default_to_settings(compose):
     assert compose["x-backend-env"]["AI_TIMEOUT"] == "${AI_TIMEOUT:-}"
 
 
+def test_compose_leaves_text_temperature_default_to_settings(compose):
+    assert compose["x-backend-env"]["AI_TEXT_TEMPERATURE"] == "${AI_TEXT_TEMPERATURE:-}"
+
+
 def test_compose_leaves_ai_ui_switch_to_follow_internal_ai(compose):
     assert compose["x-backend-env"]["AI_UI_ENABLED"] == "${AI_UI_ENABLED:-}"
 
