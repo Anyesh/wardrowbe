@@ -31,6 +31,24 @@ def test_returns_none_without_a_json_object_or_array(reply):
     assert extract_json(reply) is None
 
 
+@pytest.mark.parametrize(
+    "reply",
+    [
+        '{"outfits": [{"items": [1, 2]}, {"items": [3, ',
+        '[{"items": [1, 2], "reasoning": "long',
+        '{"a": [1, 2],}',
+        'Sure {"a": {"b": 1,}} done',
+    ],
+)
+def test_a_broken_reply_does_not_yield_a_fragment(reply):
+    assert extract_json(reply) is None
+
+
+def test_a_comment_after_prose_is_tolerated_in_the_embedded_object():
+    reply = 'Sure:\n{"a": [1, 2], // note\n "b": 3}'
+    assert extract_json(reply) == {"a": [1, 2], "b": 3}
+
+
 def test_openers_limit_which_values_are_taken_from_prose():
     reply = 'Items [1, 2] and {"a": 1}'
     assert extract_json(reply, openers="{") == {"a": 1}

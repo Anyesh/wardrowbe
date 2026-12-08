@@ -86,6 +86,20 @@ class TestPairingReplyExtraction:
         assert result[0]["items"] == [1, 2]
 
 
+class TestPairingReplyFragments:
+    @pytest.mark.parametrize(
+        "content",
+        [
+            '[{"items": [1, 2], "reasoning": "x",}]',
+            '[{"items": [1, 2], "reasoning": "long',
+        ],
+    )
+    def test_a_broken_reply_does_not_become_a_list_of_numbers(self, content):
+        service = PairingService.__new__(PairingService)
+        with pytest.raises(ValueError):
+            service._parse_ai_response(content)
+
+
 class TestListPairings:
     @pytest.mark.asyncio
     async def test_list_pairings_empty(self, client: AsyncClient, test_user, auth_headers):

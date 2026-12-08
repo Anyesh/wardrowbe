@@ -553,6 +553,28 @@ class TestOutfitReplyExtraction:
         assert result[0]["items"] == [1, 2]
 
 
+class TestOutfitReplyFragments:
+    def test_a_comment_in_the_outer_object_keeps_every_outfit(self):
+        service = RecommendationService.__new__(RecommendationService)
+        content = (
+            'Sure:\n{"outfits": [{"items": [1, 2]}, {"items": [3, 4]}], // two looks\n "note": "x"}'
+        )
+        assert len(service._parse_multi_outfit_response(content)) == 2
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            '{"outfits": [{"items": [1, 2], "headline": "a"}, {"items": [3, ',
+            '{"outfits": [{"items": [1, 2], "headline": "a',
+            '{"outfits": [{"items": [1, 2],}]}',
+        ],
+    )
+    def test_a_broken_reply_is_not_saved_as_a_fragment(self, content):
+        service = RecommendationService.__new__(RecommendationService)
+        with pytest.raises(ValueError):
+            service._parse_multi_outfit_response(content)
+
+
 class TestFormatItemsEnriched:
     def test_recency_annotation(self):
         service = RecommendationService.__new__(RecommendationService)
