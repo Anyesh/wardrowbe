@@ -31,17 +31,17 @@ ships; no production record is created or backfilled by this test.
 | Change | Application files | Dependencies |
 | --- | --- | --- |
 | 00 | this document; `backend/tests/test_reliability_outfit_workflow.py` | none |
-| 01 | `models/outfit.py`, `models/item.py`, new `services/wear_service.py`, Alembic revision, API response/read serializers, reconciliation CLI, domain tests | 00 |
+| 01 | `models/outfit.py`, `models/item.py`, new `services/wear_service.py`, Alembic revision, API response/read serializers, confirmation-receipt binding, idempotency constraints, reconciliation CLI, and domain tests | 00 |
 | 02 | `api/outfits.py`, `services/wear_service.py`, schemas and API tests | 01 |
 | 03 | same wear service/routes and tests | 01–02 |
 | 04 | outfit revision service/routes/schema and tests | 01 |
 | 05 | wear correction service/routes/schema and tests | 01, 04 |
 | 06 | outfit/event read serializers and date query | 01–05 |
-| 07 | image board service, authenticated endpoint, image tests | 06 |
+| 07 | image board service, authenticated endpoint, source-manifest and binary-log-redaction tests | 06 |
 | 08 | optional feature-flagged reference-preview adapter | 07 |
 | 09 | item schemas/model migration and tag provenance tests | 01 |
 | 10 | recommendation selection policy/tests | 06–09 |
-| 11 | integration tests, metrics, reconciliation CLI, rollout/recovery docs | throughout |
+| 11 | cross-boundary confirmation/idempotency and log-redaction verification, integration tests, metrics, reconciliation CLI, rollout/recovery docs | throughout |
 
 ### Migration and compatibility strategy
 
