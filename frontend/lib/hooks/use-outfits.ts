@@ -43,6 +43,7 @@ export interface OutfitFilters {
   is_replacement?: boolean;
   has_source_item?: boolean;
   worn?: boolean;
+  not_worn?: boolean;
   search?: string;
   occasions?: string[];
   cloned_from_outfit_id?: string;
@@ -94,6 +95,7 @@ function outfitListParams(filters: OutfitFilters, page: number, pageSize: number
   if (filters.has_source_item !== undefined)
     params.has_source_item = String(filters.has_source_item);
   if (filters.worn !== undefined) params.worn = String(filters.worn);
+  if (filters.not_worn !== undefined) params.not_worn = String(filters.not_worn);
   if (filters.search) params.search = filters.search;
   if (filters.occasions?.length) params.occasions = filters.occasions.join(',');
   if (filters.cloned_from_outfit_id)

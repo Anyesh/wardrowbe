@@ -151,3 +151,43 @@ describe('worn filter', () => {
     expect(params).not.toHaveProperty('status')
   })
 })
+
+describe('lookbook not-worn filter', () => {
+  it('asks for lookbook outfits never worn and keeps the filter for select-all', async () => {
+    nav.params = new URLSearchParams('filter=my-looks')
+    vi.mocked(api.get).mockResolvedValue({
+      outfits: [],
+      total: 0,
+      page: 1,
+      page_size: 1,
+      has_more: false,
+    })
+
+    render(<OutfitsPage />, { wrapper })
+    const toggle = screen.getByRole('button', { name: 'filters.notWorn' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(toggle)
+
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith('/outfits', {
+        params: expect.objectContaining({ is_lookbook: 'true', not_worn: 'true' }),
+      }),
+    )
+  })
+
+  it('is offered only in the lookbook', () => {
+    nav.params = new URLSearchParams('filter=worn')
+    vi.mocked(api.get).mockResolvedValue({
+      outfits: [],
+      total: 0,
+      page: 1,
+      page_size: 1,
+      has_more: false,
+    })
+
+    render(<OutfitsPage />, { wrapper })
+
+    expect(screen.queryByRole('button', { name: 'filters.notWorn' })).not.toBeInTheDocument()
+  })
+})

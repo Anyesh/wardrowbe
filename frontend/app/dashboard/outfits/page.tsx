@@ -107,13 +107,19 @@ const EMPTY_KEYS: Record<FilterChip, string> = {
   ai: 'empty.ai',
 };
 
-function chipToFilters(chip: FilterChip, search: string, occasions: string[]): OutfitFilters {
+function chipToFilters(
+  chip: FilterChip,
+  search: string,
+  occasions: string[],
+  notWorn: boolean,
+): OutfitFilters {
   const filters: OutfitFilters = {};
   if (search) filters.search = search;
   if (search && occasions.length > 0) filters.occasions = occasions;
   switch (chip) {
     case 'my-looks':
       filters.is_lookbook = true;
+      if (notWorn) filters.not_worn = true;
       return filters;
     case 'worn':
       filters.is_lookbook = false;
@@ -155,6 +161,7 @@ function OutfitsPageContent() {
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [notWorn, setNotWorn] = useState(false);
   const [defaultChecked, setDefaultChecked] = useState(false);
   const todayKey = useUserToday()();
   // Null until the user or URL picks a month, so that the calendar follows the profile timezone
@@ -186,8 +193,8 @@ function OutfitsPageContent() {
 
   const occasionsMatching = useOccasionsMatching();
   const filters = useMemo(
-    () => chipToFilters(chip, debouncedSearch, occasionsMatching(debouncedSearch)),
-    [chip, debouncedSearch, occasionsMatching],
+    () => chipToFilters(chip, debouncedSearch, occasionsMatching(debouncedSearch), notWorn),
+    [chip, debouncedSearch, occasionsMatching, notWorn],
   );
 
   const listQuery = useInfiniteOutfits(filters, GRID_PAGE_SIZE);
@@ -197,7 +204,7 @@ function OutfitsPageContent() {
   // can span loaded pages.
   useEffect(() => {
     setSelection({ mode: 'none', selectedIds: new Set(), excludedIds: new Set() });
-  }, [chip, debouncedSearch]);
+  }, [chip, debouncedSearch, notWorn]);
 
   useEffect(() => {
     if (view === 'calendar') {
@@ -480,14 +487,29 @@ function OutfitsPageContent() {
         </div>
 
         {chip === 'my-looks' && (
-          <div className="relative ml-auto min-w-[220px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder={t('search')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-9"
-            />
+          <div className="ml-auto flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setNotWorn((value) => !value)}
+              aria-pressed={notWorn}
+              className={cn(
+                'inline-flex h-9 items-center rounded-full border-2 px-3 text-sm font-medium transition-colors',
+                notWorn
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-muted bg-background text-muted-foreground hover:border-muted-foreground/50 hover:text-foreground',
+              )}
+            >
+              {t('filters.notWorn')}
+            </button>
+            <div className="relative min-w-[220px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder={t('search')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 h-9"
+              />
+            </div>
           </div>
         )}
 
@@ -511,8 +533,10 @@ function OutfitsPageContent() {
             </div>
           ) : outfits.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-              <p className="text-muted-foreground mb-6 max-w-sm">{t(EMPTY_KEYS[chip])}</p>
-              {chip === 'my-looks' && (
+              <p className="text-muted-foreground mb-6 max-w-sm">
+                {t(chip === 'my-looks' && notWorn ? 'empty.notWorn' : EMPTY_KEYS[chip])}
+              </p>
+              {chip === 'my-looks' && !notWorn && (
                 <Button asChild>
                   <Link href="/dashboard/outfits/new">
                     <Plus className="h-4 w-4 mr-2" />

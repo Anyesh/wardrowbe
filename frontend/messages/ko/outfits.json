@@ -40,6 +40,7 @@
     "pairing": "페어링",
     "replacement": "대체",
     "studio": "스튜디오",
+    "wearSummary": "{count, plural, =0 {아직 안 입음} other {# 번 입음, 최근 {date}}}",
     "woreInsteadFallback": "{occasion} (대신 착용)",
     "worn": "착용함"
   },
@@ -95,6 +96,7 @@
     "ai": "아직 AI 추천이 없어요.",
     "all": "아직 코디가 없어요. 첫 룩을 만들어 보세요!",
     "myLooks": "아직 룩북 템플릿이 없어요.",
+    "notWorn": "룩북의 모든 룩을 입어 봤어요.",
     "pairings": "아직 페어링이 없어요.",
     "replacements": "아직 대체 코디가 없어요.",
     "worn": "아직 착용한 코디가 없어요."
@@ -103,6 +105,7 @@
     "ai": "AI",
     "all": "전체",
     "lookbook": "룩북",
+    "notWorn": "안 입은 룩",
     "pairings": "페어링",
     "replacements": "대체",
     "worn": "착용함"

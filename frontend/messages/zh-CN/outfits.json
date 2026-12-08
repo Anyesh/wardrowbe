@@ -40,6 +40,7 @@
     "pairing": "搭配",
     "replacement": "替换",
     "studio": "工作室",
+    "wearSummary": "{count, plural, =0 {尚未穿过} other {穿过 # 次，最近一次 {date}}}",
     "woreInsteadFallback": "{occasion}(改穿)",
     "worn": "已穿着"
   },
@@ -95,6 +96,7 @@
     "ai": "还没有 AI 建议。",
     "all": "还没有穿搭。创建您的第一个造型吧！",
     "myLooks": "还没有造型册模板。",
+    "notWorn": "所有造型都已穿过。",
     "pairings": "还没有搭配。",
     "replacements": "还没有替换穿搭。",
     "worn": "还没有穿着记录。"
@@ -103,6 +105,7 @@
     "ai": "AI",
     "all": "全部",
     "lookbook": "造型册",
+    "notWorn": "未穿过",
     "pairings": "搭配",
     "replacements": "替换",
     "worn": "已穿着"
