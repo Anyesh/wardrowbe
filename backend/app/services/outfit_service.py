@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
@@ -5,7 +6,7 @@ from typing import TypeVar
 from uuid import UUID
 
 from fastapi import status
-from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy import Select, Subquery, and_, exists, func, or_, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -34,6 +35,7 @@ class OutfitListFilters:
     is_replacement: bool | None = None
     has_source_item: bool | None = None
     worn: bool | None = None
+    not_worn: bool | None = None
     item_type: str | None = None
     family_member_view: bool = False
     search: str | None = None
@@ -56,6 +58,31 @@ def parse_enum_csv(raw: str, enum_type: type[E]) -> tuple[list[E], list[str]]:
         except ValueError:
             unknown.append(token)
     return parsed, unknown
+
+
+@dataclass(frozen=True)
+class WearStats:
+    count: int = 0
+    last_worn_at: date | None = None
+
+
+def _is_worn():
+    return and_(UserFeedback.worn_at.is_not(None), UserFeedback.actually_worn.is_not(False))
+
+
+def _wears() -> Subquery:
+    # An outfit's wears are its own worn record plus the worn copies made from it by wear-today.
+    own = (
+        select(Outfit.id.label("outfit_id"), UserFeedback.worn_at)
+        .join(UserFeedback, UserFeedback.outfit_id == Outfit.id)
+        .where(_is_worn())
+    )
+    copies = (
+        select(Outfit.cloned_from_outfit_id.label("outfit_id"), UserFeedback.worn_at)
+        .join(UserFeedback, UserFeedback.outfit_id == Outfit.id)
+        .where(Outfit.cloned_from_outfit_id.is_not(None), _is_worn())
+    )
+    return union_all(own, copies).subquery("wears")
 
 
 def _escape_like(term: str) -> str:
@@ -137,13 +164,13 @@ class OutfitService:
             clauses.append(Outfit.source_item_id.is_(None))
 
         if filters.worn is not None:
-            worn = Outfit.feedback.has(
-                and_(
-                    UserFeedback.worn_at.is_not(None),
-                    UserFeedback.actually_worn.is_not(False),
-                )
-            )
+            worn = Outfit.feedback.has(_is_worn())
             clauses.append(worn if filters.worn else ~worn)
+
+        if filters.not_worn is not None:
+            wears = _wears()
+            ever_worn = exists().where(wears.c.outfit_id == Outfit.id)
+            clauses.append(~ever_worn if filters.not_worn else ever_worn)
 
         if filters.item_type:
             clauses.append(Outfit.source_item.has(ClothingItem.type == filters.item_type))
@@ -211,6 +238,21 @@ class OutfitService:
         result = await self.db.execute(query)
         outfits = list(result.scalars().all())
         return outfits, total
+
+    async def get_wear_stats(self, outfit_ids: Iterable[UUID]) -> dict[UUID, WearStats]:
+        ids = list(dict.fromkeys(outfit_ids))
+        if not ids:
+            return {}
+        wears = _wears()
+        result = await self.db.execute(
+            select(wears.c.outfit_id, func.count(), func.max(wears.c.worn_at))
+            .where(wears.c.outfit_id.in_(ids))
+            .group_by(wears.c.outfit_id)
+        )
+        stats = {outfit_id: WearStats() for outfit_id in ids}
+        for outfit_id, count, last_worn_at in result.all():
+            stats[outfit_id] = WearStats(count=count, last_worn_at=last_worn_at)
+        return stats
 
     async def verify_family_access(self, current_user: User, family_member_id: UUID) -> UUID:
         if not current_user.family_id:
