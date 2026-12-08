@@ -12,6 +12,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem
 from app.models.outfit import (
+    PAIRING_SOURCE_CLAUSE,
     FamilyOutfitRating,
     Outfit,
     OutfitItem,
@@ -20,7 +21,6 @@ from app.models.outfit import (
     UserFeedback,
 )
 from app.models.user import User
-from app.services.pairing_service import PAIRING_SOURCE_CLAUSE
 from app.utils.errors import CodedHTTPException
 
 

@@ -9,13 +9,12 @@ from sqlalchemy import and_, select
 
 from app.api.pagination import PaginationParams
 from app.database import DbSession
-from app.models.outfit import Outfit
+from app.models.outfit import PAIRING_SOURCE_CLAUSE, Outfit
 from app.models.user import User
 from app.schemas.outfit import MAX_AUTHORING_TEXT_LENGTH, OutfitAttributeFields
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.pairing_service import (
-    PAIRING_SOURCE_CLAUSE,
     AIGenerationError,
     InsufficientItemsError,
     PairingService,

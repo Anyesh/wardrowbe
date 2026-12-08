@@ -7,9 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.item import ClothingItem, ItemStatus
-from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus
+from app.models.outfit import PAIRING_OCCASION, Outfit, OutfitItem, OutfitSource, OutfitStatus
 from app.models.user import User
-from app.services.pairing_service import PAIRING_OCCASION
 
 
 def _item(user_id, item_type: str) -> ClothingItem:
@@ -179,6 +178,7 @@ async def test_another_users_item_lists_none_of_their_outfits(
     db_session.add(other)
     await db_session.flush()
     other_items, _ = await _seed(db_session, other.id)
+    await _seed(db_session, test_user.id)
 
     response = await client.get(
         path, params={"item_id": str(other_items["shirt"].id)}, headers=auth_headers
