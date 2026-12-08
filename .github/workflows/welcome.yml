@@ -1,64 +1,28 @@
 name: Welcome first-time contributors
 
-# This job only posts a fixed message through the API; it never checks out or runs PR code.
-on: # zizmor: ignore[dangerous-triggers]
+on:
   issues:
-    types: [opened]
-  pull_request_target:
     types: [opened]
 
 permissions:
+  contents: read
   issues: write
-  pull-requests: write
 
 jobs:
   welcome:
-    if: >-
-      (github.event_name == 'issues' && github.event.issue.user.type != 'Bot') ||
-      (github.event_name == 'pull_request_target' && github.event.pull_request.user.type != 'Bot')
+    if: github.event.issue.user.type != 'Bot'
     runs-on: ubuntu-latest
-    env:
-      ISSUE_MESSAGE: >
-        Thanks for opening your first issue in Wardrowbe! Please make sure you've checked the
-        [CONTRIBUTING guide](https://github.com/${{ github.repository }}/blob/main/CONTRIBUTING.md)
-        and the deployment docs. A maintainer will take a look soon.
-      PR_MESSAGE: >
-        Thanks for your first pull request to Wardrowbe! Please make sure you've read the
-        [CONTRIBUTING guide](https://github.com/${{ github.repository }}/blob/main/CONTRIBUTING.md),
-        especially the PR title format section. A maintainer will review this soon.
     steps:
-      # actions/first-interaction v3 greets whenever the author has no prior *issues*
-      # or the repo has no prior PRs at all, so a maintainer with many PRs and zero
-      # issues is welcomed on every PR. This checks the author's history for the
-      # same kind of thing they just opened.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
-            const isPullRequest = context.eventName === 'pull_request_target';
-            const target = isPullRequest ? context.payload.pull_request : context.payload.issue;
-            const author = target.user.login;
-            const number = target.number;
-
-            const history = await github.paginate(github.rest.issues.listForRepo, {
-              owner, repo, creator: author, state: 'all', per_page: 100,
-            });
-            const earlier = history.filter(
-              (item) => item.number < number && Boolean(item.pull_request) === isPullRequest,
+            const welcomeIfFirst = require('./.github/scripts/welcome.js');
+            const issue = context.payload.issue;
+            await welcomeIfFirst(
+              { github, context, core },
+              { number: issue.number, author: issue.user.login, isPullRequest: false },
             );
-            if (earlier.length > 0) {
-              core.info(`${author} has ${earlier.length} earlier ${isPullRequest ? 'PRs' : 'issues'}, skipping.`);
-              return;
-            }
-
-            const body = (isPullRequest ? process.env.PR_MESSAGE : process.env.ISSUE_MESSAGE).trim();
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner, repo, issue_number: number, per_page: 100,
-            });
-            if (comments.some((c) => c.body && c.body.trim() === body)) {
-              core.info('Welcome comment already present, skipping.');
-              return;
-            }
-
-            await github.rest.issues.createComment({ owner, repo, issue_number: number, body });
