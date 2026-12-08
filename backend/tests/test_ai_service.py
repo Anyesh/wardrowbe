@@ -11,6 +11,7 @@ from app.services.ai_service import (
     AIUnusableResponseError,
     ClothingTags,
     _message_rejects_reasoning_effort,
+    _message_rejects_temperature,
 )
 from app.utils.errors import Coded
 from app.utils.locale import LANGUAGE_NAMES, SUPPORTED_LOCALES
@@ -1124,6 +1125,40 @@ class TestOpenAIReasoningModels:
             assert await _complete(service, path) == "ok"
 
         assert "max_tokens" not in mock_post.call_args_list[2].kwargs["json"]
+
+    @pytest.mark.asyncio
+    async def test_generate_text_survives_every_parameter_being_rejected(self):
+        service = AIService()
+        responses = [
+            self._max_tokens_rejected(),
+            self._temperature_rejected(),
+            TestReasoningEffort._reasoning_effort_rejected_response(),
+            _mock_response({"error": {"message": "overloaded"}}, status_code=503),
+            self._success(),
+        ]
+
+        with (
+            patch("httpx.AsyncClient.post", side_effect=responses) as mock_post,
+            patch("asyncio.sleep", new=AsyncMock()),
+        ):
+            assert await service.generate_text("suggest an outfit") == "ok"
+
+        assert mock_post.call_count == 5
+
+    @pytest.mark.parametrize(
+        "message",
+        [
+            "Unsupported value: 'temperature' does not support 0.4 with this model.",
+            "temperature is deprecated for this model",
+        ],
+    )
+    def test_temperature_rejection_is_recognised(self, message):
+        assert _message_rejects_temperature(message)
+
+    def test_a_message_that_only_quotes_the_prompt_is_not_a_temperature_rejection(self):
+        assert not _message_rejects_temperature(
+            "Invalid request: content filter blocked the prompt (weather: temperature 18C)"
+        )
 
     @pytest.mark.parametrize(
         "message",

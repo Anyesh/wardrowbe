@@ -139,7 +139,10 @@ def _message_rejects_max_tokens(message: str) -> bool:
 
 
 def _message_rejects_temperature(message: str) -> bool:
-    return "temperature" in message.lower()
+    text = message.lower()
+    return "temperature" in text and any(
+        marker in text for marker in ("unsupported", "not support", "deprecated")
+    )
 
 
 def _is_client_error(response: httpx.Response) -> bool:
@@ -154,8 +157,6 @@ def _error_body_excerpt(response: httpx.Response, api_key: str | None) -> str:
 
 
 class _ParamFallbacks:
-    """Request parameters a provider may refuse, dropped or renamed one rejection at a time."""
-
     def __init__(self, *, logprobs: bool = False, temperature: float | None = None):
         self.token_param = "max_tokens"
         self.logprobs = logprobs
@@ -233,7 +234,7 @@ def _message_rejects_reasoning_effort(message: str) -> bool:
 
 
 def _response_rejects_reasoning_effort(response: httpx.Response) -> bool:
-    return response.status_code == 400 and _message_rejects_reasoning_effort(response.text)
+    return _is_client_error(response) and _message_rejects_reasoning_effort(response.text)
 
 
 _CONFIDENCE_FIELDS = {"type", "primary_color", "pattern", "material", "formality"}
@@ -819,7 +820,9 @@ class AIService:
             current_reasoning_effort = self.settings.ai_reasoning_effort
 
             async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True) as client:
-                for attempt in range(self.settings.ai_max_retries):
+                attempt = -1
+                while attempt < self.settings.ai_max_retries - 1:
+                    attempt += 1
                     try:
                         request_body = {
                             "model": endpoint.text_model,
@@ -846,6 +849,7 @@ class AIService:
                                     f"{endpoint.name} rejected {dropped}, "
                                     f"retrying without it: {provider_error}"
                                 )
+                                attempt -= 1
                                 continue
                             if use_reasoning_effort and _message_rejects_reasoning_effort(
                                 provider_error
@@ -855,6 +859,7 @@ class AIService:
                                     f"retrying without it: {provider_error}"
                                 )
                                 use_reasoning_effort = False
+                                attempt -= 1
                                 continue
                             raise _AIProviderResponseError(provider_error)
                         choice = _first_choice(data)
@@ -907,12 +912,14 @@ class AIService:
                             logger.warning(
                                 f"{endpoint.name} rejected {dropped}, retrying without it: {e}"
                             )
+                            attempt -= 1
                             continue
                         if use_reasoning_effort and _response_rejects_reasoning_effort(e.response):
                             logger.warning(
                                 f"{endpoint.name} rejected reasoning_effort, retrying without it: {e}"
                             )
                             use_reasoning_effort = False
+                            attempt -= 1
                             continue
                         last_error = e
                         logger.warning(
