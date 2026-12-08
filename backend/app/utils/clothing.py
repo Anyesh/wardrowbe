@@ -2,13 +2,16 @@ import logging
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.utils.garment_vocabulary import ITEM_ROLE, ROLES, WORN_ALONE_TYPES
+from app.utils.garment_vocabulary import ITEM_ROLE, LAYERABLE_TOP_TYPES, ROLES, WORN_ALONE_TYPES
 
 logger = logging.getLogger(__name__)
 
 # A suit takes its own slot rather than outer_layer so an overcoat can still go over it.
+# A one-piece also claims the layered top's slot, so a sweater never goes over a dress and a
+# pairing for a sweater keeps a separates silhouette.
+LAYERED_TOP_SLOT = "layered_top"
 ROLE_SLOTS: dict[str, frozenset[str]] = {
-    "full_body": frozenset({"base_top", "bottom"}),
+    "full_body": frozenset({"base_top", "bottom", LAYERED_TOP_SLOT}),
     "suit": frozenset({"bottom", "suit"}),
 }
 
@@ -49,6 +52,10 @@ def _slots_for_type(item_type: str) -> frozenset[str]:
     # so a garment worn alone only clashes with another of its own type.
     if item_type in WORN_ALONE_TYPES:
         return frozenset({item_type})
+    # A sweater shares one slot with the other layerable tops, so it goes over one plain top
+    # but never over another sweater.
+    if item_type in LAYERABLE_TOP_TYPES:
+        return frozenset({LAYERED_TOP_SLOT})
     return ROLE_SLOTS.get(role, frozenset({role}))
 
 
@@ -98,7 +105,7 @@ REGION_SLOTS: dict[str, str] = {"upper": "base_top", "lower": "bottom", "feet": 
 def _regions(item_type: str) -> set[str]:
     slots = _slots_for_type(item_type)
     covered = {region for region, slot in REGION_SLOTS.items() if slot in slots}
-    if item_type in WORN_ALONE_TYPES:
+    if item_type in WORN_ALONE_TYPES or item_type in LAYERABLE_TOP_TYPES:
         covered.add("upper")
     return covered
 
@@ -256,10 +263,10 @@ def remove_legwear(
 def canonical_item_order(item_ids: list[UUID], item_type_map: dict[UUID, str]) -> list[UUID]:
     original_positions = {iid: idx for idx, iid in enumerate(item_ids)}
 
-    def sort_key(item_id: UUID) -> tuple[int, int]:
+    def sort_key(item_id: UUID) -> tuple[int, bool, int]:
         item_type = item_type_map.get(item_id, "")
         role = ITEM_ROLE.get(item_type)
         role_idx = _ROLE_SORT_INDEX.get(role, len(ROLES)) if role else len(ROLES)
-        return (role_idx, original_positions[item_id])
+        return (role_idx, item_type in LAYERABLE_TOP_TYPES, original_positions[item_id])
 
     return sorted(item_ids, key=sort_key)
