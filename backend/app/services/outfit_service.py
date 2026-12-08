@@ -20,6 +20,7 @@ from app.models.outfit import (
     UserFeedback,
 )
 from app.models.user import User
+from app.services.pairing_service import PAIRING_SOURCE_CLAUSE
 from app.utils.errors import CodedHTTPException
 
 
@@ -41,6 +42,8 @@ class OutfitListFilters:
     search: str | None = None
     occasions: list[str] | None = None
     cloned_from_outfit_id: UUID | None = None
+    item_id: UUID | None = None
+    is_pairing: bool | None = None
 
 
 E = TypeVar("E", bound=StrEnum)
@@ -193,6 +196,14 @@ class OutfitService:
 
         if filters.cloned_from_outfit_id is not None:
             clauses.append(Outfit.cloned_from_outfit_id == filters.cloned_from_outfit_id)
+
+        if filters.item_id is not None:
+            clauses.append(Outfit.items.any(OutfitItem.item_id == filters.item_id))
+
+        if filters.is_pairing is True:
+            clauses.append(PAIRING_SOURCE_CLAUSE)
+        elif filters.is_pairing is False:
+            clauses.append(~PAIRING_SOURCE_CLAUSE)
 
         return clauses
 

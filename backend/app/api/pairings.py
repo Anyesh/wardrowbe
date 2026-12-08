@@ -264,6 +264,7 @@ async def list_pairings(
     current_user: Annotated[User, Depends(get_current_user)],
     pagination: Annotated[PaginationParams, Depends()],
     source_type: str | None = Query(None, description="Filter by source item type"),
+    item_id: UUID | None = Query(None, description="Pairings that contain this item"),
 ) -> PairingListResponse:
     service = PairingService(db)
     pairings, total = await service.get_all_pairings(
@@ -271,6 +272,7 @@ async def list_pairings(
         page=pagination.page,
         page_size=pagination.page_size,
         source_type=source_type,
+        item_id=item_id,
     )
 
     return PairingListResponse(

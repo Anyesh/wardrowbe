@@ -379,6 +379,7 @@ class PairingService:
         page: int = 1,
         page_size: int = 20,
         source_type: str | None = None,
+        item_id: UUID | None = None,
     ) -> tuple[list[Outfit], int]:
         # Base conditions
         conditions = [
@@ -389,6 +390,9 @@ class PairingService:
         # Filter by source item type if specified
         if source_type:
             conditions.append(Outfit.source_item.has(ClothingItem.type == source_type))
+
+        if item_id is not None:
+            conditions.append(Outfit.items.any(OutfitItem.item_id == item_id))
 
         # Count
         count_query = select(Outfit.id).where(and_(*conditions))
