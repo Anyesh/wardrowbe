@@ -13,8 +13,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { OutfitStatusIcon } from '@/components/outfit-status';
+import { OutfitStatusIcon, OutfitWornIcon } from '@/components/outfit-status';
 import { useAcceptOutfit, useRejectOutfit, type Outfit, type WoreInsteadItem } from '@/lib/hooks/use-outfits';
+import { awaitsResponse, isOutfitWorn, isUnanswered } from '@/lib/outfits/outfit-response';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { SourceBadge } from '@/components/shared/source-badge';
 import Image from 'next/image';
@@ -53,7 +54,9 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
     }
   };
 
-  const isPending = outfit.status === 'pending' || outfit.status === 'sent' || outfit.status === 'viewed';
+  const isWorn = isOutfitWorn(outfit);
+  const canRespond = awaitsResponse(outfit);
+  const canRate = (outfit.status === 'accepted' || isWorn) && outfit.feedback?.actually_worn !== false;
 
   return (
     <Card className="overflow-hidden h-full flex flex-col">
@@ -65,7 +68,11 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
             <Badge variant="secondary" className="capitalize text-xs">
               {occasionLabel(outfit.occasion)}
             </Badge>
-            <OutfitStatusIcon status={outfit.status} />
+            {isWorn && isUnanswered(outfit) ? (
+              <OutfitWornIcon />
+            ) : (
+              <OutfitStatusIcon status={outfit.status} />
+            )}
           </div>
         </div>
 
@@ -197,7 +204,7 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
 
         {/* Action buttons - pushed to bottom */}
         <div className="mt-auto pt-3">
-          {isPending && (
+          {canRespond && (
             <div className="flex gap-2">
               <Button
                 size="sm"
@@ -221,7 +228,7 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
             </div>
           )}
 
-          {outfit.status === 'accepted' && outfit.feedback?.actually_worn !== false && (
+          {canRate && (
             <Button
               size="sm"
               variant="outline"
