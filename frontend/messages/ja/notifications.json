@@ -70,6 +70,7 @@
   "schedule": {
     "addFailed": "スケジュールの追加に失敗しました",
     "addSchedule": "スケジュールを追加",
+    "aiOff": "このサーバーではコーデを選ぶ内蔵 AI がオフになっているため、再びオンにするまでこれらのスケジュールは何も送信しません。",
     "dayLabel": "日",
     "deleteConfirm": {
       "description": "この配信スケジュールを削除します。",

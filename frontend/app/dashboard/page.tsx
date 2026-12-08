@@ -42,7 +42,7 @@ import { toast } from 'sonner';
 import { formatShortDate } from '@/lib/utils';
 import { findNextSchedule } from '@/lib/schedules';
 import { useUserTimezone } from '@/lib/hooks/use-user';
-import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { useAiUiEnabled, useScheduledOutfitsEnabled } from '@/lib/hooks/use-features';
 
 function WeatherCard() {
   const { data: weather, isLoading, isError } = useWeather();
@@ -620,6 +620,7 @@ function QuickActionsCard() {
 export default function DashboardPage() {
   const { data: session } = useSession();
   const t = useTranslations('dashboard');
+  const scheduledOutfits = useScheduledOutfitsEnabled();
 
   return (
     <div className="space-y-6">
@@ -633,10 +634,10 @@ export default function DashboardPage() {
       </div>
 
       {/* Top row - Weather + Pending + Next Scheduled */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className={`grid gap-4 md:grid-cols-2 ${scheduledOutfits === false ? '' : 'lg:grid-cols-3'}`}>
         <WeatherCard />
         <PendingOutfitsCard />
-        <NextScheduledCard />
+        {scheduledOutfits && <NextScheduledCard />}
       </div>
 
       {/* Second row - Weekly Summary + Notification Status */}
