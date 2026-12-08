@@ -70,6 +70,22 @@ def second_user_factory():
     return _make
 
 
+class TestPairingReplyExtraction:
+    @pytest.mark.parametrize(
+        "content",
+        [
+            'Pairings for [item 3]:\n[{"items": [1, 2]}]',
+            'Note [see below] [{"items": [1, 2], "reasoning": "a ] b"}] done',
+            '[draft]\n```json\n[{"items": [1, 2]}]\n```',
+        ],
+    )
+    def test_brackets_in_prose_do_not_hide_the_pairings(self, content):
+        service = PairingService.__new__(PairingService)
+        result = service._parse_ai_response(content)
+        assert len(result) == 1
+        assert result[0]["items"] == [1, 2]
+
+
 class TestListPairings:
     @pytest.mark.asyncio
     async def test_list_pairings_empty(self, client: AsyncClient, test_user, auth_headers):

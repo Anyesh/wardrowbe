@@ -4,7 +4,6 @@ import io
 import json
 import logging
 import math
-import re
 from pathlib import Path
 from typing import Literal
 
@@ -27,6 +26,7 @@ from app.utils.garment_vocabulary import (
     normalize_color,
     render_tagging_prompt,
 )
+from app.utils.json_extract import extract_json
 from app.utils.locale import language_name
 from app.utils.prompts import load_prompt
 
@@ -401,35 +401,6 @@ class AIService:
             return base64.b64encode(buffer.read()).decode("utf-8")
 
     def _parse_tags_from_response(self, response_text: str) -> ClothingTags:
-        def extract_json(text: str) -> dict | None:
-            try:
-                return json.loads(text.strip())
-            except json.JSONDecodeError:
-                pass
-
-            json_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", text)
-            if json_match:
-                try:
-                    return json.loads(json_match.group(1))
-                except json.JSONDecodeError:
-                    pass
-
-            start_idx = text.find("{")
-            if start_idx != -1:
-                brace_count = 0
-                for i, char in enumerate(text[start_idx:], start_idx):
-                    if char == "{":
-                        brace_count += 1
-                    elif char == "}":
-                        brace_count -= 1
-                        if brace_count == 0:
-                            json_str = text[start_idx : i + 1]
-                            try:
-                                return json.loads(json_str)
-                            except json.JSONDecodeError:
-                                break
-            return None
-
         def validate_value(value: str | None, valid_set: set) -> str | None:
             if value is None:
                 return None
@@ -449,7 +420,7 @@ class AIService:
                 return []
             return [v.lower().strip() for v in values if v and v.lower().strip() in valid_set]
 
-        data = extract_json(response_text)
+        data = extract_json(response_text, openers="{")
         if not data:
             logger.warning(f"Could not parse JSON from AI response: {response_text[:200]}")
             return ClothingTags(raw_response=response_text)
