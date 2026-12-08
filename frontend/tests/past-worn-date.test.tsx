@@ -176,6 +176,27 @@ describe("logging an item wear on an earlier date", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  it("closes the date picker when the dialog moves to another item", () => {
+    const { rerender } = render(
+      <ItemDetailDialog item={item} open onOpenChange={() => {}} />,
+      { wrapper: Wrapper },
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: itemLabels.logEarlierWear }),
+    );
+    chooseDate("2026-09-28");
+
+    rerender(
+      <ItemDetailDialog
+        item={{ ...item, id: "i2" } as Item}
+        open
+        onOpenChange={() => {}}
+      />,
+    );
+
+    expect(screen.queryByLabelText(wornDate.label)).not.toBeInTheDocument();
+  });
+
   it("still logs today with one click", async () => {
     renderItem();
 

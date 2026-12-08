@@ -247,6 +247,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       setEditBase(item);
       setIsEditing(false);
       setActiveImageIndex(0);
+      setPickingWornDate(false);
     }
   }, [item?.id]);
 
