@@ -52,7 +52,7 @@ from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.scales import RATING_MAX, RATING_MIN
 from app.utils.signed_urls import sign_optional
-from app.utils.timezone import get_user_today
+from app.utils.timezone import WornDateInFutureError, get_user_today
 
 logger = logging.getLogger(__name__)
 
@@ -1303,6 +1303,8 @@ async def wear_outfit_today(
             "OUTFIT_NOT_TEMPLATE",
             "wear-today requires a lookbook template",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, wear.id, current_user.id)

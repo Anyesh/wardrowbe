@@ -69,7 +69,7 @@ from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_optional
-from app.utils.timezone import get_user_today
+from app.utils.timezone import WornDateInFutureError, get_user_today, resolve_worn_date
 from app.utils.uploads import UploadTooLargeError, read_upload_within_limit
 from app.workers.queues import IMAGE_QUEUE, TAGGING_QUEUE, queue_for_kind
 from app.workers.settings import get_redis_settings
@@ -1397,11 +1397,10 @@ async def log_item_wear(
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
-    # Use user's timezone to determine today if worn_at not provided
-    if request.worn_at is None:
-        worn_at = get_user_today(current_user)
-    else:
-        worn_at = request.worn_at
+    try:
+        worn_at = resolve_worn_date(current_user, request.worn_at)
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await item_service.log_wear(
         item=item,
@@ -1410,9 +1409,8 @@ async def log_item_wear(
         notes=request.notes,
     )
 
-    # Refresh to get updated wear_count
-    await db.refresh(item)
-    return ItemResponse.model_validate(item)
+    worn = await item_service.get_by_id(item_id, current_user.id)
+    return ItemResponse.model_validate(worn)
 
 
 @router.get("/{item_id}/history")
@@ -1517,8 +1515,8 @@ async def log_item_wash(
         notes=request.notes,
     )
 
-    await db.refresh(item)
-    return ItemResponse.model_validate(item)
+    washed = await item_service.get_by_id(item_id, current_user.id)
+    return ItemResponse.model_validate(washed)
 
 
 @router.get("/{item_id}/wash-history", response_model=list[WashHistoryResponse])

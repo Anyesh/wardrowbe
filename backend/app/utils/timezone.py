@@ -4,6 +4,7 @@ from functools import lru_cache
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.models import User
+from app.utils.errors import Coded
 
 logger = logging.getLogger(__name__)
 
@@ -45,3 +46,16 @@ def get_user_now(user: User) -> datetime:
 
 def get_user_today(user: User) -> date:
     return get_user_now(user).date()
+
+
+class WornDateInFutureError(Coded, ValueError):
+    code = "WORN_DATE_IN_FUTURE"
+
+
+def resolve_worn_date(user: User, requested: date | None) -> date:
+    today = get_user_today(user)
+    if requested is None:
+        return today
+    if requested > today:
+        raise WornDateInFutureError("A wear cannot be dated after today")
+    return requested

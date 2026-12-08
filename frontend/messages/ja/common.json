@@ -74,5 +74,9 @@
   "viewAll": "すべて見る",
   "wardrobePrivate": "あなたのワードローブは完全にプライベートです。共有・販売されることはありません",
   "you": "あなた",
-  "youreOffline": "オフラインです"
+  "youreOffline": "オフラインです",
+  "wornDate": {
+    "future": "今日以前の日付を選んでください。",
+    "label": "着用日"
+  }
 }
