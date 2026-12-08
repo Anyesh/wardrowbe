@@ -21,12 +21,18 @@ export function invalidateEveryItemWearCache(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: queryKeys.wearHistory.all });
 }
 
-// Outfit and calendar payloads embed each item's primary image, so they go
-// stale whenever that image changes, not only the item caches.
+// Every payload that embeds an item photo URL goes stale when the photo changes, because
+// the change writes new file names and deletes the old files.
 export function invalidatePrimaryImageQueries(queryClient: QueryClient, itemId: string) {
   invalidateItemCaches(queryClient, itemId);
   queryClient.invalidateQueries({ queryKey: queryKeys.outfits.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.everyOutfit });
   queryClient.invalidateQueries({ queryKey: queryKeys.calendarOutfits.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.pendingOutfits.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.familyOutfits.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.pairings.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.learning.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
 }
 
 export function invalidateOutfitCaches(queryClient: QueryClient, outfitId?: string) {
