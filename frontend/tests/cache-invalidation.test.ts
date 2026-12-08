@@ -75,6 +75,7 @@ const ITEM_DELETED = [
   ['calendarOutfits'],
   ['pendingOutfits'],
   ['pairings'],
+  ['learning'],
 ]
 const ITEM_AND_OUTFITS = [...ITEM_ONLY, ['outfits'], ['calendarOutfits']]
 const OUTFIT_LISTS = [['outfits'], ['calendarOutfits'], ['pendingOutfits'], ['analytics']]
