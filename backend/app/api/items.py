@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Annotated, Any
@@ -66,7 +67,7 @@ from app.services.export_service import ExportService, ExportTooLargeError
 from app.services.image_service import ImageService
 from app.services.item_service import ImageJobClaim, ItemService, TagVocabularyError
 from app.utils.auth import get_current_user
-from app.utils.errors import CodedHTTPException, http_error
+from app.utils.errors import CodedHTTPException, CodedValueError, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_optional
 from app.utils.timezone import get_user_today
@@ -1714,6 +1715,29 @@ async def cancel_item_analysis(
     return ItemResponse.model_validate(item)
 
 
+async def _rewrite_item_image(
+    db: AsyncSession,
+    item: ClothingItem,
+    rewrite: Callable[[dict[str, str | None]], dict[str, str | None]],
+) -> None:
+    """Swap the item's photo for files `rewrite` writes under new names, under the row lock.
+
+    `rewrite` runs in a thread because decoding and encoding a large photo would
+    stall the event loop for seconds. The files it replaced are deleted only
+    once the new names are committed.
+    """
+    current = await ItemService(db).lock_image_paths(item.id)
+    if current is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
+        )
+    written = await asyncio.to_thread(rewrite, current)
+    await db.execute(update(ClothingItem).where(ClothingItem.id == item.id).values(**written))
+    await db.commit()
+    ImageService().delete_superseded(current, written)
+    await db.refresh(item, attribute_names=[*written, "updated_at"])
+
+
 @router.post("/{item_id}/rotate", response_model=ItemResponse)
 async def rotate_item_image(
     item_id: UUID,
@@ -1737,14 +1761,12 @@ async def rotate_item_image(
         )
 
     try:
-        image_service = ImageService()
-        # to_thread because rotate_image is a blocking decode/resize/encode
-        # cycle; calling it directly stalls the whole event loop for its
-        # duration, which on a large image is seconds of dead API.
-        await asyncio.to_thread(image_service.rotate_image, item.image_path, direction)
-        await db.commit()
-        await db.refresh(item)
+        await _rewrite_item_image(
+            db, item, lambda paths: ImageService().rotate_image(paths["image_path"], direction)
+        )
         return ItemResponse.model_validate(item)
+    except CodedHTTPException:
+        raise
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "IMAGE_ROTATE_FAILED") from None
     except Exception as e:
@@ -1825,16 +1847,16 @@ async def restore_item_original(
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
-    if not item.original_image_path:
-        raise CodedHTTPException(
-            status.HTTP_400_BAD_REQUEST, "NO_ORIGINAL_IMAGE", "No original image to restore"
-        )
+    def restore(paths: dict[str, str | None]) -> dict[str, str | None]:
+        if not paths["original_image_path"]:
+            raise CodedValueError("No original image to restore", code="NO_ORIGINAL_IMAGE")
+        restored = ImageService().restore_original(paths["original_image_path"])
+        return {**restored, "original_image_path": None}
 
     try:
-        image_service = ImageService()
-        await asyncio.to_thread(
-            image_service.restore_original, item.image_path, item.original_image_path
-        )
+        await _rewrite_item_image(db, item, restore)
+    except CodedHTTPException:
+        raise
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "IMAGE_RESTORE_FAILED") from None
     except Exception as e:
@@ -1845,9 +1867,6 @@ async def restore_item_original(
             "Failed to restore original image",
         ) from None
 
-    item.original_image_path = None
-    await db.commit()
-    await db.refresh(item, attribute_names=["original_image_path", "updated_at"])
     return ItemResponse.model_validate(item)
 
 

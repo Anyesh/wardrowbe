@@ -648,6 +648,7 @@ class TestRemoveItemBackgroundJob:
             ai_job_id="live-job-id",
             processing_kind="background_removal",
         )
+        untouched_path = item.image_path
 
         with (
             patch("app.workers.background_removal.get_db_session", return_value=db_session),
@@ -661,8 +662,7 @@ class TestRemoveItemBackgroundJob:
         assert result["status"] == "success"
         refreshed = await _get_item(db_session, item.id)
         assert refreshed.status == ItemStatus.ready
-        assert refreshed.original_image_path is not None
-        assert refreshed.original_image_path.endswith("_orig.jpg")
+        assert refreshed.original_image_path == untouched_path
         assert refreshed.processing_kind is None
         assert refreshed.ai_started_at is None
 

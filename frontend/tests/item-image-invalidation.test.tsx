@@ -16,7 +16,20 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   getAccessToken: vi.fn(() => null),
 }))
 
-const PRIMARY_IMAGE_KEYS = [['items'], ['item', 'item-1'], ['outfits'], ['calendarOutfits']]
+// A photo change deletes the old files, so every cache holding an item photo URL goes stale.
+const PRIMARY_IMAGE_KEYS = [
+  ['items'],
+  ['item', 'item-1'],
+  ['outfits'],
+  ['outfit'],
+  ['calendarOutfits'],
+  ['pendingOutfits'],
+  ['familyOutfits'],
+  ['pairings'],
+  ['learning'],
+  ['analytics'],
+  ['wear-history'],
+]
 
 function setup() {
   const client = new QueryClient()

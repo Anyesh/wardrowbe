@@ -30,6 +30,12 @@ from app.workers.queues import IMAGE_PROCESSING_KINDS
 
 # Values the AI fills in that can also be changed on the item itself rather than inside tags.
 _EDITABLE_ITEM_FIELDS = ("type", "subtype", "primary_color", "colors")
+IMAGE_PATH_COLUMNS = (
+    ClothingItem.image_path,
+    ClothingItem.medium_path,
+    ClothingItem.thumbnail_path,
+    ClothingItem.original_image_path,
+)
 
 
 def status_unless_archived(status: ItemStatus):
@@ -483,6 +489,21 @@ class ItemService:
             )
             .values(status=ItemStatus.error)
         )
+
+    async def lock_image_paths(self, item_id: UUID) -> dict[str, str | None] | None:
+        """Lock the item and return its image paths, or None while an image job owns them."""
+        row = (
+            await self.db.execute(
+                select(ClothingItem.status, ClothingItem.processing_kind, *IMAGE_PATH_COLUMNS)
+                .where(ClothingItem.id == item_id)
+                .with_for_update()
+            )
+        ).one()
+        paths = row._asdict()
+        status, kind = paths.pop("status"), paths.pop("processing_kind")
+        if status == ItemStatus.processing and kind in IMAGE_PROCESSING_KINDS:
+            return None
+        return paths
 
     async def claim_for_image_job(
         self, item_id: UUID, user_id: UUID, kind: ProcessingKind

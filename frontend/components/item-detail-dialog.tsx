@@ -168,7 +168,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
   const [showPairingsDialog, setShowPairingsDialog] = useState(false);
-  const [imageKey, setImageKey] = useState(0);
   const [editForm, setEditForm] = useState<EditForm>({
     name: '',
     type: '',
@@ -229,7 +228,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     if (!removal.running) return;
     removalStartedFor.current = null;
     invalidatePrimaryImageQueries(queryClient, itemId);
-    setImageKey((k) => k + 1);
     if (itemStatus === 'error' && itemKind === 'background_removal') {
       toast.error(t('actions.backgroundRemoveError'));
     }
@@ -360,7 +358,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const handleRotate = async (direction: 'cw' | 'ccw') => {
     try {
       await rotateImage.mutateAsync({ id: item.id, direction });
-      setImageKey((k) => k + 1);
       toast.success(t('actions.imageRotated'));
     } catch (error) {
       console.error('Failed to rotate image:', error);
@@ -383,7 +380,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const handleRestoreOriginal = async () => {
     try {
       await restoreOriginal.mutateAsync(item.id);
-      setImageKey((k) => k + 1);
       toast.success(t('actions.originalRestored'));
     } catch (error) {
       console.error('Failed to restore original image:', error);
@@ -394,7 +390,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const handleReplaceImage = async (file: File) => {
     try {
       await replaceImage.mutateAsync({ itemId: item.id, file });
-      setImageKey((k) => k + 1);
       setActiveImageIndex(0);
       toast.success(t('actions.imageReplaced'));
     } catch (error) {
@@ -644,14 +639,14 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
               <div className="relative aspect-square bg-muted rounded-lg overflow-hidden">
                 {(() => {
                   const allImages = [
-                    { url: `${imageUrl}&v=${imageKey}`, id: 'primary' },
+                    { url: imageUrl, id: 'primary' },
                     ...(item.additional_images || []).map((img) => ({ url: img.image_url, id: img.id })),
                   ];
                   const currentImage = allImages[activeImageIndex] || allImages[0];
                   return (
                     <>
                       <Image
-                        key={`${currentImage.id}-${imageKey}`}
+                        key={currentImage.id}
                         src={currentImage.url}
                         alt={item.name || typeLabel(item.type)}
                         fill
