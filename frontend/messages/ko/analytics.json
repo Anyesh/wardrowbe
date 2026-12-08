@@ -43,6 +43,19 @@
   },
   "loadError": "분석 데이터를 불러오지 못했어요. 다시 시도해 주세요.",
   "percent": "{value}%",
+  "spending": {
+    "byType": {
+      "description": "의류 종류별 지불 금액",
+      "title": "종류별 지출"
+    },
+    "byYear": {
+      "description": "구매 연도별 지불 금액",
+      "title": "연도별 지출",
+      "undated": "구매일 없는 {amount} 추가 ({count}개)"
+    },
+    "itemCount": "{count}개",
+    "noData": "데이터가 없습니다"
+  },
   "stats": {
     "acceptanceRate": {
       "description": "추천 수락 비율",
@@ -52,6 +65,11 @@
     "outfitsGenerated": {
       "description": "이번 주 {count}개",
       "title": "생성된 코디"
+    },
+    "totalInvestment": {
+      "description": "가격이 있는 아이템 {count}개 · 평균 {average}",
+      "noData": "아이템에 구매 가격을 추가하세요",
+      "title": "총 투자액"
     },
     "totalItems": {
       "description": "바로 입을 수 있는 {count}개",

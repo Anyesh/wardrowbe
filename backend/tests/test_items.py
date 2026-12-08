@@ -1868,3 +1868,95 @@ class TestItemColorNormalisation:
 
         assert response.status_code == 200, response.text
         assert [i["id"] for i in response.json()["items"]] == [str(item.id)]
+
+
+class TestItemPurchaseDetails:
+    @pytest.mark.asyncio
+    async def test_create_item_stores_purchase_details(self, client: AsyncClient, auth_headers):
+        response = await client.post(
+            "/api/v1/items",
+            files={"image": ("shirt.jpg", _make_test_image_bytes(), "image/jpeg")},
+            data={
+                "purchase_date": "2024-03-15",
+                "purchase_price": "12.50",
+                "secondhand": "true",
+                "skip_ai": "true",
+            },
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 201, response.text
+        data = response.json()
+        assert data["purchase_date"] == "2024-03-15"
+        assert float(data["purchase_price"]) == 12.5
+        assert data["secondhand"] is True
+
+    @pytest.mark.asyncio
+    async def test_create_item_defaults_to_new(self, client: AsyncClient, auth_headers):
+        response = await client.post(
+            "/api/v1/items",
+            files={"image": ("shirt.jpg", _make_test_image_bytes(), "image/jpeg")},
+            data={"skip_ai": "true"},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 201, response.text
+        data = response.json()
+        assert data["secondhand"] is False
+        assert data["purchase_date"] is None
+        assert data["purchase_price"] is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("price", ["-1", "1.234", "abc"])
+    async def test_create_item_rejects_bad_price(self, client: AsyncClient, auth_headers, price):
+        response = await client.post(
+            "/api/v1/items",
+            files={"image": ("shirt.jpg", _make_test_image_bytes(), "image/jpeg")},
+            data={"purchase_price": price, "skip_ai": "true"},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 422, response.text
+
+    @pytest.mark.asyncio
+    async def test_update_sets_and_clears_purchase_details(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="shirt",
+            image_path="test/item.jpg",
+            status=ItemStatus.ready,
+        )
+        db_session.add(item)
+        await db_session.commit()
+        await db_session.refresh(item)
+
+        response = await client.patch(
+            f"/api/v1/items/{item.id}",
+            json={"purchase_date": "2023-11-02", "purchase_price": "40", "secondhand": True},
+            headers=auth_headers,
+        )
+        assert response.status_code == 200, response.text
+        data = response.json()
+        assert data["purchase_date"] == "2023-11-02"
+        assert float(data["purchase_price"]) == 40
+        assert data["secondhand"] is True
+
+        # null clears the optional fields; for the flag it means "no change".
+        response = await client.patch(
+            f"/api/v1/items/{item.id}",
+            json={"purchase_date": None, "purchase_price": None, "secondhand": None},
+            headers=auth_headers,
+        )
+        assert response.status_code == 200, response.text
+        data = response.json()
+        assert data["purchase_date"] is None
+        assert data["purchase_price"] is None
+        assert data["secondhand"] is True
+
+        response = await client.patch(
+            f"/api/v1/items/{item.id}", json={"secondhand": False}, headers=auth_headers
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["secondhand"] is False

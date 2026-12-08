@@ -43,6 +43,19 @@
   },
   "loadError": "Caricamento analisi fallito. Riprova.",
   "percent": "{value}%",
+  "spending": {
+    "byType": {
+      "description": "Quanto hai speso, per tipo di capo",
+      "title": "Spesa per tipo di capo"
+    },
+    "byYear": {
+      "description": "Quanto hai speso, per anno di acquisto",
+      "title": "Spesa per anno",
+      "undated": "Più {amount} senza data d'acquisto ({count, plural, one {# capo} other {# capi}})"
+    },
+    "itemCount": "{count, plural, one {# capo} other {# capi}}",
+    "noData": "Nessun dato disponibile"
+  },
   "stats": {
     "acceptanceRate": {
       "description": "di suggerimenti accettati",
@@ -52,6 +65,11 @@
     "outfitsGenerated": {
       "description": "{count} questa settimana",
       "title": "Outfit generati"
+    },
+    "totalInvestment": {
+      "description": "{count, plural, one {# capo con prezzo} other {# capi con prezzo}} · media {average}",
+      "noData": "Aggiungi il prezzo d'acquisto ai tuoi capi",
+      "title": "Totale investimento"
     },
     "totalItems": {
       "description": "{count} pronti da indossare",

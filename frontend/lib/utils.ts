@@ -108,6 +108,15 @@ export function formatDate(
   return toDate(value).toLocaleDateString(locale, options);
 }
 
+// An amount with its cents in the user's locale. No currency symbol: the app does not know
+// which currency the user paid in.
+export function formatPrice(value: string | number, locale: string): string {
+  return Number(value).toLocaleString(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
 export function formatShortDate(value: string | Date, locale: string): string {
   return formatDate(value, locale, SHORT_DATE_OPTIONS);
 }

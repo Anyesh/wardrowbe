@@ -42,7 +42,8 @@ class ItemBase(BaseModel):
     brand: str | None = Field(None, max_length=100)
     notes: str | None = None
     purchase_date: date | None = None
-    purchase_price: Decimal | None = Field(None, ge=0)
+    purchase_price: Decimal | None = Field(None, ge=0, max_digits=10, decimal_places=2)
+    secondhand: bool = False
     favorite: bool = False
 
 
@@ -59,7 +60,8 @@ class ItemUpdate(BaseModel):
     brand: str | None = Field(None, max_length=100)
     notes: str | None = None
     purchase_date: date | None = None
-    purchase_price: Decimal | None = Field(None, ge=0)
+    purchase_price: Decimal | None = Field(None, ge=0, max_digits=10, decimal_places=2)
+    secondhand: bool | None = None
     favorite: bool | None = None
     tags: ItemTags | None = None
     colors: ColorList | None = None

@@ -243,6 +243,7 @@
       "washed": "洗濯済みにしました"
     },
     "brand": "ブランド",
+    "invalidPrice": "0以上、小数点以下2桁までの価格を入力してください。",
     "name": "名前",
     "neverSuggest": {
       "error": "この設定を更新できませんでした",
@@ -259,12 +260,15 @@
       "washIntervalDefault": "デフォルト：{count}"
     },
     "primaryColor": "メインカラー",
+    "purchaseDate": "購入日",
+    "purchasePrice": "購入価格",
     "replaceAnalysis": {
       "alreadyQueued": "このアイテムはすでに分析中のため、何も置き換えられませんでした。完了後にもう一度お試しください。",
       "confirm": "再分析して置き換える",
       "description": "AIが写真をもう一度分析し、以前の推測を置き換えます。自分で編集したタグは保持されます。古いバージョンで行った編集の一部は記録されていないため、置き換えられる場合があります。",
       "title": "AIタグを再分析して置き換えますか？"
     },
+    "secondhand": "古着・リユース・ヴィンテージ",
     "subtype": "サブタイプ",
     "tagsEditor": {
       "fit": "フィット",
@@ -316,6 +320,9 @@
       "needsWashing": "洗濯が必要",
       "never": "なし",
       "primaryImage": "メイン",
+      "purchasePrice": "購入価格 {price}",
+      "purchasedOn": "{date}に購入",
+      "secondhand": "古着・リユース・ヴィンテージ",
       "timeline": "{count, plural, one {タイムライン（# 件）} other {タイムライン（# 件）}}",
       "today": "今日",
       "totalWears": "総着用回数",
