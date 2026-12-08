@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import OutfitDetailPage from '@/app/dashboard/outfits/[id]/page'
 
 vi.unmock('next-intl')
@@ -44,6 +44,10 @@ function messages(locale: string, namespace: string) {
 }
 
 describe('outfit detail source label', () => {
+  afterEach(() => {
+    outfit.items = []
+  })
+
   it('shows the translated source on the German locale', () => {
     const de = {
       outfits: messages('de', 'outfits'),
@@ -112,5 +116,38 @@ describe('outfit detail source label', () => {
       .find((element) => element.getAttribute('href')?.startsWith('/dashboard/wardrobe'))
     expect(link).toHaveAttribute('href', '/dashboard/wardrobe?item=i1')
     outfit.items = []
+  })
+
+  it('shows the whole photo of each outfit item instead of cropping it', () => {
+    const en = {
+      outfits: messages('en', 'outfits'),
+      common: messages('en', 'common'),
+      history: messages('en', 'history'),
+      constants: messages('en', 'constants'),
+    }
+    outfit.items = [
+      {
+        id: 'i1',
+        type: 'dress',
+        subtype: null,
+        name: 'Maxi dress',
+        primary_color: null,
+        colors: [],
+        image_path: null,
+        thumbnail_path: null,
+        image_url: '/dress.jpg',
+        thumbnail_url: '/dress-thumb.jpg',
+        layer_type: null,
+        position: 1,
+      },
+    ]
+    render(
+      <NextIntlClientProvider locale="en" messages={en} onError={() => {}}>
+        <OutfitDetailPage />
+      </NextIntlClientProvider>,
+    )
+    const photo = screen.getByAltText('Maxi dress')
+    expect(photo).toHaveClass('object-contain')
+    expect(photo).not.toHaveClass('object-cover')
   })
 })

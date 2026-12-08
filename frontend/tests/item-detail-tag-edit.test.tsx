@@ -377,3 +377,17 @@ describe('item detail icon-only buttons', () => {
     }
   })
 })
+
+describe('item detail main photo', () => {
+  beforeEach(() => {
+    vi.mocked(api.get).mockReset()
+    vi.mocked(api.get).mockResolvedValue([])
+  })
+
+  it('shows the whole photo instead of cropping a tall garment', () => {
+    renderDialog()
+    const photo = screen.getByAltText('Oxford')
+    expect(photo).toHaveClass('object-contain')
+    expect(photo).not.toHaveClass('object-cover')
+  })
+})

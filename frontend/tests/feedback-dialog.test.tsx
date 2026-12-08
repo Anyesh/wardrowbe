@@ -10,7 +10,6 @@ vi.mock('@/lib/api', () => ({
   api: { get: vi.fn(), post: vi.fn() },
   setAccessToken: vi.fn(),
 }))
-vi.mock('next/image', () => ({ default: () => null }))
 
 const item = (id: string) => ({
   id,
@@ -59,5 +58,28 @@ describe('FeedbackDialog wore-instead picker', () => {
 
     expect(screen.getByText('Item a')).toBeInTheDocument()
     expect(screen.queryByText('noItemsInWardrobe')).not.toBeInTheDocument()
+  })
+
+  it('shows the whole photo of each wardrobe tile instead of cropping it', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      items: [item('a')],
+      total: 1,
+      page: 1,
+      page_size: GRID_PAGE_SIZE,
+      has_more: false,
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+    render(
+      <QueryClientProvider client={client}>
+        <FeedbackDialog outfit={{ id: 'o1', items: [], feedback: null }} open onClose={() => {}} />
+      </QueryClientProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /noWoreSomethingElse/ }))
+    await act(() => vi.advanceTimersByTimeAsync(500))
+
+    const photo = screen.getByAltText('Item a')
+    expect(photo).toHaveClass('object-contain')
+    expect(photo).not.toHaveClass('object-cover')
   })
 })
