@@ -84,10 +84,6 @@ async def recover_stale_processing_items(ctx: dict) -> None:
                 job_status = await Job(ai_job_id, redis, _queue_name=queue_name).status()
                 lost = job_status in (JobStatus.not_found, JobStatus.complete)
             if lost:
-                # A rotation or background-removal row never touched AI tagging,
-                # so condemning it must not write ai_raw_response/ai_failed_at -
-                # doing so would start a bogus AI retry cooldown
-                # (claim_error_items_for_retry keys off ai_failed_at).
                 if is_archived:
                     values = {
                         "status": ItemStatus.archived,
@@ -96,6 +92,10 @@ async def recover_stale_processing_items(ctx: dict) -> None:
                         "ai_started_at": None,
                     }
                 elif processing_kind in IMAGE_PROCESSING_KINDS:
+                    # A rotation or background-removal row never touched AI tagging,
+                    # so condemning it must not write ai_raw_response/ai_failed_at -
+                    # doing so would start a bogus AI retry cooldown
+                    # (claim_error_items_for_retry keys off ai_failed_at).
                     values = {"status": ItemStatus.error}
                 else:
                     values = {
