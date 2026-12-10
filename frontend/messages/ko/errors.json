@@ -108,7 +108,7 @@
   "OUTFIT_INCOMPLETE": "AI가 제안한 코디를 내 옷장으로는 완성할 수 없어요. 다시 시도해 주세요.",
   "OUTFIT_IS_TEMPLATE": "룩북 템플릿은 평가할 수 없어요. 먼저 코디를 입어 주세요.",
   "OUTFIT_ITEM_OWNERSHIP": "내 옷장에 없는 아이템이 포함되어 있어요.",
-  "OUTFIT_NOT_AWAITING_RESPONSE": "이미 입었거나 스튜디오에서 만든 코디라 수락하거나 넘길 수 없어요. 새로고침해서 현재 상태를 확인해 주세요.",
+  "OUTFIT_NOT_AWAITING_RESPONSE": "이미 입었거나 스튜디오에서 만든 코디라 수락하거나 넘길 수 없어요.",
   "OUTFIT_NOT_FOUND": "코디를 찾을 수 없어요",
   "OUTFIT_NOT_TEMPLATE": "여기서는 룩북 템플릿만 입은 것으로 기록할 수 있어요.",
   "OUTFIT_WORN_IMMUTABLE": "이미 입은 코디라 변경할 수 없어요. 대신 새 룩북 항목을 만들어 주세요.",
