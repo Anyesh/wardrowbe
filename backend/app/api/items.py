@@ -1894,6 +1894,12 @@ async def replace_item_image(
             "Invalid image file. Supported formats: JPEG, PNG, WebP, HEIC",
         )
 
+    old_paths = await item_service.lock_image_paths(item.id)
+    if old_paths is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
+        )
+
     try:
         image_paths = await image_service.process_and_store(
             user_id=current_user.id,
@@ -1902,13 +1908,6 @@ async def replace_item_image(
         )
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
-
-    old_paths = {
-        "image_path": item.image_path,
-        "medium_path": item.medium_path,
-        "thumbnail_path": item.thumbnail_path,
-        "original_backup_path": item.original_image_path,
-    }
 
     item.image_path = image_paths["image_path"]
     item.medium_path = image_paths["medium_path"]

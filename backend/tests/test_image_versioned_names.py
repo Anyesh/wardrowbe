@@ -324,6 +324,58 @@ class TestQueuedTaggingAfterARotate:
         assert analysed == [str(ImageService().get_image_path(rotated))]
 
 
+def _stored_files() -> set:
+    root = ImageService().storage_path
+    return {path for path in root.rglob("*") if path.is_file()}
+
+
+class TestReplaceWhileAnImageJobRuns:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind", ["rotate", "background_removal"])
+    async def test_is_refused_before_the_new_photo_is_stored(
+        self,
+        client: AsyncClient,
+        auth_headers,
+        db_session: AsyncSession,
+        test_user: User,
+        kind: str,
+    ):
+        item = await _make_item(db_session, test_user)
+        await _claim(db_session, item.id, kind)
+        before = await _paths(db_session, item.id)
+        files_before = _stored_files()
+
+        response = await client.put(
+            f"/api/v1/items/{item.id}/image",
+            files={"image": ("new.jpg", _jpeg_bytes(), "image/jpeg")},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 409
+        assert response.json()["error_code"] == "ITEM_BUSY"
+        assert await _paths(db_session, item.id) == before
+        assert _stored_files() == files_before
+
+    @pytest.mark.asyncio
+    async def test_replaces_the_photo_when_no_job_runs(
+        self, client: AsyncClient, auth_headers, db_session: AsyncSession, test_user: User
+    ):
+        item = await _make_item(db_session, test_user)
+        before = await _paths(db_session, item.id)
+
+        response = await client.put(
+            f"/api/v1/items/{item.id}/image",
+            files={"image": ("new.jpg", _jpeg_bytes(), "image/jpeg")},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 200
+        after = await _paths(db_session, item.id)
+        _assert_every_variant_renamed(before, after)
+        assert all(_exists(after[field]) for field in VARIANT_FIELDS)
+        assert not any(_exists(before[field]) for field in VARIANT_FIELDS)
+
+
 class TestPhotoChangeWhileAnImageJobRuns:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("kind", ["rotate", "background_removal"])
