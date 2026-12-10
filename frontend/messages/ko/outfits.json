@@ -170,6 +170,12 @@
   },
   "newOutfit": "새 코디",
   "search": "룩북 검색...",
+  "sort": {
+    "label": "룩북 정렬",
+    "leastWorn": "가장 적게 입은 순",
+    "newest": "최신순",
+    "wornLongestAgo": "가장 오래 전에 입은 순"
+  },
   "subtitle": "내 룩, 착용한 코디, AI 추천",
   "title": "코디",
   "totalCount": "총 {count}개",

@@ -33,7 +33,7 @@ from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
-from app.services.outfit_service import OutfitListFilters, OutfitService, parse_enum_csv
+from app.services.outfit_service import OutfitListFilters, OutfitService, OutfitSort, parse_enum_csv
 from app.services.recommendation_service import (
     AIRecommendationError,
     InsufficientWardrobeError,
@@ -613,6 +613,9 @@ async def list_outfits(
     cloned_from_outfit_id: UUID | None = Query(
         None, description="Filter to wear instances of a specific template"
     ),
+    sort_by: OutfitSort | None = Query(
+        None, description="Wear-based order; the default is newest first"
+    ),
 ) -> OutfitListResponse:
     service = OutfitService(db)
 
@@ -632,6 +635,7 @@ async def list_outfits(
         has_source_item=has_source_item,
         worn=worn,
         not_worn=not_worn,
+        sort_by=sort_by,
         item_type=item_type or source_type,
         family_member_view=family_member_id is not None,
         search=search,

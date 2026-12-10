@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import OutfitsPage from '@/app/dashboard/outfits/page'
 import { api } from '@/lib/api'
 import { queryKeys } from '@/lib/hooks/query-keys'
@@ -30,6 +30,12 @@ function wrapper({ children }: { children: ReactNode }) {
   client.setQueryData(['user-profile'], { timezone: 'UTC' })
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>
 }
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn()
+  Element.prototype.hasPointerCapture = vi.fn(() => false)
+  Element.prototype.releasePointerCapture = vi.fn()
+})
 
 afterEach(() => {
   vi.mocked(api.get).mockReset()
@@ -189,5 +195,45 @@ describe('lookbook not-worn filter', () => {
     render(<OutfitsPage />, { wrapper })
 
     expect(screen.queryByRole('button', { name: 'filters.notWorn' })).not.toBeInTheDocument()
+  })
+})
+
+describe('lookbook wear sort', () => {
+  const emptyList = { outfits: [], total: 0, page: 1, page_size: 1, has_more: false }
+
+  it('sends the chosen sort with the list request', async () => {
+    nav.params = new URLSearchParams('filter=my-looks')
+    vi.mocked(api.get).mockResolvedValue(emptyList)
+
+    render(<OutfitsPage />, { wrapper })
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'sort.label' }), { key: 'Enter' })
+    fireEvent.click(screen.getByRole('option', { name: 'sort.leastWorn' }))
+
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith('/outfits', {
+        params: expect.objectContaining({ is_lookbook: 'true', sort_by: 'least_worn' }),
+      }),
+    )
+  })
+
+  it('sends no sort until one is chosen', async () => {
+    nav.params = new URLSearchParams('filter=my-looks')
+    vi.mocked(api.get).mockResolvedValue(emptyList)
+
+    render(<OutfitsPage />, { wrapper })
+    await waitFor(() => expect(api.get).toHaveBeenCalled())
+
+    const firstParams = (vi.mocked(api.get).mock.calls[0][1] as { params: Record<string, string> })
+      .params
+    expect(firstParams).not.toHaveProperty('sort_by')
+  })
+
+  it('is offered only in the lookbook', () => {
+    nav.params = new URLSearchParams('filter=worn')
+    vi.mocked(api.get).mockResolvedValue(emptyList)
+
+    render(<OutfitsPage />, { wrapper })
+
+    expect(screen.queryByRole('combobox', { name: 'sort.label' })).not.toBeInTheDocument()
   })
 })

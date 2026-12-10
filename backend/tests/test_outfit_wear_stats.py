@@ -203,3 +203,110 @@ async def test_select_all_bulk_delete_honours_the_not_worn_filter(
     remaining = await _lookbook(client, auth_headers)
     assert list(remaining) == [worn]
     assert never_worn not in remaining
+
+
+async def _sortable_lookbook(client, auth_headers, db_session, test_user):
+    item_ids = await _items(db_session, test_user.id)
+    ids = {}
+    for name in ("A", "B", "C", "D", "E", "F"):
+        ids[name] = await _template(client, auth_headers, item_ids, name)
+    await _wear(client, auth_headers, ids["A"], "2026-08-01")
+    await _wear(client, auth_headers, ids["A"], "2026-09-01")
+    await _wear(client, auth_headers, ids["B"], "2026-10-03")
+    await _wear(client, auth_headers, ids["C"], "2026-10-02")
+    await _wear(client, auth_headers, ids["F"], "2026-10-02")
+    return ids
+
+
+async def _lookbook_order(client, auth_headers, **params):
+    response = await client.get(
+        "/api/v1/outfits", params={"is_lookbook": True, **params}, headers=auth_headers
+    )
+    assert response.status_code == 200
+    return [outfit["id"] for outfit in response.json()["outfits"]]
+
+
+@pytest.mark.asyncio
+async def test_default_lookbook_order_is_newest_first(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    ids = await _sortable_lookbook(client, auth_headers, db_session, test_user)
+
+    order = await _lookbook_order(client, auth_headers)
+
+    assert order == [ids[name] for name in "FEDCBA"]
+
+
+@pytest.mark.asyncio
+async def test_least_worn_sort_puts_never_worn_first_then_fewest_wears_then_oldest_wear(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    ids = await _sortable_lookbook(client, auth_headers, db_session, test_user)
+
+    order = await _lookbook_order(client, auth_headers, sort_by="least_worn")
+
+    assert order == [ids[name] for name in "EDFCBA"]
+
+
+@pytest.mark.asyncio
+async def test_worn_longest_ago_sort_orders_by_last_wear_with_never_worn_first(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    ids = await _sortable_lookbook(client, auth_headers, db_session, test_user)
+
+    order = await _lookbook_order(client, auth_headers, sort_by="worn_longest_ago")
+
+    assert order == [ids[name] for name in "EDAFCB"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("sort_by", "expected"), [("least_worn", "EDFCBA"), ("worn_longest_ago", "EDAFCB")]
+)
+async def test_wear_sorts_keep_one_order_across_pages(
+    client: AsyncClient, db_session, test_user, auth_headers, sort_by, expected
+):
+    ids = await _sortable_lookbook(client, auth_headers, db_session, test_user)
+
+    pages = [
+        await _lookbook_order(client, auth_headers, sort_by=sort_by, page=page, page_size=4)
+        for page in (1, 2)
+    ]
+
+    assert [len(page) for page in pages] == [4, 2]
+    assert pages[0] + pages[1] == [ids[name] for name in expected]
+
+
+@pytest.mark.asyncio
+async def test_wear_sort_ignores_wears_the_user_denied(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    ids = await _sortable_lookbook(client, auth_headers, db_session, test_user)
+    denied = await _wear(client, auth_headers, ids["B"], "2026-11-01")
+    await client.post(
+        f"/api/v1/outfits/{denied}/feedback", json={"actually_worn": False}, headers=auth_headers
+    )
+
+    order = await _lookbook_order(client, auth_headers, sort_by="worn_longest_ago")
+
+    assert order == [ids[name] for name in "EDAFCB"]
+
+
+@pytest.mark.asyncio
+async def test_wear_sort_combines_with_the_not_worn_filter(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    ids = await _sortable_lookbook(client, auth_headers, db_session, test_user)
+
+    order = await _lookbook_order(client, auth_headers, sort_by="least_worn", not_worn=True)
+
+    assert order == [ids["E"], ids["D"]]
+
+
+@pytest.mark.asyncio
+async def test_unknown_sort_value_is_rejected(client: AsyncClient, auth_headers):
+    response = await client.get(
+        "/api/v1/outfits", params={"sort_by": "most_worn"}, headers=auth_headers
+    )
+
+    assert response.status_code == 422

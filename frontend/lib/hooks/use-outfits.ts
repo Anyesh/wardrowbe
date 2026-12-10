@@ -33,6 +33,8 @@ export interface OutfitListResponse {
   has_more: boolean;
 }
 
+export type OutfitSort = 'least_worn' | 'worn_longest_ago';
+
 export interface OutfitFilters {
   status?: OutfitStatus;
   occasion?: string;
@@ -44,6 +46,7 @@ export interface OutfitFilters {
   has_source_item?: boolean;
   worn?: boolean;
   not_worn?: boolean;
+  sort_by?: OutfitSort;
   search?: string;
   occasions?: string[];
   cloned_from_outfit_id?: string;
@@ -96,6 +99,7 @@ function outfitListParams(filters: OutfitFilters, page: number, pageSize: number
     params.has_source_item = String(filters.has_source_item);
   if (filters.worn !== undefined) params.worn = String(filters.worn);
   if (filters.not_worn !== undefined) params.not_worn = String(filters.not_worn);
+  if (filters.sort_by) params.sort_by = filters.sort_by;
   if (filters.search) params.search = filters.search;
   if (filters.occasions?.length) params.occasions = filters.occasions.join(',');
   if (filters.cloned_from_outfit_id)

@@ -170,6 +170,12 @@
   },
   "newOutfit": "新增穿搭",
   "search": "搜尋造型冊...",
+  "sort": {
+    "label": "排序衣櫥搭配",
+    "leastWorn": "穿得最少",
+    "newest": "最新優先",
+    "wornLongestAgo": "最久未穿"
+  },
   "subtitle": "你的造型、穿著紀錄與 AI 建議",
   "title": "穿搭",
   "totalCount": "共 {count} 個",
