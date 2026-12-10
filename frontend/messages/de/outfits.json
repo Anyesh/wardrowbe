@@ -170,6 +170,12 @@
   },
   "newOutfit": "Neues Outfit",
   "search": "Lookbook durchsuchen...",
+  "sort": {
+    "label": "Lookbook sortieren",
+    "leastWorn": "Am seltensten getragen",
+    "newest": "Neueste zuerst",
+    "wornLongestAgo": "Am längsten nicht getragen"
+  },
   "subtitle": "Deine Looks, getragenen Outfits und KI-Vorschläge",
   "title": "Outfits",
   "totalCount": "{count} insgesamt",

@@ -4,13 +4,20 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { List as ListIcon, CalendarDays, Plus, Search, CheckSquare } from 'lucide-react';
+import { List as ListIcon, ArrowUpDown, CalendarDays, Plus, Search, CheckSquare } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OutfitCard } from '@/components/outfits/outfit-card';
 import { OutfitCalendar } from '@/components/outfit-calendar';
@@ -23,6 +30,7 @@ import {
   type BulkOutfitOperationParams,
   type Outfit,
   type OutfitFilters,
+  type OutfitSort,
 } from '@/lib/hooks/use-outfits';
 import { cn, formatDateKey, formatShortDate, parseDateString } from '@/lib/utils';
 import { useOccasionsMatching } from '@/lib/hooks/use-translated-constants';
@@ -107,6 +115,8 @@ const EMPTY_KEYS: Record<FilterChip, string> = {
   ai: 'empty.ai',
 };
 
+const DEFAULT_SORT = 'newest';
+
 function chipToFilters(
   chip: FilterChip,
   search: string,
@@ -162,6 +172,7 @@ function OutfitsPageContent() {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [notWorn, setNotWorn] = useState(false);
+  const [sortBy, setSortBy] = useState<OutfitSort | undefined>(undefined);
   const [defaultChecked, setDefaultChecked] = useState(false);
   const todayKey = useUserToday()();
   // Null until the user or URL picks a month, so that the calendar follows the profile timezone
@@ -197,7 +208,11 @@ function OutfitsPageContent() {
     [chip, debouncedSearch, occasionsMatching, notWorn],
   );
 
-  const listQuery = useInfiniteOutfits(filters, GRID_PAGE_SIZE);
+  const listFilters = useMemo(
+    () => (chip === 'my-looks' && sortBy ? { ...filters, sort_by: sortBy } : filters),
+    [chip, filters, sortBy],
+  );
+  const listQuery = useInfiniteOutfits(listFilters, GRID_PAGE_SIZE);
   const bulkDeleteOutfits = useBulkDeleteOutfits();
 
   // Clear selection when filters change, but not when another page loads, so that a selection
@@ -501,6 +516,22 @@ function OutfitsPageContent() {
             >
               {t('filters.notWorn')}
             </button>
+            <Select
+              value={sortBy ?? DEFAULT_SORT}
+              onValueChange={(value) =>
+                setSortBy(value === DEFAULT_SORT ? undefined : (value as OutfitSort))
+              }
+            >
+              <SelectTrigger className="h-9 w-[190px]" aria-label={t('sort.label')}>
+                <ArrowUpDown className="h-3.5 w-3.5 mr-1.5 shrink-0" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={DEFAULT_SORT}>{t('sort.newest')}</SelectItem>
+                <SelectItem value="least_worn">{t('sort.leastWorn')}</SelectItem>
+                <SelectItem value="worn_longest_ago">{t('sort.wornLongestAgo')}</SelectItem>
+              </SelectContent>
+            </Select>
             <div className="relative min-w-[220px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input

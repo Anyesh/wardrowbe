@@ -220,7 +220,7 @@ async def test_outfit_bulk_refuses_unknown_keys_and_deletes_nothing(
         (
             "/api/v1/outfits",
             BulkOutfitFilters,
-            {"page", "page_size", "family_member_id", "source_type"},
+            {"page", "page_size", "family_member_id", "source_type", "sort_by"},
         ),
     ],
 )

@@ -170,6 +170,12 @@
   },
   "newOutfit": "Nouvelle tenue",
   "search": "Rechercher dans le lookbook...",
+  "sort": {
+    "label": "Trier le lookbook",
+    "leastWorn": "Les moins portés",
+    "newest": "Plus récents d'abord",
+    "wornLongestAgo": "Portés il y a le plus longtemps"
+  },
   "subtitle": "Vos looks, tenues portées et suggestions IA",
   "title": "Tenues",
   "totalCount": "{count} au total",

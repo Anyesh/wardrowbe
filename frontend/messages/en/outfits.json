@@ -170,6 +170,12 @@
   },
   "newOutfit": "New Outfit",
   "search": "Search lookbook...",
+  "sort": {
+    "label": "Sort lookbook",
+    "leastWorn": "Least worn",
+    "newest": "Newest first",
+    "wornLongestAgo": "Worn longest ago"
+  },
   "subtitle": "Your looks, worn outfits, and AI suggestions",
   "title": "Outfits",
   "totalCount": "{count} total",

@@ -170,6 +170,12 @@
   },
   "newOutfit": "Nuovo outfit",
   "search": "Cerca nel lookbook...",
+  "sort": {
+    "label": "Ordina il lookbook",
+    "leastWorn": "Meno indossati",
+    "newest": "Più recenti prima",
+    "wornLongestAgo": "Indossati meno di recente"
+  },
   "subtitle": "I tuoi look, outfit indossati e suggerimenti IA",
   "title": "Outfit",
   "totalCount": "{count} totali",

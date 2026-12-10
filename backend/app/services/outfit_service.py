@@ -24,6 +24,11 @@ from app.models.user import User
 from app.utils.errors import CodedHTTPException
 
 
+class OutfitSort(StrEnum):
+    least_worn = "least_worn"
+    worn_longest_ago = "worn_longest_ago"
+
+
 @dataclass
 class OutfitListFilters:
     user_id: UUID
@@ -44,6 +49,7 @@ class OutfitListFilters:
     cloned_from_outfit_id: UUID | None = None
     item_id: UUID | None = None
     is_pairing: bool | None = None
+    sort_by: OutfitSort | None = None
 
 
 E = TypeVar("E", bound=StrEnum)
@@ -90,6 +96,24 @@ def _wears() -> Subquery:
         )
     )
     return union_all(own, copies).subquery("wears")
+
+
+def _wear_aggregates(wears: Subquery):
+    return func.count(), func.max(wears.c.worn_at)
+
+
+def _order_clauses(sort: OutfitSort | None) -> list:
+    default = [Outfit.created_at.desc(), Outfit.id.asc()]
+    if sort is None:
+        return default
+    wears = _wears()
+    count, last_worn_at = _wear_aggregates(wears)
+    belongs_to_outfit = wears.c.outfit_id == Outfit.id
+    wear_count = select(count).where(belongs_to_outfit).scalar_subquery()
+    last_worn = select(last_worn_at).where(belongs_to_outfit).scalar_subquery()
+    if sort is OutfitSort.least_worn:
+        return [wear_count.asc(), last_worn.asc().nulls_first(), *default]
+    return [last_worn.asc().nulls_first(), *default]
 
 
 def _escape_like(term: str) -> str:
@@ -245,7 +269,7 @@ class OutfitService:
                 selectinload(Outfit.feedback),
                 selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
             )
-            .order_by(Outfit.created_at.desc(), Outfit.id.asc())
+            .order_by(*_order_clauses(filters.sort_by))
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
@@ -260,7 +284,7 @@ class OutfitService:
             return {}
         wears = _wears()
         result = await self.db.execute(
-            select(wears.c.outfit_id, func.count(), func.max(wears.c.worn_at))
+            select(wears.c.outfit_id, *_wear_aggregates(wears))
             .where(wears.c.outfit_id.in_(ids))
             .group_by(wears.c.outfit_id)
         )
