@@ -144,6 +144,19 @@ class TestDirectRequestsRefuseArchivedItems:
         assert response.json()["error_code"] == "ITEM_ARCHIVED"
 
     @pytest.mark.asyncio
+    async def test_retag_is_refused_and_the_item_stays_archived(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        item = await _archived(db_session, test_user)
+        item_id = item.id
+
+        response = await client.post(f"/api/v1/items/{item_id}/retag", headers=auth_headers)
+
+        assert response.status_code == 409
+        assert response.json()["error_code"] == "ITEM_ARCHIVED"
+        assert (await _get_item(db_session, item_id)).status == ItemStatus.archived
+
+    @pytest.mark.asyncio
     async def test_rotate_is_refused_and_the_photo_kept(
         self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
     ):
