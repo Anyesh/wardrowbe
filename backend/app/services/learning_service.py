@@ -320,6 +320,8 @@ class LearningService:
                 "acceptance_score": stmt.excluded.acceptance_score,
                 "rating_score": stmt.excluded.rating_score,
                 "wear_score": stmt.excluded.wear_score,
+                "item_composition": stmt.excluded.item_composition,
+                "color_composition": stmt.excluded.color_composition,
                 "was_modified": stmt.excluded.was_modified,
                 "modification_notes": stmt.excluded.modification_notes,
                 "computed_at": stmt.excluded.computed_at,
