@@ -194,6 +194,11 @@ def test_recommendation_prompt_lets_a_layerable_top_go_over_the_top():
     assert "ONE layerable top (sweater, sweatshirt)" in prompt
 
 
+def test_recommendation_prompt_offers_a_mid_layer_over_the_top():
+    prompt = render_outfit_prompt(load_prompt("recommendation"))
+    assert "ONE mid layer (hoodie, vest, cardigan) over the top and under any outerwear" in prompt
+
+
 @pytest.mark.parametrize("prompt_name", ["recommendation", "item_pairing"])
 def test_outfit_prompts_list_the_vocabulary_for_each_silhouette_role(prompt_name):
     prompt = render_outfit_prompt(load_prompt(prompt_name))
