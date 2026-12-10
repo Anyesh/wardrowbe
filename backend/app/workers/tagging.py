@@ -274,9 +274,13 @@ async def tag_item_image(
             if item is None:
                 raise ItemVanishedError(f"Item {item_id} not visible to worker")
 
-            # A rotate or background removal since queueing replaced the queued file.
-            if not path.exists() and item.image_path:
-                path = Path(get_settings().storage_path) / item.image_path
+            # The queued path predates any photo change since queueing; a background
+            # removal leaves the old file behind as the backup, so existence proves nothing.
+            current = (
+                Path(get_settings().storage_path) / item.image_path if item.image_path else None
+            )
+            if current and current.exists():
+                path = current
             if not path.exists():
                 logger.error(f"Image not found for item {item_id}: {path}")
                 await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))

@@ -288,6 +288,43 @@ class TestRotateKeepsTheBackup:
         assert _close(_pixel((await _paths(db_session, item.id))["thumbnail_path"]), GREEN)
 
 
+class TestQueuedTaggingAfterABackgroundRemoval:
+    @pytest.mark.asyncio
+    async def test_tagging_queued_with_the_old_photo_analyses_the_current_one(
+        self, db_session: AsyncSession, test_user: User
+    ):
+        item = await _make_item(db_session, test_user, type="unknown")
+        queued_path = str(ImageService().get_image_path(item.image_path))
+        await _run_remove_background_job(db_session, item.id)
+        current = (await _paths(db_session, item.id))["image_path"]
+        assert _exists(item.image_path)
+        await db_session.execute(
+            update(ClothingItem)
+            .where(ClothingItem.id == item.id)
+            .values(status=ItemStatus.processing, processing_kind=None, ai_job_id=None)
+        )
+        await db_session.commit()
+        analysed: list[str] = []
+
+        class StubAI:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def analyze_image(self, path, locale="en"):
+                analysed.append(str(path))
+                return ClothingTags(type="shirt", primary_color="blue", colors=["blue"])
+
+        with (
+            patch("app.workers.tagging.AIService", StubAI),
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            result = await tag_item_image({"job_try": 1}, str(item.id), queued_path)
+
+        assert result["status"] == "success"
+        assert analysed == [str(ImageService().get_image_path(current))]
+
+
 class TestQueuedTaggingAfterARotate:
     @pytest.mark.asyncio
     async def test_tagging_queued_before_a_rotate_analyses_the_rotated_photo(
