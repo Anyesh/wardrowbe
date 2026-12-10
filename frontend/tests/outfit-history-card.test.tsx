@@ -3,11 +3,13 @@ import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OutfitHistoryCard } from '@/components/outfit-history-card'
-import { api } from '@/lib/api'
-import { usePendingOutfits } from '@/lib/hooks/use-outfits'
+import { ApiError, api } from '@/lib/api'
+import { queryKeys } from '@/lib/hooks/query-keys'
+import { useAcceptOutfit, usePendingOutfits, useRejectOutfit } from '@/lib/hooks/use-outfits'
 import type { Outfit } from '@/lib/types'
 
-vi.mock('@/lib/api', () => ({
+vi.mock('@/lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api')>()),
   api: { get: vi.fn(), post: vi.fn() },
   setAccessToken: vi.fn(),
 }))
@@ -122,5 +124,28 @@ describe('usePendingOutfits', () => {
     expect(params.status).toBe('pending')
     expect(params.worn).toBe('false')
     expect(params.source.split(',').sort()).toEqual(['external', 'on_demand', 'pairing', 'scheduled'])
+  })
+})
+
+describe.each([
+  ['accept', useAcceptOutfit],
+  ['reject', useRejectOutfit],
+])('%s outfit mutation', (_, useMutationHook) => {
+  it('refetches the outfit caches when the server refuses with a conflict', async () => {
+    vi.mocked(api.post).mockRejectedValue(
+      new ApiError('conflict', 409, { detail: 'conflict', error_code: 'OUTFIT_NOT_AWAITING_RESPONSE' }),
+    )
+    const client = new QueryClient()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    const { result } = renderHook(() => useMutationHook(), {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    })
+
+    await expect(result.current.mutateAsync('o1')).rejects.toBeInstanceOf(ApiError)
+
+    const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey)
+    expect(keys).toContainEqual(queryKeys.outfits.all)
+    expect(keys).toContainEqual(queryKeys.outfit('o1'))
+    expect(keys).toContainEqual(queryKeys.pendingOutfits.all)
   })
 })

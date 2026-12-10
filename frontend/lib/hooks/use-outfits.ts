@@ -165,6 +165,9 @@ export function useAcceptOutfit() {
     onSuccess: (_, outfitId) => {
       invalidateOutfitCaches(queryClient, outfitId);
     },
+    onError: (_, outfitId) => {
+      invalidateOutfitCaches(queryClient, outfitId);
+    },
   });
 }
 
@@ -174,6 +177,9 @@ export function useRejectOutfit() {
   return useMutation({
     mutationFn: (outfitId: string) => api.post<Outfit>(`/outfits/${outfitId}/reject`),
     onSuccess: (_, outfitId) => {
+      invalidateOutfitCaches(queryClient, outfitId);
+    },
+    onError: (_, outfitId) => {
       invalidateOutfitCaches(queryClient, outfitId);
     },
   });

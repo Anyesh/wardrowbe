@@ -20,6 +20,7 @@ import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-const
 import { SourceBadge } from '@/components/shared/source-badge';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
+import { useDescribeError } from '@/lib/errors';
 import { StarRatingDisplay } from '@/components/shared/star-rating';
 
 interface OutfitHistoryCardProps {
@@ -34,14 +35,15 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
   const occasionLabel = useOccasionLabel();
   const acceptOutfit = useAcceptOutfit();
   const rejectOutfit = useRejectOutfit();
+  const describeError = useDescribeError();
   const [previewItem, setPreviewItem] = useState<WoreInsteadItem | null>(null);
 
   const handleAccept = async () => {
     try {
       await acceptOutfit.mutateAsync(outfit.id);
       toast.success(t('outfitAccepted'));
-    } catch {
-      toast.error(t('acceptFailed'));
+    } catch (error) {
+      toast.error(describeError(error, t('acceptFailed')));
     }
   };
 
@@ -49,8 +51,8 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
     try {
       await rejectOutfit.mutateAsync(outfit.id);
       toast.success(t('outfitDismissed'));
-    } catch {
-      toast.error(t('dismissFailed'));
+    } catch (error) {
+      toast.error(describeError(error, t('dismissFailed')));
     }
   };
 

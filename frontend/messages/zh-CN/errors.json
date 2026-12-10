@@ -108,6 +108,7 @@
   "OUTFIT_INCOMPLETE": "AI 推荐的穿搭无法用你的衣橱凑齐，请重试。",
   "OUTFIT_IS_TEMPLATE": "造型集模板不能评分，请先穿上这套穿搭。",
   "OUTFIT_ITEM_OWNERSHIP": "其中有单品不在你的衣橱里。",
+  "OUTFIT_NOT_AWAITING_RESPONSE": "这套穿搭已经穿过或是在搭配工作室中创建的，无法接受或忽略。请刷新查看最新状态。",
   "OUTFIT_NOT_FOUND": "未找到该搭配",
   "OUTFIT_NOT_TEMPLATE": "这里只能穿造型集模板。",
   "OUTFIT_WORN_IMMUTABLE": "这套穿搭已经穿过，无法修改。请新建一条造型集记录。",

@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useDescribeError } from '@/lib/errors';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -132,6 +133,7 @@ function PendingOutfitsCard() {
   const { data, isLoading } = usePendingOutfits(2);
   const acceptOutfit = useAcceptOutfit();
   const rejectOutfit = useRejectOutfit();
+  const describeError = useDescribeError();
   const t = useTranslations('dashboard');
   const tc = useTranslations('common');
   const occasionLabel = useOccasionLabel();
@@ -141,8 +143,8 @@ function PendingOutfitsCard() {
     try {
       await acceptOutfit.mutateAsync(id);
       toast.success(t('pendingOutfits.accepted'));
-    } catch {
-      toast.error(t('pendingOutfits.acceptFailed'));
+    } catch (error) {
+      toast.error(describeError(error, t('pendingOutfits.acceptFailed')));
     }
   };
 
@@ -150,8 +152,8 @@ function PendingOutfitsCard() {
     try {
       await rejectOutfit.mutateAsync(id);
       toast.success(t('pendingOutfits.dismissed'));
-    } catch {
-      toast.error(t('pendingOutfits.dismissFailed'));
+    } catch (error) {
+      toast.error(describeError(error, t('pendingOutfits.dismissFailed')));
     }
   };
 

@@ -108,6 +108,7 @@
   "OUTFIT_INCOMPLETE": "L'IA ha suggerito un outfit che il tuo guardaroba non può completare. Riprova.",
   "OUTFIT_IS_TEMPLATE": "I modelli del lookbook non possono essere valutati. Indossa prima l'outfit.",
   "OUTFIT_ITEM_OWNERSHIP": "Uno o più di questi capi non sono nel tuo guardaroba.",
+  "OUTFIT_NOT_AWAITING_RESPONSE": "Questo outfit è già stato indossato o è stato creato nello studio, quindi non può essere accettato né scartato. Aggiorna per vedere lo stato attuale.",
   "OUTFIT_NOT_FOUND": "Outfit non trovato",
   "OUTFIT_NOT_TEMPLATE": "Da qui si possono indossare solo i modelli del lookbook.",
   "OUTFIT_WORN_IMMUTABLE": "Questo outfit è già stato indossato e non può essere modificato. Crea invece una nuova voce nel lookbook.",
