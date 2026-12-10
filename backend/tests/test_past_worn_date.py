@@ -146,6 +146,44 @@ class TestItemWearOnAPastDate:
         assert on_wash_day.json()["wears_since_wash"] == 1
 
 
+class TestWashLoggedOutOfOrder:
+    @pytest.mark.asyncio
+    async def test_an_older_wash_logged_late_leaves_the_wash_cutoff_alone(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        item = await _item(db_session, test_user.id)
+        today = get_user_today(test_user)
+        newer_wash = today - timedelta(days=2)
+        await client.post(
+            f"/api/v1/items/{item.id}/wear",
+            json={"worn_at": (today - timedelta(days=4)).isoformat()},
+            headers=auth_headers,
+        )
+        await client.post(
+            f"/api/v1/items/{item.id}/wash",
+            json={"washed_at": newer_wash.isoformat()},
+            headers=auth_headers,
+        )
+        worn_since = await client.post(
+            f"/api/v1/items/{item.id}/wear", json={}, headers=auth_headers
+        )
+        assert worn_since.json()["wears_since_wash"] == 1
+
+        response = await client.post(
+            f"/api/v1/items/{item.id}/wash",
+            json={"washed_at": (today - timedelta(days=10)).isoformat()},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["last_washed_at"] == newer_wash.isoformat()
+        assert body["wears_since_wash"] == 1
+        assert body["needs_wash"] == worn_since.json()["needs_wash"]
+        history = await client.get(f"/api/v1/items/{item.id}/wash-history", headers=auth_headers)
+        assert len(history.json()) == 2
+
+
 class TestOutfitWornOnAPastDate:
     async def _template(self, client, db_session, test_user, auth_headers):
         items = [

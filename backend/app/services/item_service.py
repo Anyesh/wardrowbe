@@ -722,10 +722,10 @@ class ItemService:
         )
         self.db.add(wash)
 
-        # Reset wash tracking
-        item.wears_since_wash = 0
-        item.last_washed_at = washed_at
-        item.needs_wash = False
+        if item.last_washed_at is None or washed_at >= item.last_washed_at:
+            item.wears_since_wash = 0
+            item.last_washed_at = washed_at
+            item.needs_wash = False
 
         await self.db.flush()
         await self.db.refresh(wash)
