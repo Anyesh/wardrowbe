@@ -149,5 +149,6 @@ describe('outfit detail source label', () => {
     const photo = screen.getByAltText('Maxi dress')
     expect(photo).toHaveClass('object-contain')
     expect(photo).not.toHaveClass('object-cover')
+    expect(photo).not.toHaveClass('group-hover:scale-105')
   })
 })

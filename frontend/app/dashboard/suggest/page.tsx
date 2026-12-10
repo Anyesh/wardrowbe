@@ -344,7 +344,7 @@ function OutfitCard({
                       src={item.thumbnail_url}
                       alt={item.name || typeLabel(item.type)}
                       fill
-                      className="object-contain group-hover:scale-105 transition-transform"
+                      className="object-contain"
                       sizes="(max-width: 640px) 50vw, 33vw"
                     />
                   ) : (
