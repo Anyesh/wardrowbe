@@ -196,3 +196,109 @@ class TestOutfitWornOnAPastDate:
         assert response.json()["error_code"] == "WORN_DATE_IN_FUTURE"
         for item in items:
             assert await _history_count(db_session, item.id) == 0
+
+    @pytest.mark.asyncio
+    async def test_a_studio_outfit_marked_worn_for_tomorrow_is_refused(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        item = await _item(db_session, test_user.id)
+        tomorrow = get_user_today(test_user) + timedelta(days=1)
+
+        response = await client.post(
+            "/api/v1/outfits/studio",
+            json={
+                "items": [str(item.id)],
+                "occasion": "casual",
+                "scheduled_for": tomorrow.isoformat(),
+                "mark_worn": True,
+            },
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 400
+        assert response.json()["error_code"] == "WORN_DATE_IN_FUTURE"
+        await db_session.refresh(item)
+        assert item.wear_count == 0
+        assert await _history_count(db_session, item.id) == 0
+
+    @pytest.mark.asyncio
+    async def test_a_studio_outfit_planned_for_tomorrow_is_still_created(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        item = await _item(db_session, test_user.id)
+        tomorrow = get_user_today(test_user) + timedelta(days=1)
+
+        response = await client.post(
+            "/api/v1/outfits/studio",
+            json={
+                "items": [str(item.id)],
+                "occasion": "casual",
+                "scheduled_for": tomorrow.isoformat(),
+                "mark_worn": False,
+            },
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 201, response.text
+        assert response.json()["scheduled_for"] == tomorrow.isoformat()
+        await db_session.refresh(item)
+        assert item.wear_count == 0
+
+    @pytest.mark.asyncio
+    async def test_wearing_something_instead_on_a_future_date_is_refused(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        planned = await _item(db_session, test_user.id)
+        instead = await _item(db_session, test_user.id, "jeans")
+        today = get_user_today(test_user)
+        tomorrow = today + timedelta(days=1)
+        original = await client.post(
+            "/api/v1/outfits/studio",
+            json={
+                "items": [str(planned.id)],
+                "occasion": "casual",
+                "scheduled_for": today.isoformat(),
+            },
+            headers=auth_headers,
+        )
+        assert original.status_code == 201
+
+        response = await client.post(
+            f"/api/v1/outfits/{original.json()['id']}/wore-instead",
+            json={"items": [str(instead.id)], "scheduled_for": tomorrow.isoformat()},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 400
+        assert response.json()["error_code"] == "WORN_DATE_IN_FUTURE"
+        await db_session.refresh(instead)
+        assert instead.wear_count == 0
+        assert await _history_count(db_session, instead.id) == 0
+
+    @pytest.mark.asyncio
+    async def test_feedback_naming_what_was_worn_instead_for_a_future_outfit_is_refused(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        planned = await _item(db_session, test_user.id)
+        instead = await _item(db_session, test_user.id, "jeans")
+        tomorrow = get_user_today(test_user) + timedelta(days=1)
+        original = await client.post(
+            "/api/v1/outfits/studio",
+            json={
+                "items": [str(planned.id)],
+                "occasion": "casual",
+                "scheduled_for": tomorrow.isoformat(),
+            },
+            headers=auth_headers,
+        )
+        assert original.status_code == 201
+
+        response = await client.post(
+            f"/api/v1/outfits/{original.json()['id']}/feedback",
+            json={"accepted": False, "wore_instead_items": [str(instead.id)]},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 400
+        assert response.json()["error_code"] == "WORN_DATE_IN_FUTURE"
+        assert await _history_count(db_session, instead.id) == 0

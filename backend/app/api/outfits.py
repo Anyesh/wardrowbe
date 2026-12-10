@@ -921,6 +921,8 @@ async def submit_feedback(
                     "OUTFIT_ITEM_OWNERSHIP",
                     "One or more items do not belong to you",
                 ) from None
+            except WornDateInFutureError as e:
+                raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await db.refresh(feedback)
@@ -1195,6 +1197,8 @@ async def create_studio_outfit(
             "OUTFIT_ITEM_OWNERSHIP",
             "One or more items do not belong to you",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, outfit.id, current_user.id)
@@ -1236,6 +1240,8 @@ async def create_wore_instead_outfit(
             "OUTFIT_ITEM_OWNERSHIP",
             "One or more items do not belong to you",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, replacement.id, current_user.id)
