@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
 import { queryKeys } from '@/lib/hooks/query-keys'
-import { useTaggingProgress } from '@/lib/hooks/use-items'
+import { useItems, usePhotoJobRefresh } from '@/lib/hooks/use-items'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
@@ -12,18 +12,37 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   getAccessToken: vi.fn(() => null),
 }))
 
-const progress = (processing: number) => ({
-  processing,
-  queued: processing,
-  analyzing: 0,
-  failed: 0,
-  completed: 0,
-  total: 3,
-  batch_total: 0,
-  batch_completed: 0,
-  batch_failed: 0,
-  current: [],
+const listItem = (status: string, processing_kind: string | null) => ({
+  id: 'i1',
+  user_id: 'u1',
+  type: 'shirt',
+  status,
+  processing_kind,
+  image_path: 'u1/i1.jpg',
+  thumbnail_path: 'u1/i1-thumb.jpg',
+  tags: {},
+  colors: [],
+  style: [],
+  season: [],
+  ai_processed: status === 'ready',
+  tagging_status: 'pending',
+  wear_count: 0,
 })
+
+const listResponse = (...items: ReturnType<typeof listItem>[]) => ({
+  items,
+  total: items.length,
+  page: 1,
+  page_size: 20,
+  has_more: false,
+})
+
+const PHOTO_VIEW_KEYS = [
+  queryKeys.outfits.all,
+  queryKeys.pairings.all,
+  queryKeys.calendarOutfits.all,
+  queryKeys.pendingOutfits.all,
+]
 
 function setup() {
   const client = new QueryClient()
@@ -31,46 +50,75 @@ function setup() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  const keys = () => invalidate.mock.calls.map(([filters]) => filters?.queryKey)
-  const refetch = () => act(() => client.refetchQueries({ queryKey: queryKeys.taggingProgress }))
-  return { client, wrapper, keys, refetch }
+  const timesInvalidated = (key: readonly unknown[]) =>
+    invalidate.mock.calls.filter(([filters]) => JSON.stringify(filters?.queryKey) === JSON.stringify(key)).length
+  const refetch = () => act(() => client.refetchQueries({ queryKey: queryKeys.items.all }))
+  const hook = renderHook(
+    () => {
+      const query = useItems({}, 1, 20)
+      usePhotoJobRefresh(query.data?.items)
+      return query
+    },
+    { wrapper }
+  )
+  return { ...hook, timesInvalidated, refetch }
 }
 
-describe('photo caches when queued photo jobs finish', () => {
+describe('refreshing photo views when a listed photo job finishes', () => {
   beforeEach(() => {
     vi.mocked(api.get).mockReset()
   })
 
-  it('refreshes outfit and pairing caches when the observed processing count drops to zero', async () => {
-    vi.mocked(api.get).mockResolvedValueOnce(progress(2)).mockResolvedValueOnce(progress(0))
-    const { wrapper, keys, refetch } = setup()
-    const { result } = renderHook(() => useTaggingProgress(), { wrapper })
-    await waitFor(() => expect(result.current.data?.processing).toBe(2))
-    expect(keys()).not.toContainEqual(queryKeys.outfits.all)
+  it.each(['background_removal', 'rotate'])(
+    'invalidates the outfit and pairing views once when a %s item becomes ready',
+    async (kind) => {
+      vi.mocked(api.get)
+        .mockResolvedValueOnce(listResponse(listItem('processing', kind)))
+        .mockResolvedValueOnce(listResponse(listItem('ready', null)))
+        .mockResolvedValueOnce(listResponse(listItem('ready', null)))
+      const { result, timesInvalidated, refetch } = setup()
+      await waitFor(() => expect(result.current.data?.items[0].status).toBe('processing'))
+      for (const key of PHOTO_VIEW_KEYS) expect(timesInvalidated(key)).toBe(0)
 
+      await refetch()
+      await waitFor(() => expect(result.current.data?.items[0].status).toBe('ready'))
+      await refetch()
+
+      for (const key of PHOTO_VIEW_KEYS) expect(timesInvalidated(key)).toBe(1)
+    }
+  )
+
+  it('leaves the views alone while the item stays processing', async () => {
+    vi.mocked(api.get)
+      .mockResolvedValueOnce(listResponse(listItem('processing', 'background_removal')))
+      .mockResolvedValueOnce(listResponse(listItem('processing', 'background_removal')))
+    const { result, timesInvalidated, refetch } = setup()
+    await waitFor(() => expect(result.current.data?.items[0].status).toBe('processing'))
     await refetch()
 
-    await waitFor(() => expect(result.current.data?.processing).toBe(0))
-    expect(keys()).toContainEqual(queryKeys.outfits.all)
-    expect(keys()).toContainEqual(queryKeys.pairings.all)
-    expect(keys()).toContainEqual(queryKeys.calendarOutfits.all)
-    expect(keys()).toContainEqual(queryKeys.pendingOutfits.all)
+    for (const key of PHOTO_VIEW_KEYS) expect(timesInvalidated(key)).toBe(0)
   })
 
-  it('leaves the caches alone while jobs keep running or when nothing ever ran', async () => {
+  it('leaves the views alone when nothing was processing', async () => {
     vi.mocked(api.get)
-      .mockResolvedValueOnce(progress(0))
-      .mockResolvedValueOnce(progress(2))
-      .mockResolvedValueOnce(progress(1))
-    const { wrapper, keys, refetch } = setup()
-    const { result } = renderHook(() => useTaggingProgress(), { wrapper })
-    await waitFor(() => expect(result.current.data?.processing).toBe(0))
+      .mockResolvedValueOnce(listResponse(listItem('ready', null)))
+      .mockResolvedValueOnce(listResponse(listItem('ready', null)))
+    const { result, timesInvalidated, refetch } = setup()
+    await waitFor(() => expect(result.current.data?.items[0].status).toBe('ready'))
     await refetch()
-    await waitFor(() => expect(result.current.data?.processing).toBe(2))
-    await refetch()
-    await waitFor(() => expect(result.current.data?.processing).toBe(1))
 
-    expect(keys()).not.toContainEqual(queryKeys.outfits.all)
-    expect(keys()).not.toContainEqual(queryKeys.pairings.all)
+    for (const key of PHOTO_VIEW_KEYS) expect(timesInvalidated(key)).toBe(0)
+  })
+
+  it('ignores an item that finishes a tagging analysis', async () => {
+    vi.mocked(api.get)
+      .mockResolvedValueOnce(listResponse(listItem('processing', null)))
+      .mockResolvedValueOnce(listResponse(listItem('ready', null)))
+    const { result, timesInvalidated, refetch } = setup()
+    await waitFor(() => expect(result.current.data?.items[0].status).toBe('processing'))
+    await refetch()
+    await waitFor(() => expect(result.current.data?.items[0].status).toBe('ready'))
+
+    for (const key of PHOTO_VIEW_KEYS) expect(timesInvalidated(key)).toBe(0)
   })
 })
