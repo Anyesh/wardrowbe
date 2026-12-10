@@ -787,7 +787,6 @@ async def accept_outfit(
     outfit.status = OutfitStatus.accepted
     outfit.responded_at = datetime.utcnow()
     await db.commit()
-    await db.refresh(outfit, ["updated_at"])
 
     return outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)
@@ -804,7 +803,6 @@ async def reject_outfit(
     outfit.status = OutfitStatus.rejected
     outfit.responded_at = datetime.utcnow()
     await db.commit()
-    await db.refresh(outfit, ["updated_at"])
 
     await clear_suggestions(current_user.id, outfit.occasion)
 
