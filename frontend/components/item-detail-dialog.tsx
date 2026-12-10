@@ -394,7 +394,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       toast.success(t('actions.imageReplaced'));
     } catch (error) {
       console.error('Failed to replace image:', error);
-      toast.error(t('actions.imageReplaceError'));
+      toast.error(describeError(error, t('actions.imageReplaceError')));
     }
   };
 
