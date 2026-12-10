@@ -85,3 +85,49 @@ async def test_respond_works_when_user_said_not_worn(
     response = await client.post(f"/api/v1/outfits/{outfit_id}/{action}", headers=auth_headers)
 
     assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"worn_at": date.today()},
+        {"source": OutfitSource.manual},
+    ],
+    ids=["worn", "studio"],
+)
+async def test_feedback_keeps_status_but_saves_rating_for_worn_or_studio_outfit(
+    client: AsyncClient, db_session: AsyncSession, test_user, auth_headers, kwargs
+):
+    outfit_id = await _outfit(db_session, test_user.id, **kwargs)
+
+    response = await client.post(
+        f"/api/v1/outfits/{outfit_id}/feedback",
+        headers=auth_headers,
+        json={"accepted": True, "rating": 4},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["rating"] == 4
+    assert response.json()["accepted"] is None
+    db_session.expire_all()
+    outfit = await db_session.get(Outfit, outfit_id)
+    assert outfit.status == OutfitStatus.pending
+    assert outfit.responded_at is None
+
+
+async def test_feedback_still_accepts_pending_suggestion(
+    client: AsyncClient, db_session: AsyncSession, test_user, auth_headers
+):
+    outfit_id = await _outfit(db_session, test_user.id)
+
+    response = await client.post(
+        f"/api/v1/outfits/{outfit_id}/feedback",
+        headers=auth_headers,
+        json={"accepted": True, "rating": 4},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["accepted"] is True
+    db_session.expire_all()
+    outfit = await db_session.get(Outfit, outfit_id)
+    assert outfit.status == OutfitStatus.accepted

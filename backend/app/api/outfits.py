@@ -853,18 +853,20 @@ async def submit_feedback(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> FeedbackResponse:
     query = (
-        select(Outfit)
+        select(Outfit, worn_outfit_clause())
         .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
         .options(
             selectinload(Outfit.feedback), selectinload(Outfit.items).selectinload(OutfitItem.item)
         )
     )
 
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
+    row = (await db.execute(query)).one_or_none()
 
-    if not outfit:
+    if not row:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
+
+    outfit, was_worn = row
+    awaiting_response = not was_worn and outfit.source != OutfitSource.manual
 
     if outfit.feedback:
         feedback = outfit.feedback
@@ -873,7 +875,7 @@ async def submit_feedback(
         outfit.feedback = feedback
         db.add(feedback)
 
-    if request.accepted is not None:
+    if request.accepted is not None and awaiting_response:
         feedback.accepted = request.accepted
         outfit.status = OutfitStatus.accepted if request.accepted else OutfitStatus.rejected
         outfit.responded_at = datetime.utcnow()
