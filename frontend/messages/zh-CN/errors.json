@@ -145,5 +145,6 @@
     "description": "加载此内容时出错，这可能是暂时性问题。",
     "title": "加载此页面失败"
   },
+  "WASH_DATE_IN_FUTURE": "洗涤日期不能晚于今天。",
   "WORN_DATE_IN_FUTURE": "穿着日期不能晚于今天。"
 }

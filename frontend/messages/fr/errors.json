@@ -145,5 +145,6 @@
     "description": "Une erreur est survenue lors du chargement de ce contenu. Il s’agit peut-être d’un problème temporaire.",
     "title": "Échec du chargement de cette page"
   },
+  "WASH_DATE_IN_FUTURE": "Un lavage ne peut pas être daté après aujourd'hui.",
   "WORN_DATE_IN_FUTURE": "Un port ne peut pas être daté après aujourd'hui."
 }

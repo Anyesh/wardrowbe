@@ -145,5 +145,6 @@
     "description": "Si è verificato un errore durante il caricamento di questo contenuto. Potrebbe essere un problema temporaneo.",
     "title": "Caricamento della pagina fallito"
   },
+  "WASH_DATE_IN_FUTURE": "Un lavaggio non può avere una data successiva a oggi.",
   "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi."
 }

@@ -69,7 +69,13 @@ from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_optional
-from app.utils.timezone import WornDateInFutureError, get_user_today, resolve_worn_date
+from app.utils.timezone import (
+    WashDateInFutureError,
+    WornDateInFutureError,
+    get_user_today,
+    resolve_wash_date,
+    resolve_worn_date,
+)
 from app.utils.uploads import UploadTooLargeError, read_upload_within_limit
 from app.workers.queues import IMAGE_QUEUE, TAGGING_QUEUE, queue_for_kind
 from app.workers.settings import get_redis_settings
@@ -1502,11 +1508,10 @@ async def log_item_wash(
             "Item is already clean (0 wears since last wash)",
         )
 
-    # Use user's timezone to determine today if washed_at not provided
-    if request.washed_at is None:
-        washed_at = get_user_today(current_user)
-    else:
-        washed_at = request.washed_at
+    try:
+        washed_at = resolve_wash_date(current_user, request.washed_at)
+    except WashDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WASH_DATE_IN_FUTURE") from None
 
     await item_service.log_wash(
         item=item,

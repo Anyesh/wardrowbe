@@ -52,10 +52,26 @@ class WornDateInFutureError(Coded, ValueError):
     code = "WORN_DATE_IN_FUTURE"
 
 
-def resolve_worn_date(user: User, requested: date | None) -> date:
+class WashDateInFutureError(Coded, ValueError):
+    code = "WASH_DATE_IN_FUTURE"
+
+
+def _resolve_date_up_to_today(user: User, requested: date | None, error: Exception) -> date:
     today = get_user_today(user)
     if requested is None:
         return today
     if requested > today:
-        raise WornDateInFutureError("A wear cannot be dated after today")
+        raise error
     return requested
+
+
+def resolve_worn_date(user: User, requested: date | None) -> date:
+    return _resolve_date_up_to_today(
+        user, requested, WornDateInFutureError("A wear cannot be dated after today")
+    )
+
+
+def resolve_wash_date(user: User, requested: date | None) -> date:
+    return _resolve_date_up_to_today(
+        user, requested, WashDateInFutureError("A wash cannot be dated after today")
+    )
