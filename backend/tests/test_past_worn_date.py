@@ -1,5 +1,6 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import pytest
 from httpx import AsyncClient
@@ -93,26 +94,31 @@ class TestItemWearOnAPastDate:
         assert await _history_count(db_session, item.id) == 0
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("timezone", ["Pacific/Kiritimati", "Pacific/Pago_Pago"])
     async def test_future_is_judged_by_the_users_own_today(
-        self, client: AsyncClient, db_session, test_user, auth_headers, timezone
+        self, client: AsyncClient, db_session, test_user, auth_headers
     ):
+        utc_today = datetime.now(UTC).date()
+        timezone = next(
+            zone
+            for zone in ("Pacific/Kiritimati", "Pacific/Pago_Pago")
+            if datetime.now(ZoneInfo(zone)).date() != utc_today
+        )
         await _set_timezone(db_session, test_user, timezone)
         item = await _item(db_session, test_user.id)
-        today = get_user_today(test_user)
+        users_today = datetime.now(ZoneInfo(timezone)).date()
 
         accepted = await client.post(
             f"/api/v1/items/{item.id}/wear",
-            json={"worn_at": today.isoformat()},
+            json={"worn_at": users_today.isoformat()},
             headers=auth_headers,
         )
         refused = await client.post(
             f"/api/v1/items/{item.id}/wear",
-            json={"worn_at": (today + timedelta(days=1)).isoformat()},
+            json={"worn_at": (users_today + timedelta(days=1)).isoformat()},
             headers=auth_headers,
         )
 
-        assert accepted.status_code == 200
+        assert accepted.status_code == 200, accepted.text
         assert refused.status_code == 400
 
     @pytest.mark.asyncio
