@@ -226,6 +226,7 @@ async def test_a_didnt_wear_outfit_is_not_listed_as_worn_or_kept_immutable(
         f"/api/v1/outfits/{outfit_id}", json={"items": item_ids[:2]}, headers=auth_headers
     )
     assert edited.status_code == 200
+    assert {item["id"] for item in edited.json()["items"]} == set(item_ids[:2])
 
 
 @pytest.mark.asyncio
@@ -244,6 +245,8 @@ async def test_marking_worn_after_didnt_wear_counts_the_wear_again(
     assert worn.json()["actually_worn"] is not False
     [entry] = await _history(client, auth_headers, item_ids[0])
     assert entry["outfit"]["id"] == outfit_id
+    item = (await client.get(f"/api/v1/items/{item_ids[0]}", headers=auth_headers)).json()
+    assert item["wear_count"] == 1
     listed = await client.get(
         "/api/v1/outfits", params={"worn": True, "is_lookbook": False}, headers=auth_headers
     )
