@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from uuid import uuid4
 
 import pytest
@@ -290,3 +291,30 @@ async def test_answering_didnt_wear_leaves_wears_since_the_last_wash_alone(
     item = (await client.get(f"/api/v1/items/{item_ids[0]}", headers=auth_headers)).json()
     assert item["wear_count"] == 1
     assert item["wears_since_wash"] == 1
+
+
+@pytest.mark.asyncio
+async def test_answering_didnt_wear_takes_back_a_wear_logged_before_an_older_wash(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    item_ids = await _items(db_session, test_user.id)
+    item_id = item_ids[0]
+    today = date.today()
+    wash_url = f"/api/v1/items/{item_id}/wash"
+    first_wear = await client.post(f"/api/v1/items/{item_id}/wear", json={}, headers=auth_headers)
+    assert first_wear.status_code == 200
+    wash = await client.post(
+        wash_url, json={"washed_at": (today - timedelta(days=1)).isoformat()}, headers=auth_headers
+    )
+    assert wash.status_code == 200
+    outfit_id = await _worn_outfit(client, auth_headers, item_ids)
+    older_wash = await client.post(
+        wash_url, json={"washed_at": (today - timedelta(days=2)).isoformat()}, headers=auth_headers
+    )
+    assert older_wash.status_code == 200
+
+    await _didnt_wear(client, auth_headers, outfit_id)
+
+    item = (await client.get(f"/api/v1/items/{item_ids[0]}", headers=auth_headers)).json()
+    assert item["wear_count"] == 1
+    assert item["wears_since_wash"] == 0
