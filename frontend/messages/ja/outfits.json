@@ -69,7 +69,10 @@
     "undated": "日付なし",
     "wearToday": "今日着る",
     "wearTodayError": "着用の記録に失敗しました",
-    "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}"
+    "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}",
+    "wornOnAnotherDay": "別の日に着用",
+    "logWear": "着用を記録",
+    "wearLogged": "着用を記録しました"
   },
   "details": {
     "addedItems": "AIが{count, plural, one {# 件のアイテム} other {# 件のアイテム}}を追加しました",

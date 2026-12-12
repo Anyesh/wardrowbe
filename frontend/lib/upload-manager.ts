@@ -18,8 +18,8 @@ import {
   type BulkUploadErrorCode,
   type BulkUploadResponse,
 } from '@/lib/hooks/use-items';
+import { invalidateItemListCaches } from '@/lib/hooks/cache-invalidation';
 import { fetchBulkUploadLimit } from '@/lib/hooks/use-features';
-import { queryKeys } from '@/lib/hooks/query-keys';
 
 // A flat file-count chunk (previously 20) doesn't account for file size: 20
 // modern phone photos routinely exceed nginx's default 50MB
@@ -288,7 +288,7 @@ async function drainOnce(): Promise<boolean> {
     await failChunk(chunk, error);
   }
 
-  queryClient?.invalidateQueries({ queryKey: queryKeys.items.all });
+  if (queryClient) invalidateItemListCaches(queryClient);
   await emit();
   return true;
 }

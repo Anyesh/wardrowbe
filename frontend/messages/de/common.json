@@ -74,5 +74,9 @@
   "viewAll": "Alle anzeigen",
   "wardrobePrivate": "Dein Kleiderschrank ist privat — wird niemals geteilt oder verkauft",
   "you": "Du",
-  "youreOffline": "Du bist offline"
+  "youreOffline": "Du bist offline",
+  "wornDate": {
+    "future": "Wähle heute oder ein früheres Datum.",
+    "label": "Getragen am"
+  }
 }

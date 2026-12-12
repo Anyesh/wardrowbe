@@ -4,7 +4,15 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, computed_field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -33,7 +41,13 @@ from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
-from app.services.outfit_service import OutfitListFilters, OutfitService, OutfitSort, parse_enum_csv
+from app.services.outfit_service import (
+    OutfitListFilters,
+    OutfitService,
+    OutfitSort,
+    parse_enum_csv,
+    worn_outfit_clause,
+)
 from app.services.recommendation_service import (
     AIRecommendationError,
     InsufficientWardrobeError,
@@ -52,7 +66,7 @@ from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.scales import RATING_MAX, RATING_MIN
 from app.utils.signed_urls import sign_optional
-from app.utils.timezone import get_user_today
+from app.utils.timezone import WornDateInFutureError, get_user_today
 
 logger = logging.getLogger(__name__)
 
@@ -278,6 +292,12 @@ class FeedbackRequest(BaseModel):
     wore_instead_items: list[UUID] | None = Field(
         None, description="Item IDs user wore instead of recommendation"
     )
+
+    @model_validator(mode="after")
+    def _worn_answers_agree(self) -> "FeedbackRequest":
+        if self.worn and self.actually_worn is False:
+            raise ValueError("worn and actually_worn=false contradict each other")
+        return self
 
 
 class FeedbackResponse(BaseModel):
@@ -773,15 +793,10 @@ async def get_outfit(
     )
 
 
-@router.post("/{outfit_id}/accept", response_model=OutfitResponse)
-async def accept_outfit(
-    outfit_id: UUID,
-    db: DbSession,
-    current_user: Annotated[User, Depends(get_current_user)],
-) -> OutfitResponse:
+async def get_outfit_awaiting_response(db: AsyncSession, outfit_id: UUID, user_id: UUID) -> Outfit:
     query = (
-        select(Outfit)
-        .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
+        select(Outfit, worn_outfit_clause())
+        .where(and_(Outfit.id == outfit_id, Outfit.user_id == user_id))
         .options(
             selectinload(Outfit.items).selectinload(OutfitItem.item),
             selectinload(Outfit.feedback),
@@ -789,16 +804,31 @@ async def accept_outfit(
         )
     )
 
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
+    row = (await db.execute(query)).one_or_none()
 
-    if not outfit:
+    if not row:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
+    outfit, is_worn = row
+    if is_worn or outfit.source == OutfitSource.manual:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT,
+            "OUTFIT_NOT_AWAITING_RESPONSE",
+            "Outfit is worn or made in the studio and cannot be accepted or dismissed",
+        )
+    return outfit
+
+
+@router.post("/{outfit_id}/accept", response_model=OutfitResponse)
+async def accept_outfit(
+    outfit_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitResponse:
+    outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
     outfit.status = OutfitStatus.accepted
     outfit.responded_at = datetime.utcnow()
     await db.commit()
-    await db.refresh(outfit)
 
     return outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)
@@ -811,26 +841,10 @@ async def reject_outfit(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> OutfitResponse:
-    query = (
-        select(Outfit)
-        .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
-        .options(
-            selectinload(Outfit.items).selectinload(OutfitItem.item),
-            selectinload(Outfit.feedback),
-            selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
-        )
-    )
-
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
-
-    if not outfit:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
-
+    outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
     outfit.status = OutfitStatus.rejected
     outfit.responded_at = datetime.utcnow()
     await db.commit()
-    await db.refresh(outfit)
 
     await clear_suggestions(current_user.id, outfit.occasion)
 
@@ -879,18 +893,21 @@ async def submit_feedback(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> FeedbackResponse:
     query = (
-        select(Outfit)
+        select(Outfit, worn_outfit_clause())
         .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
         .options(
             selectinload(Outfit.feedback), selectinload(Outfit.items).selectinload(OutfitItem.item)
         )
+        .with_for_update(of=Outfit)
     )
 
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
+    row = (await db.execute(query)).one_or_none()
 
-    if not outfit:
+    if not row:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
+
+    outfit, was_worn = row
+    awaiting_response = not was_worn and outfit.source != OutfitSource.manual
 
     if outfit.feedback:
         feedback = outfit.feedback
@@ -899,7 +916,7 @@ async def submit_feedback(
         outfit.feedback = feedback
         db.add(feedback)
 
-    if request.accepted is not None:
+    if request.accepted is not None and awaiting_response:
         feedback.accepted = request.accepted
         outfit.status = OutfitStatus.accepted if request.accepted else OutfitStatus.rejected
         outfit.responded_at = datetime.utcnow()
@@ -912,6 +929,11 @@ async def submit_feedback(
         feedback.style_rating = request.style_rating
     if request.comment is not None:
         feedback.comment = request.comment
+    if request.actually_worn is False and feedback.worn_at:
+        await ItemService(db).undo_outfit_wears(current_user.id, outfit.id)
+        feedback.worn_at = None
+    if request.worn and feedback.actually_worn is False and request.actually_worn is None:
+        feedback.actually_worn = None
     if request.worn and not feedback.worn_at:
         user_today = get_user_today(current_user)
         feedback.worn_at = user_today
@@ -948,6 +970,8 @@ async def submit_feedback(
                     "OUTFIT_ITEM_OWNERSHIP",
                     "One or more items do not belong to you",
                 ) from None
+            except WornDateInFutureError as e:
+                raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await db.refresh(feedback)
@@ -1222,6 +1246,8 @@ async def create_studio_outfit(
             "OUTFIT_ITEM_OWNERSHIP",
             "One or more items do not belong to you",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, outfit.id, current_user.id)
@@ -1263,6 +1289,8 @@ async def create_wore_instead_outfit(
             "OUTFIT_ITEM_OWNERSHIP",
             "One or more items do not belong to you",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, replacement.id, current_user.id)
@@ -1330,6 +1358,8 @@ async def wear_outfit_today(
             "OUTFIT_NOT_TEMPLATE",
             "wear-today requires a lookbook template",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, wear.id, current_user.id)

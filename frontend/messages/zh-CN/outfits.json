@@ -69,7 +69,10 @@
     "undated": "未设日期",
     "wearToday": "今天穿",
     "wearTodayError": "记录今天穿着失败",
-    "wornCount": "已穿着 {count, plural, one {# 次} other {# 次}}"
+    "wornCount": "已穿着 {count, plural, one {# 次} other {# 次}}",
+    "wornOnAnotherDay": "在其他日期穿过",
+    "logWear": "记录穿着",
+    "wearLogged": "已记录穿着"
   },
   "details": {
     "addedItems": "已从 AI 添加 {count, plural, one {# 件单品} other {# 件单品}}",

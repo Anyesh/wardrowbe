@@ -180,6 +180,25 @@ def test_outfit_prompt_template_tokens_are_all_rendered():
         assert "<<" not in render_outfit_prompt(load_prompt(name))
 
 
+def test_only_tops_are_layerable():
+    data = json.loads(
+        (Path(__file__).parent.parent / "app" / "data" / "garment_vocabulary.json").read_text()
+    )
+    layerable = {entry["value"] for entry in data["types"] if entry.get("layerable")}
+    assert layerable == {"sweater", "sweatshirt"}
+    assert {ITEM_ROLE[t] for t in layerable} == {"base_top"}
+
+
+def test_recommendation_prompt_lets_a_layerable_top_go_over_the_top():
+    prompt = render_outfit_prompt(load_prompt("recommendation"))
+    assert "ONE layerable top (sweater, sweatshirt)" in prompt
+
+
+def test_recommendation_prompt_offers_a_mid_layer_over_the_top():
+    prompt = render_outfit_prompt(load_prompt("recommendation"))
+    assert "ONE mid layer (hoodie, vest, cardigan) over the top and under any outerwear" in prompt
+
+
 @pytest.mark.parametrize("prompt_name", ["recommendation", "item_pairing"])
 def test_outfit_prompts_list_the_vocabulary_for_each_silhouette_role(prompt_name):
     prompt = render_outfit_prompt(load_prompt(prompt_name))

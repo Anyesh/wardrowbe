@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   BookmarkPlus,
+  CalendarClock,
   CalendarPlus,
   ChevronLeft,
   Loader2,
@@ -24,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { SourceBadge } from '@/components/shared/source-badge';
 import { LineageCard } from '@/components/shared/lineage-card';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
+import { WornDateForm } from '@/components/shared/worn-date-form';
 import { useDeleteOutfit, useOutfit, useOutfits } from '@/lib/hooks/use-outfits';
 import { useWearToday } from '@/lib/hooks/use-studio';
 import { useUserToday } from '@/lib/hooks/use-user';
@@ -50,6 +52,7 @@ export default function OutfitDetailPage() {
   const getUserToday = useUserToday();
 
   const [cloneDialogOpen, setCloneDialogOpen] = useState(false);
+  const [pickingWornDate, setPickingWornDate] = useState(false);
 
   const isTemplate =
     outfit !== undefined && outfit !== null && outfit.scheduled_for === null;
@@ -70,10 +73,10 @@ export default function OutfitDetailPage() {
     );
   }
 
-  const handleWearToday = async () => {
+  const handleWear = async (date: string) => {
     try {
-      const result = await wearTodayMutation.mutateAsync({ scheduled_for: getUserToday() });
-      toast.success(t('detail.addedToToday'));
+      const result = await wearTodayMutation.mutateAsync({ scheduled_for: date });
+      toast.success(date === getUserToday() ? t('detail.addedToToday') : t('detail.wearLogged'));
       router.push(`/dashboard/outfits/${result.id}`);
     } catch (error) {
       toast.error(describeError(error, t('detail.wearTodayError')));
@@ -192,13 +195,26 @@ export default function OutfitDetailPage() {
 
       <div className="flex flex-wrap gap-2">
         {isTemplate && (
-          <Button onClick={handleWearToday} disabled={wearTodayMutation.isPending}>
-            {wearTodayMutation.isPending ? (
+          <Button
+            onClick={() => handleWear(getUserToday())}
+            disabled={wearTodayMutation.isPending}
+          >
+            {wearTodayMutation.isPending && !pickingWornDate ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
             ) : (
               <CalendarPlus className="h-4 w-4 mr-2" />
             )}
             {t('detail.wearToday')}
+          </Button>
+        )}
+        {isTemplate && (
+          <Button
+            variant={pickingWornDate ? 'secondary' : 'outline'}
+            onClick={() => setPickingWornDate((open) => !open)}
+            aria-expanded={pickingWornDate}
+          >
+            <CalendarClock className="h-4 w-4 mr-2" />
+            {t('detail.wornOnAnotherDay')}
           </Button>
         )}
         {!isTemplate && (
@@ -225,6 +241,17 @@ export default function OutfitDetailPage() {
           {tc('delete')}
         </Button>
       </div>
+
+      {isTemplate && pickingWornDate && (
+        <WornDateForm
+          today={getUserToday()}
+          submitLabel={t('detail.logWear')}
+          pending={wearTodayMutation.isPending}
+          onSubmit={handleWear}
+          onCancel={() => setPickingWornDate(false)}
+          className="max-w-md"
+        />
+      )}
 
       {isTemplate && wearInstancesData && wearInstancesData.total > 0 && (
         <Card>

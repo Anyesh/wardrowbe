@@ -19,6 +19,7 @@ from app.services.ai_service import (
     ClothingTags,
     repeats_identically,
 )
+from app.services.item_service import status_unless_archived
 from app.utils.errors import Coded
 from app.utils.locale import DEFAULT_LOCALE
 from app.workers.db import get_db_session
@@ -148,7 +149,7 @@ async def mark_item_tagging_skipped(ctx: dict, item_id: str) -> None:
         result = await db.execute(select(ClothingItem).where(ClothingItem.id == UUID(item_id)))
         item = result.scalar_one_or_none()
         if item and item.status == ItemStatus.processing:
-            item.status = ItemStatus.ready
+            item.status = ItemStatus.archived if item.is_archived else ItemStatus.ready
             item.tagging_status = TaggingStatus.pending
             await db.commit()
     finally:
@@ -203,7 +204,7 @@ async def update_item_status_to_error(ctx: dict, item_id: str, failure: dict[str
                     ClothingItem.id == UUID(item_id), ClothingItem.status == ItemStatus.processing
                 )
                 .values(
-                    status=ItemStatus.error,
+                    status=status_unless_archived(ItemStatus.error),
                     ai_raw_response=failure,
                     ai_failed_at=datetime.now(UTC),
                 )
@@ -261,14 +262,8 @@ async def tag_item_image(
         await mark_item_tagging_skipped(ctx, item_id)
         return {"status": "skipped", "reason": "vision disabled", "item_id": item_id}
 
+    path = Path(image_path)
     try:
-        # Verify image exists
-        path = Path(image_path)
-        if not path.exists():
-            logger.error(f"Image not found for item {item_id}: {image_path}")
-            await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
-            return {"status": "error", "error": "Image not found"}
-
         # Get user's AI endpoints from preferences, and mark this attempt as started
         ai_endpoints = None
         locale = DEFAULT_LOCALE
@@ -279,6 +274,18 @@ async def tag_item_image(
             item = result.scalar_one_or_none()
             if item is None:
                 raise ItemVanishedError(f"Item {item_id} not visible to worker")
+
+            # The queued path predates any photo change since queueing; a background
+            # removal leaves the old file behind as the backup, so existence proves nothing.
+            current = (
+                Path(get_settings().storage_path) / item.image_path if item.image_path else None
+            )
+            if current and current.exists():
+                path = current
+            if not path.exists():
+                logger.error(f"Image not found for item {item_id}: {path}")
+                await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
+                return {"status": "error", "error": "Image not found"}
 
             locale_result = await db.execute(select(User.locale).where(User.id == item.user_id))
             locale = locale_result.scalar_one_or_none() or DEFAULT_LOCALE
@@ -452,7 +459,7 @@ async def tag_item_image(
         # as success. arq only reschedules on Retry, so a plain re-raise would
         # surface the failure but still never retry.
         if _is_final_attempt(ctx) or repeats_identically(e):
-            await update_item_status_to_error(ctx, item_id, analysis_failure(e, Path(image_path)))
+            await update_item_status_to_error(ctx, item_id, analysis_failure(e, path))
             raise
         await clear_ai_started_at(ctx, item_id)
         raise Retry(defer=retry_delay_seconds(ctx)) from e

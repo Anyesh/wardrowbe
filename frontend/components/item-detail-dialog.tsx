@@ -31,6 +31,7 @@ import {
   Star,
   ImageIcon,
   EyeOff,
+  CalendarClock,
 } from 'lucide-react';
 import {
   Dialog,
@@ -92,6 +93,8 @@ import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { ItemTagsEditor } from '@/components/item-tags-editor';
 import { ItemUsage } from '@/components/item-usage';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
+import { WornDateForm } from '@/components/shared/worn-date-form';
+import { useUserToday } from '@/lib/hooks/use-user';
 import {
   diffTags,
   draftFromTags,
@@ -169,7 +172,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
   const [showPairingsDialog, setShowPairingsDialog] = useState(false);
-  const [imageKey, setImageKey] = useState(0);
   const [editForm, setEditForm] = useState<EditForm>({
     name: '',
     type: '',
@@ -203,6 +205,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const { data: features } = useFeatures();
   const aiUiEnabled = useAiUiEnabled();
   const logWear = useLogWear();
+  const getUserToday = useUserToday();
+  const [pickingWornDate, setPickingWornDate] = useState(false);
   const logWash = useLogWash();
   const { data: washHistory } = useWashHistory(item?.id || '');
   const { data: wearStats } = useItemWearStats(item?.id || '');
@@ -230,7 +234,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     if (!removal.running) return;
     removalStartedFor.current = null;
     invalidatePrimaryImageQueries(queryClient, itemId);
-    setImageKey((k) => k + 1);
     if (itemStatus === 'error' && itemKind === 'background_removal') {
       toast.error(t('actions.backgroundRemoveError'));
     }
@@ -243,6 +246,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       setEditBase(item);
       setIsEditing(false);
       setActiveImageIndex(0);
+      setPickingWornDate(false);
     }
   }, [item?.id]);
 
@@ -287,13 +291,14 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     }
   };
 
-  const handleLogWear = async () => {
+  const handleLogWear = async (wornAt?: string) => {
     try {
-      await logWear.mutateAsync({ id: item.id });
+      await logWear.mutateAsync({ id: item.id, worn_at: wornAt });
       toast.success(t('actions.wearLogged'));
+      setPickingWornDate(false);
     } catch (error) {
       console.error('Failed to log wear:', error);
-      toast.error(t('actions.wearLogError'));
+      toast.error(describeError(error, t('actions.wearLogError')));
     }
   };
 
@@ -361,7 +366,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const handleRotate = async (direction: 'cw' | 'ccw') => {
     try {
       await rotateImage.mutateAsync({ id: item.id, direction });
-      setImageKey((k) => k + 1);
       toast.success(t('actions.imageRotated'));
     } catch (error) {
       console.error('Failed to rotate image:', error);
@@ -384,7 +388,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const handleRestoreOriginal = async () => {
     try {
       await restoreOriginal.mutateAsync(item.id);
-      setImageKey((k) => k + 1);
       toast.success(t('actions.originalRestored'));
     } catch (error) {
       console.error('Failed to restore original image:', error);
@@ -395,12 +398,11 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const handleReplaceImage = async (file: File) => {
     try {
       await replaceImage.mutateAsync({ itemId: item.id, file });
-      setImageKey((k) => k + 1);
       setActiveImageIndex(0);
       toast.success(t('actions.imageReplaced'));
     } catch (error) {
       console.error('Failed to replace image:', error);
-      toast.error(t('actions.imageReplaceError'));
+      toast.error(describeError(error, t('actions.imageReplaceError')));
     }
   };
 
@@ -645,14 +647,14 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
               <div className="relative aspect-square bg-muted rounded-lg overflow-hidden">
                 {(() => {
                   const allImages = [
-                    { url: `${imageUrl}&v=${imageKey}`, id: 'primary' },
+                    { url: imageUrl, id: 'primary' },
                     ...(item.additional_images || []).map((img) => ({ url: img.image_url, id: img.id })),
                   ];
                   const currentImage = allImages[activeImageIndex] || allImages[0];
                   return (
                     <>
                       <Image
-                        key={`${currentImage.id}-${imageKey}`}
+                        key={currentImage.id}
                         src={currentImage.url}
                         alt={item.name || typeLabel(item.type)}
                         fill
@@ -990,15 +992,26 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                           variant="outline"
                           size="sm"
                           className="h-7 text-xs"
-                          onClick={handleLogWear}
+                          onClick={() => handleLogWear()}
                           disabled={logWear.isPending}
                         >
-                          {logWear.isPending ? (
+                          {logWear.isPending && !pickingWornDate ? (
                             <Loader2 className="h-3 w-3 animate-spin mr-1" />
                           ) : (
                             <Shirt className="h-3 w-3 mr-1" />
                           )}
                           {t('actions.logWear')}
+                        </Button>
+                        <Button
+                          variant={pickingWornDate ? 'secondary' : 'outline'}
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={() => setPickingWornDate((open) => !open)}
+                          aria-label={t('actions.logEarlierWear')}
+                          aria-expanded={pickingWornDate}
+                          title={t('actions.logEarlierWear')}
+                        >
+                          <CalendarClock className="h-3 w-3" />
                         </Button>
                         <Button
                           variant="outline"
@@ -1016,6 +1029,17 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         </Button>
                       </div>
                     </div>
+                    {pickingWornDate && (
+                      <WornDateForm
+                        today={getUserToday()}
+                        submitLabel={t('actions.logWear')}
+                        pending={logWear.isPending}
+                        onSubmit={(date) => handleLogWear(date)}
+                        onCancel={() => setPickingWornDate(false)}
+                        size="sm"
+                        className="rounded-md bg-muted/50 p-2"
+                      />
+                    )}
                     <div className="space-y-1.5">
                       <div className="flex justify-between text-xs text-muted-foreground">
                         <span>{t('view.wearsSinceWash', { current: item.wears_since_wash, max: item.effective_wash_interval })}</span>

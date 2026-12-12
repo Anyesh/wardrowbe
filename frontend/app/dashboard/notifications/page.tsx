@@ -57,6 +57,7 @@ import {
 } from '@/lib/hooks/use-notifications';
 import { ChannelCard } from '@/components/notifications/channel-card';
 import { useUserProfile } from '@/lib/hooks/use-user';
+import { useScheduledOutfitsEnabled } from '@/lib/hooks/use-features';
 import { useOccasionLabel, useOccasions } from '@/lib/hooks/use-translated-constants';
 import { useTranslations } from 'next-intl';
 import { useDescribeError } from '@/lib/errors';
@@ -77,11 +78,13 @@ function ScheduleCard({
   onToggle,
   onToggleDayBefore,
   onDelete,
+  readOnly,
 }: {
   schedule: Schedule;
   onToggle: (enabled: boolean) => void;
   onToggleDayBefore: (notify_day_before: boolean) => void;
   onDelete: () => void;
+  readOnly: boolean;
 }) {
   const t = useTranslations('notifications');
   const occasionLabel = useOccasionLabel();
@@ -111,7 +114,7 @@ function ScheduleCard({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Switch checked={schedule.enabled} onCheckedChange={onToggle} />
+          {!readOnly && <Switch checked={schedule.enabled} onCheckedChange={onToggle} />}
           <Button
             variant="ghost"
             size="sm"
@@ -123,23 +126,25 @@ function ScheduleCard({
         </div>
       </div>
       {/* Bottom row: Day before toggle */}
-      <div className="flex items-center justify-between pt-2 border-t">
-        <div className="flex items-center gap-2">
-          <Switch
-            id={`daybefore-${schedule.id}`}
-            checked={schedule.notify_day_before}
-            onCheckedChange={onToggleDayBefore}
-          />
-          <Label htmlFor={`daybefore-${schedule.id}`} className="text-sm cursor-pointer">
-            {t('schedule.notifyDayBefore')}
-          </Label>
+      {!readOnly && (
+        <div className="flex items-center justify-between pt-2 border-t">
+          <div className="flex items-center gap-2">
+            <Switch
+              id={`daybefore-${schedule.id}`}
+              checked={schedule.notify_day_before}
+              onCheckedChange={onToggleDayBefore}
+            />
+            <Label htmlFor={`daybefore-${schedule.id}`} className="text-sm cursor-pointer">
+              {t('schedule.notifyDayBefore')}
+            </Label>
+          </div>
+          {schedule.notify_day_before && (
+            <span className="text-xs text-muted-foreground">
+              {t('schedule.notifyDayEvening', { day: notifyDay ? t(`days.${notifyDay.key}`) : '' })}
+            </span>
+          )}
         </div>
-        {schedule.notify_day_before && (
-          <span className="text-xs text-muted-foreground">
-            {t('schedule.notifyDayEvening', { day: notifyDay ? t(`days.${notifyDay.key}`) : '' })}
-          </span>
-        )}
-      </div>
+      )}
     </div>
   );
 }
@@ -306,6 +311,9 @@ export default function NotificationsPage() {
   const { data: settings, isLoading: loadingSettings } = useNotificationSettings();
   const { data: schedules, isLoading: loadingSchedules } = useSchedules();
   const { data: userProfile } = useUserProfile();
+  const scheduledOutfits = useScheduledOutfitsEnabled();
+  const schedulesReadOnly = scheduledOutfits === false;
+  const showSchedules = scheduledOutfits === true || (schedulesReadOnly && (schedules?.length ?? 0) > 0);
 
   const createSetting = useCreateNotificationSetting();
   const updateSetting = useUpdateNotificationSetting();
@@ -451,55 +459,60 @@ export default function NotificationsPage() {
       </Card>
 
       {/* Schedules */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Clock className="h-5 w-5" />
-                {t('schedule.title')}
-              </CardTitle>
-              <CardDescription>
-                {t('schedule.description')}
-              </CardDescription>
+      {showSchedules && (
+        <Card>
+          <CardHeader>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <Clock className="h-5 w-5" />
+                  {t('schedule.title')}
+                </CardTitle>
+                <CardDescription>
+                  {schedulesReadOnly ? t('schedule.aiOff') : t('schedule.description')}
+                </CardDescription>
+              </div>
+              {!schedulesReadOnly && (
+                <AddScheduleDialog
+                  onAdd={handleCreateSchedule}
+                  isLoading={createSchedule.isPending}
+                />
+              )}
             </div>
-            <AddScheduleDialog
-              onAdd={handleCreateSchedule}
-              isLoading={createSchedule.isPending}
-            />
-          </div>
-        </CardHeader>
-        <CardContent>
-          {loadingSchedules ? (
-            <div className="space-y-4">
-              <Skeleton className="h-16" />
-              <Skeleton className="h-16" />
-            </div>
-          ) : schedules?.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>{t('schedule.noSchedules')}</p>
-              <p className="text-sm">{t('schedule.noSchedulesDesc')}</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {DAY_KEYS.map((day) => {
-                const daySchedules = schedules?.filter((s) => s.day_of_week === day.value) || [];
-                if (daySchedules.length === 0) return null;
-                return daySchedules.map((schedule) => (
-                  <ScheduleCard
-                    key={schedule.id}
-                    schedule={schedule}
-                    onToggle={(enabled) => handleToggleSchedule(schedule.id, enabled)}
-                    onToggleDayBefore={(notify_day_before) => handleToggleDayBefore(schedule.id, notify_day_before)}
-                    onDelete={() => setDeleteConfirm({ type: 'schedule', id: schedule.id })}
-                  />
-                ));
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent>
+            {loadingSchedules ? (
+              <div className="space-y-4">
+                <Skeleton className="h-16" />
+                <Skeleton className="h-16" />
+              </div>
+            ) : schedules?.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>{t('schedule.noSchedules')}</p>
+                <p className="text-sm">{t('schedule.noSchedulesDesc')}</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {DAY_KEYS.map((day) => {
+                  const daySchedules = schedules?.filter((s) => s.day_of_week === day.value) || [];
+                  if (daySchedules.length === 0) return null;
+                  return daySchedules.map((schedule) => (
+                    <ScheduleCard
+                      key={schedule.id}
+                      schedule={schedule}
+                      onToggle={(enabled) => handleToggleSchedule(schedule.id, enabled)}
+                      onToggleDayBefore={(notify_day_before) => handleToggleDayBefore(schedule.id, notify_day_before)}
+                      onDelete={() => setDeleteConfirm({ type: 'schedule', id: schedule.id })}
+                      readOnly={schedulesReadOnly}
+                    />
+                  ));
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!deleteConfirm} onOpenChange={(open) => !open && setDeleteConfirm(null)}>

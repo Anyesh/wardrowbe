@@ -78,7 +78,7 @@
   "ITEMS_NOT_FOUND": "所選單品中有的找不到，或尚未準備好。",
   "ITEMS_REQUIRED": "請至少選擇一件單品。",
   "ITEM_ALREADY_CLEAN": "此單品已是乾淨的，上次清洗後尚未穿過。",
-  "ITEM_ARCHIVED": "此單品已封存，無法變更它的照片。",
+  "ITEM_ARCHIVED": "此單品已封存。請先還原再變更。",
   "ITEM_BUSY": "此單品仍在處理中，請稍候再試。",
   "ITEM_HAS_NO_IMAGE": "此單品還沒有照片，請先新增一張。",
   "ITEM_NOT_FOUND": "找不到項目",
@@ -108,6 +108,7 @@
   "OUTFIT_INCOMPLETE": "AI 建議的穿搭無法用你的衣櫥湊齊，請再試一次。",
   "OUTFIT_IS_TEMPLATE": "穿搭集範本無法評分，請先穿上這套穿搭。",
   "OUTFIT_ITEM_OWNERSHIP": "其中有單品不在你的衣櫥中。",
+  "OUTFIT_NOT_AWAITING_RESPONSE": "這套穿搭已穿過或是在搭配工作室建立的，無法接受或略過。",
   "OUTFIT_NOT_FOUND": "找不到穿搭",
   "OUTFIT_NOT_TEMPLATE": "這裡只能穿上穿搭集範本。",
   "OUTFIT_WORN_IMMUTABLE": "這套穿搭已穿過，無法變更。請改為建立新的穿搭集項目。",
@@ -144,5 +145,7 @@
   "pageLoad": {
     "description": "載入此內容時發生錯誤，這可能是暫時性的問題。",
     "title": "載入此頁面失敗"
-  }
+  },
+  "WASH_DATE_IN_FUTURE": "洗滌日期不能晚於今天。",
+  "WORN_DATE_IN_FUTURE": "穿著日期不能晚於今天。"
 }
