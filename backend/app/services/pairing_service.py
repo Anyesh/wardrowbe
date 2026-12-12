@@ -3,12 +3,20 @@ import logging
 import re
 from uuid import UUID
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem, ItemStatus
-from app.models.outfit import FamilyOutfitRating, Outfit, OutfitItem, OutfitSource, OutfitStatus
+from app.models.outfit import (
+    PAIRING_OCCASION,
+    PAIRING_SOURCE_CLAUSE,
+    FamilyOutfitRating,
+    Outfit,
+    OutfitItem,
+    OutfitSource,
+    OutfitStatus,
+)
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
 from app.utils.clothing import covered_regions, deduplicate_by_body_slot
@@ -20,18 +28,6 @@ from app.utils.timezone import get_user_today
 logger = logging.getLogger(__name__)
 
 PAIRING_PROMPT_TEMPLATE = render_outfit_prompt(load_prompt("item_pairing"))
-
-# A pairing is an internally-generated row, or an externally-authored one carrying the
-# server-set "pairing" occasion (external rows with any other occasion are suggestions).
-# Keyed on occasion rather than source_item_id because that column is ON DELETE SET NULL:
-# hard-deleting the source item must not silently reclassify the row as a suggestion.
-# "pairing" is absent from the occasion vocabulary, so an authoring client cannot forge it.
-PAIRING_OCCASION = "pairing"
-
-PAIRING_SOURCE_CLAUSE = or_(
-    Outfit.source == OutfitSource.pairing,
-    and_(Outfit.source == OutfitSource.external, Outfit.occasion == PAIRING_OCCASION),
-)
 
 
 class PairingService:
@@ -379,6 +375,7 @@ class PairingService:
         page: int = 1,
         page_size: int = 20,
         source_type: str | None = None,
+        item_id: UUID | None = None,
     ) -> tuple[list[Outfit], int]:
         # Base conditions
         conditions = [
@@ -389,6 +386,9 @@ class PairingService:
         # Filter by source item type if specified
         if source_type:
             conditions.append(Outfit.source_item.has(ClothingItem.type == source_type))
+
+        if item_id is not None:
+            conditions.append(Outfit.items.any(OutfitItem.item_id == item_id))
 
         # Count
         count_query = select(Outfit.id).where(and_(*conditions))

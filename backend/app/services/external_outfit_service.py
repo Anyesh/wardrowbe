@@ -8,9 +8,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus
+from app.models.outfit import PAIRING_OCCASION, Outfit, OutfitItem, OutfitSource, OutfitStatus
 from app.models.user import User
-from app.services.pairing_service import PAIRING_OCCASION
 from app.services.studio_service import load_full_outfit, validate_item_ownership
 from app.utils.errors import CodedValueError
 from app.utils.timezone import get_user_today

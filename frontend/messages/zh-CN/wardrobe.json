@@ -300,6 +300,14 @@
     },
     "type": "类型",
     "unrecognizedType": "AI 识别为“{value}”，但这不是支持的类型。请在下方选择最接近的类型；可以将“{value}”保留为子类型。",
+    "usage": {
+      "empty": "尚未出现在任何穿搭或搭配组合中。",
+      "loadFailed": "无法完整加载此单品的使用情况。",
+      "lookbook": "造型册",
+      "outfits": "穿搭（{count}）",
+      "pairings": "搭配组合（{count}）",
+      "title": "用于"
+    },
     "view": {
       "addedDate": "添加于{date}",
       "aiAnalysis": "AI 分析",

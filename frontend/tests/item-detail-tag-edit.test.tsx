@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ItemDetailDialog } from '@/components/item-detail-dialog'
+import { emptyApiGet } from './api-mocks'
 import { ApiError, api } from '@/lib/api'
 import { createQueryClient } from '@/lib/query-client'
 import type { Item } from '@/lib/types'
@@ -92,7 +93,7 @@ async function save() {
 describe('editing an item with the tag editor', () => {
   beforeEach(() => {
     vi.mocked(api.get).mockReset()
-    vi.mocked(api.get).mockResolvedValue([])
+    vi.mocked(api.get).mockImplementation(emptyApiGet)
     vi.mocked(api.patch).mockReset()
     vi.mocked(api.patch).mockResolvedValue(item)
     vi.mocked(toast.error).mockClear()
@@ -357,7 +358,7 @@ describe('editing an item with the tag editor', () => {
 describe('item detail icon-only buttons', () => {
   beforeEach(() => {
     vi.mocked(api.get).mockReset()
-    vi.mocked(api.get).mockResolvedValue([])
+    vi.mocked(api.get).mockImplementation(emptyApiGet)
   })
 
   it('names the toolbar buttons with aria-label, not only a tooltip', async () => {

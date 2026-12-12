@@ -12,6 +12,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem
 from app.models.outfit import (
+    PAIRING_SOURCE_CLAUSE,
     FamilyOutfitRating,
     Outfit,
     OutfitItem,
@@ -46,6 +47,8 @@ class OutfitListFilters:
     search: str | None = None
     occasions: list[str] | None = None
     cloned_from_outfit_id: UUID | None = None
+    item_id: UUID | None = None
+    is_pairing: bool | None = None
     sort_by: OutfitSort | None = None
 
 
@@ -221,6 +224,14 @@ class OutfitService:
 
         if filters.cloned_from_outfit_id is not None:
             clauses.append(Outfit.cloned_from_outfit_id == filters.cloned_from_outfit_id)
+
+        if filters.item_id is not None:
+            clauses.append(Outfit.items.any(OutfitItem.item_id == filters.item_id))
+
+        if filters.is_pairing is True:
+            clauses.append(PAIRING_SOURCE_CLAUSE)
+        elif filters.is_pairing is False:
+            clauses.append(~PAIRING_SOURCE_CLAUSE)
 
         return clauses
 

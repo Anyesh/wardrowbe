@@ -300,6 +300,14 @@
     },
     "type": "Tipo",
     "unrecognizedType": "L’IA ha rilevato “{value}”, che non è un tipo supportato. Scegli il tipo più vicino qui sotto; puoi mantenere “{value}” come sottotipo.",
+    "usage": {
+      "empty": "Non ancora in nessun outfit o abbinamento.",
+      "loadFailed": "Impossibile caricare tutti i punti in cui è usato questo capo.",
+      "lookbook": "Lookbook",
+      "outfits": "Outfit ({count})",
+      "pairings": "Abbinamenti ({count})",
+      "title": "Usato in"
+    },
     "view": {
       "addedDate": "Aggiunto il {date}",
       "aiAnalysis": "Analisi IA",

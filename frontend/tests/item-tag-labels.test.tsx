@@ -4,9 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ItemDetailDialog } from '@/components/item-detail-dialog'
 import type { Item } from '@/lib/types'
+import { emptyApiGet } from './api-mocks'
 import { api } from '@/lib/api'
 import { toast } from 'sonner'
 import {
@@ -18,10 +19,14 @@ import {
 
 vi.unmock('next-intl')
 vi.mock('@/lib/api', () => ({
-  api: { get: vi.fn().mockResolvedValue([]), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   setAccessToken: vi.fn(),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
+
+beforeEach(() => {
+  vi.mocked(api.get).mockImplementation(emptyApiGet)
+})
 
 function messages(locale: string, namespace: string) {
   return JSON.parse(

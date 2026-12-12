@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from app.models.outfit import PAIRING_OCCASION
 from app.schemas.item import DEFAULT_WASH_INTERVALS
 from app.services.ai_service import (
     TAGGING_PROMPT,
@@ -26,7 +27,6 @@ from app.services.item_scorer import (
     RAIN_LAYER_TYPES,
     WARM_LAYER_TYPES,
 )
-from app.services.pairing_service import PAIRING_OCCASION
 from app.utils.garment_vocabulary import (
     COLOR_ALIASES,
     COLORS,

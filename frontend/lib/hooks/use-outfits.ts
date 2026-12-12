@@ -51,6 +51,8 @@ export interface OutfitFilters {
   search?: string;
   occasions?: string[];
   cloned_from_outfit_id?: string;
+  item_id?: string;
+  is_pairing?: boolean;
 }
 
 export interface FeedbackData {
@@ -105,6 +107,8 @@ function outfitListParams(filters: OutfitFilters, page: number, pageSize: number
   if (filters.occasions?.length) params.occasions = filters.occasions.join(',');
   if (filters.cloned_from_outfit_id)
     params.cloned_from_outfit_id = filters.cloned_from_outfit_id;
+  if (filters.item_id) params.item_id = filters.item_id;
+  if (filters.is_pairing !== undefined) params.is_pairing = String(filters.is_pairing);
 
   return params;
 }
