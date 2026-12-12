@@ -78,7 +78,7 @@
   "ITEMS_NOT_FOUND": "One or more of the selected items could not be found or aren't ready yet.",
   "ITEMS_REQUIRED": "Choose at least one item.",
   "ITEM_ALREADY_CLEAN": "This item is already clean. It hasn't been worn since its last wash.",
-  "ITEM_ARCHIVED": "This item is archived, so its photo can't be changed.",
+  "ITEM_ARCHIVED": "This item is archived. Restore it to change it.",
   "ITEM_BUSY": "This item is still being processed. Wait a moment and try again.",
   "ITEM_HAS_NO_IMAGE": "This item doesn't have a photo yet. Add one first.",
   "ITEM_NOT_FOUND": "Item not found",
@@ -108,6 +108,7 @@
   "OUTFIT_INCOMPLETE": "The AI suggested an outfit your wardrobe can't complete. Please try again.",
   "OUTFIT_IS_TEMPLATE": "Lookbook templates can't be rated. Wear the outfit first.",
   "OUTFIT_ITEM_OWNERSHIP": "One or more of these items aren't in your wardrobe.",
+  "OUTFIT_NOT_AWAITING_RESPONSE": "This outfit is already worn or was made in the studio, so it can't be accepted or dismissed.",
   "OUTFIT_NOT_FOUND": "Outfit not found",
   "OUTFIT_NOT_TEMPLATE": "Only lookbook templates can be worn from here.",
   "OUTFIT_WORN_IMMUTABLE": "This outfit has already been worn and can't be changed. Create a new lookbook entry instead.",
@@ -144,5 +145,7 @@
   "pageLoad": {
     "description": "We encountered an error loading this content. This might be a temporary issue.",
     "title": "Failed to load this page"
-  }
+  },
+  "WASH_DATE_IN_FUTURE": "A wash can't be dated after today.",
+  "WORN_DATE_IN_FUTURE": "A wear can't be dated after today."
 }

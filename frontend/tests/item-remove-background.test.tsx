@@ -112,7 +112,7 @@ describe('useRemoveBackground', () => {
       status: 'processing',
       processing_kind: 'background_removal',
     })
-    expect(invalidatedKeys(invalidate)).toEqual([['items']])
+    expect(invalidatedKeys(invalidate)).toEqual([['items'], ['analytics'], ['item', 'i1']])
   })
 })
 
