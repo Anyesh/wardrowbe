@@ -206,6 +206,17 @@ async def create_item(
     favorite: bool = Form(False),
     skip_ai: bool = Form(False),
 ) -> ItemResponse:
+    item_data = ItemCreate(
+        type=type or "unknown",
+        subtype=subtype,
+        name=name,
+        brand=brand,
+        notes=notes,
+        colors=colors.split(",") if colors else None,
+        primary_color=primary_color,
+        favorite=favorite,
+    )
+
     # Validate and process image
     image_service = ImageService()
     item_service = ItemService(db)
@@ -245,21 +256,6 @@ async def create_item(
         )
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
-
-    # Parse colors from comma-separated string
-    color_list = colors.split(",") if colors else None
-
-    # Create item - use "unknown" if type not provided (AI will detect)
-    item_data = ItemCreate(
-        type=type or "unknown",
-        subtype=subtype,
-        name=name,
-        brand=brand,
-        notes=notes,
-        colors=color_list,
-        primary_color=primary_color,
-        favorite=favorite,
-    )
 
     item = await item_service.create(
         user_id=current_user.id,
