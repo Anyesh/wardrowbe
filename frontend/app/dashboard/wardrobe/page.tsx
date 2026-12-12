@@ -116,7 +116,7 @@ function ItemCard({
             src={item.thumbnail_url}
             alt={item.name || typeLabel(item.type)}
             fill
-            className="object-cover"
+            className="object-contain"
             sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
           />
         ) : (
