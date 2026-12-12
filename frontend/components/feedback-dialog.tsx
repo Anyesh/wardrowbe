@@ -21,6 +21,7 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { StarRatingInput } from '@/components/shared/star-rating';
 import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import { useDescribeError } from '@/lib/errors';
 
 export type FeedbackTarget = Pick<Outfit, 'id' | 'items'> & {
   feedback: Pick<FeedbackSummary, 'rating' | 'comment'> | null;
@@ -39,6 +40,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
   const typeLabel = useTypeLabel();
   const t = useTranslations('suggest.feedback');
   const tc = useTranslations('common');
+  const describeError = useDescribeError();
   const [step, setStep] = useState<FeedbackStep>('wear-question');
   const [actuallyWorn, setActuallyWorn] = useState<boolean | null>(null);
   const [rating, setRating] = useState(0);
@@ -141,8 +143,8 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
       });
       toast.success(t('submitted'));
       onClose();
-    } catch {
-      toast.error(t('submitError'));
+    } catch (error) {
+      toast.error(describeError(error, t('submitError')));
     }
   };
 
@@ -156,8 +158,8 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
       });
       toast.success(t('submitted'));
       onClose();
-    } catch {
-      toast.error(t('submitError'));
+    } catch (error) {
+      toast.error(describeError(error, t('submitError')));
     }
   };
 

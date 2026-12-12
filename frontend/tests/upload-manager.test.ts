@@ -369,7 +369,7 @@ describe('startDrain', () => {
     expect(await getPendingUploads()).toHaveLength(0)
   })
 
-  it('invalidates the items query after each chunk', async () => {
+  it('invalidates the items and analytics queries after each chunk', async () => {
     const queryClient = clientWithFeatures()
     const spy = vi.spyOn(queryClient, 'invalidateQueries')
     manager.init(queryClient)
@@ -387,6 +387,7 @@ describe('startDrain', () => {
     await manager.startDrain()
 
     expect(spy).toHaveBeenCalledWith({ queryKey: ['items'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['analytics'] })
   })
 })
 

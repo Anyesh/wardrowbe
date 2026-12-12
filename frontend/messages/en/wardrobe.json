@@ -240,7 +240,8 @@
       "logWear": "Log wear",
       "wearLogged": "Wear logged",
       "wearLogError": "Failed to log wear",
-      "washed": "Item marked as washed"
+      "washed": "Item marked as washed",
+      "logEarlierWear": "Log a wear on an earlier date"
     },
     "brand": "Brand",
     "name": "Name",
