@@ -4,7 +4,15 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, computed_field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -36,6 +44,7 @@ from app.services.learning_service import LearningService
 from app.services.outfit_service import (
     OutfitListFilters,
     OutfitService,
+    OutfitSort,
     parse_enum_csv,
     worn_outfit_clause,
 )
@@ -186,6 +195,8 @@ class OutfitResponse(BaseModel):
     family_rating_average: float | None = None
     family_rating_count: int | None = None
     is_starter_suggestion: bool = False
+    wear_count: int | None = None
+    last_worn_at: date | None = None
     created_at: datetime
 
 
@@ -209,6 +220,7 @@ class BulkOutfitFilters(BaseModel):
     is_replacement: bool | None = None
     has_source_item: bool | None = None
     worn: bool | None = None
+    not_worn: bool | None = None
     item_type: str | None = None
     search: str | None = None
     occasions: Annotated[list[str] | None, Field(max_length=MAX_SEARCH_OCCASIONS)] = None
@@ -278,6 +290,12 @@ class FeedbackRequest(BaseModel):
     wore_instead_items: list[UUID] | None = Field(
         None, description="Item IDs user wore instead of recommendation"
     )
+
+    @model_validator(mode="after")
+    def _worn_answers_agree(self) -> "FeedbackRequest":
+        if self.worn and self.actually_worn is False:
+            raise ValueError("worn and actually_worn=false contradict each other")
+        return self
 
 
 class FeedbackResponse(BaseModel):
@@ -601,6 +619,9 @@ async def list_outfits(
     is_replacement: bool | None = Query(None),
     has_source_item: bool | None = Query(None),
     worn: bool | None = Query(None, description="true for outfits with a wear date"),
+    not_worn: bool | None = Query(
+        None, description="true for outfits never worn, counting wears made from a template"
+    ),
     item_type: str | None = Query(None),
     source_type: str | None = Query(
         None, description="Legacy alias for item_type used by /pairings"
@@ -611,6 +632,9 @@ async def list_outfits(
     ),
     cloned_from_outfit_id: UUID | None = Query(
         None, description="Filter to wear instances of a specific template"
+    ),
+    sort_by: OutfitSort | None = Query(
+        None, description="Wear-based order; the default is newest first"
     ),
 ) -> OutfitListResponse:
     service = OutfitService(db)
@@ -630,6 +654,8 @@ async def list_outfits(
         is_replacement=is_replacement,
         has_source_item=has_source_item,
         worn=worn,
+        not_worn=not_worn,
+        sort_by=sort_by,
         item_type=item_type or source_type,
         family_member_view=family_member_id is not None,
         search=search,
@@ -643,7 +669,17 @@ async def list_outfits(
 
     wore_instead_map = await fetch_wore_instead_items_map(db, outfits, user_id=current_user.id)
 
-    outfit_responses = [outfit_to_response(o, wore_instead_map) for o in outfits]
+    wear_stats = await service.get_wear_stats(o.id for o in outfits)
+
+    outfit_responses = [
+        outfit_to_response(o, wore_instead_map).model_copy(
+            update={
+                "wear_count": wear_stats[o.id].count,
+                "last_worn_at": wear_stats[o.id].last_worn_at,
+            }
+        )
+        for o in outfits
+    ]
 
     return OutfitListResponse(
         outfits=outfit_responses,
@@ -856,6 +892,7 @@ async def submit_feedback(
         .options(
             selectinload(Outfit.feedback), selectinload(Outfit.items).selectinload(OutfitItem.item)
         )
+        .with_for_update(of=Outfit)
     )
 
     row = (await db.execute(query)).one_or_none()
@@ -886,6 +923,11 @@ async def submit_feedback(
         feedback.style_rating = request.style_rating
     if request.comment is not None:
         feedback.comment = request.comment
+    if request.actually_worn is False and feedback.worn_at:
+        await ItemService(db).undo_outfit_wears(current_user.id, outfit.id)
+        feedback.worn_at = None
+    if request.worn and feedback.actually_worn is False and request.actually_worn is None:
+        feedback.actually_worn = None
     if request.worn and not feedback.worn_at:
         user_today = get_user_today(current_user)
         feedback.worn_at = user_today

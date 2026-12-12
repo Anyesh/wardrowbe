@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import and_, case, func, literal, or_, select, text, update
+from sqlalchemy import ColumnElement, and_, case, func, literal, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import attributes, selectinload
 
@@ -30,6 +30,12 @@ from app.workers.queues import IMAGE_PROCESSING_KINDS
 
 # Values the AI fills in that can also be changed on the item itself rather than inside tags.
 _EDITABLE_ITEM_FIELDS = ("type", "subtype", "primary_color", "colors")
+IMAGE_PATH_COLUMNS = (
+    ClothingItem.image_path,
+    ClothingItem.medium_path,
+    ClothingItem.thumbnail_path,
+    ClothingItem.original_image_path,
+)
 
 
 def status_unless_archived(status: ItemStatus):
@@ -104,6 +110,10 @@ def _handed_back_to_the_ai(update_data: dict, incoming: dict, edited: list[str])
     if "subtype" in update_data and not update_data["subtype"] and "type" in edited:
         keys.add("subtype")
     return keys
+
+
+def _predates_last_wash(worn_at: date | ColumnElement[date]) -> ColumnElement[bool]:
+    return and_(ClothingItem.last_washed_at.is_not(None), ClothingItem.last_washed_at > worn_at)
 
 
 class ItemService:
@@ -484,6 +494,21 @@ class ItemService:
             .values(status=ItemStatus.error)
         )
 
+    async def lock_image_paths(self, item_id: UUID) -> dict[str, str | None] | None:
+        """Lock the item and return its image paths, or None while an image job owns them."""
+        row = (
+            await self.db.execute(
+                select(ClothingItem.status, ClothingItem.processing_kind, *IMAGE_PATH_COLUMNS)
+                .where(ClothingItem.id == item_id)
+                .with_for_update()
+            )
+        ).one()
+        paths = row._asdict()
+        status, kind = paths.pop("status"), paths.pop("processing_kind")
+        if status == ItemStatus.processing and kind in IMAGE_PROCESSING_KINDS:
+            return None
+        return paths
+
     async def claim_for_image_job(
         self, item_id: UUID, user_id: UUID, kind: ProcessingKind
     ) -> ImageJobClaim | None:
@@ -672,17 +697,7 @@ class ItemService:
                 if item.wash_interval is not None
                 else DEFAULT_WASH_INTERVALS.get(item.type, 3)
             )
-            # A wear dated before the last wash was washed out already.
-            since_wash = case(
-                (
-                    and_(
-                        ClothingItem.last_washed_at.is_not(None),
-                        ClothingItem.last_washed_at > worn_at,
-                    ),
-                    0,
-                ),
-                else_=1,
-            )
+            since_wash = case((_predates_last_wash(worn_at), 0), else_=1)
             # Updated in SQL so that concurrent wears both count, and last_worn_at only moves
             # forward when an older wear is logged late.
             await self.db.execute(
@@ -709,6 +724,48 @@ class ItemService:
             self.db.expire(item)
         await self.db.flush()
         return histories
+
+    async def undo_outfit_wears(self, user_id: UUID, outfit_id: UUID) -> None:
+        result = await self.db.execute(
+            select(ItemHistory, ClothingItem, _predates_last_wash(ItemHistory.worn_at))
+            .join(ClothingItem, ClothingItem.id == ItemHistory.item_id)
+            .where(ItemHistory.outfit_id == outfit_id, ClothingItem.user_id == user_id)
+            .with_for_update(of=ClothingItem)
+            .execution_options(populate_existing=True)
+        )
+        rows = result.all()
+        for history, _item, _washed_out in rows:
+            await self.db.delete(history)
+        await self.db.flush()
+
+        for history, item, washed_out in rows:
+            # last_washed_at only moves forward, so the latest wash logged on that date is the
+            # last one that reset the counter.
+            last_reset = await self.db.scalar(
+                select(func.max(WashHistory.created_at)).where(
+                    WashHistory.item_id == item.id,
+                    WashHistory.washed_at == item.last_washed_at,
+                )
+            )
+            counted_since_wash = not washed_out and (
+                last_reset is None or history.created_at > last_reset
+            )
+            effective_interval = (
+                item.wash_interval
+                if item.wash_interval is not None
+                else DEFAULT_WASH_INTERVALS.get(item.type, 3)
+            )
+            item.wear_count = max(item.wear_count - 1, 0)
+            if counted_since_wash and item.wears_since_wash > 0:
+                tipped_wash = item.wears_since_wash >= effective_interval
+                item.wears_since_wash -= 1
+                if tipped_wash and item.wears_since_wash < effective_interval:
+                    item.needs_wash = False
+            if item.last_worn_at == history.worn_at:
+                item.last_worn_at = await self.db.scalar(
+                    select(func.max(ItemHistory.worn_at)).where(ItemHistory.item_id == item.id)
+                )
+        await self.db.flush()
 
     async def log_wash(
         self,

@@ -40,6 +40,7 @@
     "pairing": "搭配",
     "replacement": "替換",
     "studio": "工作室",
+    "wearSummary": "{count, plural, =0 {尚未穿過} other {穿過 # 次，最近一次 {date}}}",
     "woreInsteadFallback": "{occasion}(改穿)",
     "worn": "已穿過"
   },
@@ -98,6 +99,7 @@
     "ai": "還沒有 AI 建議。",
     "all": "還沒有穿搭。快來建立你的第一套造型！",
     "myLooks": "還沒有造型冊範本。",
+    "notWorn": "沒有未穿過的造型。",
     "pairings": "還沒有搭配。",
     "replacements": "還沒有替換穿搭。",
     "worn": "還沒有穿著記錄。"
@@ -106,6 +108,7 @@
     "ai": "AI",
     "all": "全部",
     "lookbook": "造型冊",
+    "notWorn": "未穿過",
     "pairings": "搭配",
     "replacements": "替換",
     "worn": "已穿過"
@@ -170,6 +173,12 @@
   },
   "newOutfit": "新增穿搭",
   "search": "搜尋造型冊...",
+  "sort": {
+    "label": "排序衣櫥搭配",
+    "leastWorn": "穿得最少",
+    "newest": "最新優先",
+    "wornLongestAgo": "最久未穿"
+  },
   "subtitle": "你的造型、穿著紀錄與 AI 建議",
   "title": "穿搭",
   "totalCount": "共 {count} 個",

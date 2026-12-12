@@ -360,7 +360,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
                 {tc('back')}
               </Button>
               <div className="flex gap-2">
-                <Button variant="outline" onClick={handleSkipWoreInstead}>
+                <Button variant="outline" onClick={handleSkipWoreInstead} disabled={submitFeedback.isPending}>
                   {tc('skip')}
                 </Button>
                 <Button

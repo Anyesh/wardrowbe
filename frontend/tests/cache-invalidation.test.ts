@@ -77,7 +77,18 @@ const ITEM_DELETED = [
   ['pairings'],
   ['learning'],
 ]
-const ITEM_AND_OUTFITS = [...ITEM_ONLY, ['outfits'], ['calendarOutfits']]
+const PHOTO_CHANGE = [
+  ...ITEM_ONLY,
+  ['outfits'],
+  ['outfit'],
+  ['calendarOutfits'],
+  ['pendingOutfits'],
+  ['familyOutfits'],
+  ['pairings'],
+  ['learning'],
+  ['analytics'],
+  ['wear-history'],
+]
 const OUTFIT_LISTS = [['outfits'], ['calendarOutfits'], ['pendingOutfits'], ['analytics']]
 const ITEM_WEAR = [...ITEM_ONLY, ['wear-stats', 'i1'], ['wear-history', 'i1']]
 const EVERY_ITEM_WEAR = [['items'], ['item'], ['wear-stats'], ['wear-history'], ['analytics']]
@@ -149,7 +160,7 @@ describe('mutation cache invalidation', () => {
     [
       'useSetPrimaryImage',
       () => invalidatedKeys(useSetPrimaryImage, { itemId: 'i1', imageId: 'm1' }),
-      ITEM_AND_OUTFITS,
+      PHOTO_CHANGE,
     ],
     [
       'useLogWash',
@@ -157,16 +168,16 @@ describe('mutation cache invalidation', () => {
       [...ITEM_ONLY, ['wash-history', 'i1']],
     ],
     ['useRemoveBackground', () => invalidatedKeys(useRemoveBackground, { id: 'i1' }), ITEM_ONLY],
-    ['useRestoreOriginal', () => invalidatedKeys(useRestoreOriginal, 'i1'), ITEM_AND_OUTFITS],
+    ['useRestoreOriginal', () => invalidatedKeys(useRestoreOriginal, 'i1'), PHOTO_CHANGE],
     [
       'useReplaceItemImage',
       () => invalidatedKeys(useReplaceItemImage, { itemId: 'i1', file }),
-      ITEM_AND_OUTFITS,
+      PHOTO_CHANGE,
     ],
     [
       'useRotateImage',
       () => invalidatedKeys(useRotateImage, { id: 'i1', direction: 'cw' as const }),
-      ITEM_AND_OUTFITS,
+      PHOTO_CHANGE,
     ],
     ['useAcceptOutfit', () => invalidatedKeys(useAcceptOutfit, 'o1'), OUTFIT_AND_LISTS],
     ['useRejectOutfit', () => invalidatedKeys(useRejectOutfit, 'o1'), OUTFIT_AND_LISTS],
@@ -178,6 +189,12 @@ describe('mutation cache invalidation', () => {
     [
       'useSubmitFeedback (worn)',
       () => invalidatedKeys(useSubmitFeedback, { outfitId: 'o1', feedback: { worn: true } }),
+      [...OUTFIT_AND_LISTS, ...EVERY_ITEM_WEAR],
+    ],
+    [
+      "useSubmitFeedback (didn't wear)",
+      () =>
+        invalidatedKeys(useSubmitFeedback, { outfitId: 'o1', feedback: { actually_worn: false } }),
       [...OUTFIT_AND_LISTS, ...EVERY_ITEM_WEAR],
     ],
     [
@@ -238,7 +255,7 @@ describe('item cache helpers', () => {
     [
       'invalidatePrimaryImageQueries',
       (qc: QueryClient) => invalidatePrimaryImageQueries(qc, 'i1'),
-      ITEM_AND_OUTFITS,
+      PHOTO_CHANGE,
     ],
   ])('%s refreshes analytics with the item caches', (_name, run, expected) => {
     expect(keysInvalidatedBy(run)).toEqual(expected)

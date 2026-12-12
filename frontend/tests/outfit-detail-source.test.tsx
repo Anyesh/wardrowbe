@@ -12,10 +12,12 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({ id: 'o1' }),
 }))
 
+const useOutfits = vi.hoisted(() => vi.fn((..._args: unknown[]) => ({ data: undefined })))
+
 const outfit = vi.hoisted(() => ({
   replaces_outfit_id: null as string | null,
   id: 'o1',
-  scheduled_for: '2026-10-05',
+  scheduled_for: '2026-10-05' as string | null,
   source: 'on_demand',
   occasion: 'casual',
   name: 'Look' as string | null,
@@ -25,7 +27,7 @@ const outfit = vi.hoisted(() => ({
 
 vi.mock('@/lib/hooks/use-outfits', () => ({
   useOutfit: () => ({ data: outfit, isLoading: false }),
-  useOutfits: () => ({ data: undefined }),
+  useOutfits,
   useDeleteOutfit: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock('@/lib/hooks/use-studio', () => ({
@@ -150,5 +152,22 @@ describe('outfit detail source label', () => {
     expect(photo).toHaveClass('object-contain')
     expect(photo).not.toHaveClass('object-cover')
     expect(photo).not.toHaveClass('group-hover:scale-105')
+  })
+
+  it('counts a lookbook template\'s wears with the same worn rule as its card', () => {
+    const en = {
+      outfits: messages('en', 'outfits'),
+      common: messages('en', 'common'),
+      history: messages('en', 'history'),
+      constants: messages('en', 'constants'),
+    }
+    outfit.scheduled_for = null
+    render(
+      <NextIntlClientProvider locale="en" messages={en} onError={() => {}}>
+        <OutfitDetailPage />
+      </NextIntlClientProvider>,
+    )
+    expect(useOutfits).toHaveBeenCalledWith({ cloned_from_outfit_id: 'o1', worn: true }, 1, 10)
+    outfit.scheduled_for = '2026-10-05'
   })
 })

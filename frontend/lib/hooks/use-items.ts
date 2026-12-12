@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueries, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import {
@@ -34,6 +34,7 @@ import {
   invalidateItemCaches,
   invalidateItemListCaches,
   invalidateItemWearCaches,
+  invalidateItemPhotoViews,
   invalidatePrimaryImageQueries,
 } from '@/lib/hooks/cache-invalidation';
 import { processingPollInterval } from '@/lib/hooks/query-timing';
@@ -110,6 +111,22 @@ export function useItemPages(filters: ItemFilter, pageCount: number, pageSize = 
       };
     },
   });
+}
+
+export function usePhotoJobRefresh(items: Item[] | undefined) {
+  const queryClient = useQueryClient();
+  const runningPhotoJobs = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!items) return;
+    const finished = items.some(
+      (item) => item.status !== 'processing' && runningPhotoJobs.current.has(item.id)
+    );
+    runningPhotoJobs.current = new Set(
+      items.filter((item) => item.status === 'processing' && item.processing_kind).map((item) => item.id)
+    );
+    if (finished) invalidateItemPhotoViews(queryClient);
+  }, [items, queryClient]);
 }
 
 export function useTaggingProgress() {

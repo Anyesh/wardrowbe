@@ -59,7 +59,7 @@ export default function OutfitDetailPage() {
   const isWorn = !!outfit?.feedback?.worn_at;
 
   const { data: wearInstancesData } = useOutfits(
-    isTemplate && outfitId ? { cloned_from_outfit_id: outfitId } : {},
+    isTemplate && outfitId ? { cloned_from_outfit_id: outfitId, worn: true } : {},
     1,
     10
   );
