@@ -52,6 +52,7 @@ vi.mock("@/lib/hooks/use-outfits", () => ({
   useOutfits: () => ({ data: undefined }),
   useDeleteOutfit: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
+vi.mock("@/components/item-usage", () => ({ ItemUsage: () => null }));
 vi.mock("@/lib/hooks/use-studio", () => ({
   useWearToday: () => ({ mutateAsync: wearToday, isPending: false }),
 }));

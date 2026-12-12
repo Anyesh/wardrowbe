@@ -10,6 +10,7 @@ import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import type { Item } from '@/lib/types';
+import { emptyApiGet } from './api-mocks';
 
 vi.unmock('next-intl');
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -72,7 +73,7 @@ function mainPhotoSrc() {
 
 beforeEach(() => {
   vi.mocked(api.get).mockReset();
-  vi.mocked(api.get).mockResolvedValue([]);
+  vi.mocked(api.get).mockImplementation(emptyApiGet);
   vi.mocked(api.post).mockReset();
   vi.mocked(api.post).mockResolvedValue({ ...item, image_url: NEW_URL });
   vi.mocked(toast.success).mockClear();
