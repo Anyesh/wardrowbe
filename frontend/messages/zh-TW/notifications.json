@@ -70,6 +70,7 @@
   "schedule": {
     "addFailed": "新增排程失敗",
     "addSchedule": "新增排程",
+    "aiOff": "此伺服器已關閉用於挑選這些穿搭的內建 AI，因此在重新開啟之前，這些排程不會傳送任何內容。",
     "dayLabel": "日",
     "deleteConfirm": {
       "description": "這將移除此傳送排程。",
