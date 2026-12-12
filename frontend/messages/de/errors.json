@@ -78,7 +78,7 @@
   "ITEMS_NOT_FOUND": "Eines oder mehrere der ausgewählten Stücke wurden nicht gefunden oder sind noch nicht bereit.",
   "ITEMS_REQUIRED": "Wähle mindestens ein Stück aus.",
   "ITEM_ALREADY_CLEAN": "Dieses Stück ist bereits sauber. Es wurde seit der letzten Wäsche nicht getragen.",
-  "ITEM_ARCHIVED": "Dieses Stück ist archiviert, daher kann sein Foto nicht geändert werden.",
+  "ITEM_ARCHIVED": "Dieses Stück ist archiviert. Stelle es wieder her, um es zu ändern.",
   "ITEM_BUSY": "Dieses Stück wird noch verarbeitet. Warte einen Moment und versuche es erneut.",
   "ITEM_HAS_NO_IMAGE": "Dieses Stück hat noch kein Foto. Füge zuerst eines hinzu.",
   "ITEM_NOT_FOUND": "Stück nicht gefunden",
@@ -108,6 +108,7 @@
   "OUTFIT_INCOMPLETE": "Die KI hat ein Outfit vorgeschlagen, das dein Kleiderschrank nicht vervollständigen kann. Bitte versuche es erneut.",
   "OUTFIT_IS_TEMPLATE": "Lookbook-Vorlagen können nicht bewertet werden. Trage das Outfit zuerst.",
   "OUTFIT_ITEM_OWNERSHIP": "Eines oder mehrere dieser Stücke sind nicht in deinem Kleiderschrank.",
+  "OUTFIT_NOT_AWAITING_RESPONSE": "Dieses Outfit wurde bereits getragen oder im Studio erstellt und kann weder angenommen noch verworfen werden.",
   "OUTFIT_NOT_FOUND": "Outfit nicht gefunden",
   "OUTFIT_NOT_TEMPLATE": "Von hier aus können nur Lookbook-Vorlagen getragen werden.",
   "OUTFIT_WORN_IMMUTABLE": "Dieses Outfit wurde bereits getragen und kann nicht mehr geändert werden. Lege stattdessen einen neuen Lookbook-Eintrag an.",
@@ -144,5 +145,7 @@
   "pageLoad": {
     "description": "Beim Laden dieses Inhalts ist ein Fehler aufgetreten. Möglicherweise ist es nur ein vorübergehendes Problem.",
     "title": "Seite konnte nicht geladen werden"
-  }
+  },
+  "WASH_DATE_IN_FUTURE": "Ein Waschen kann nicht nach heute datiert werden.",
+  "WORN_DATE_IN_FUTURE": "Ein Tragen kann nicht nach heute datiert werden."
 }

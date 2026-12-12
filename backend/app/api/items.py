@@ -69,7 +69,13 @@ from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_optional
-from app.utils.timezone import get_user_today
+from app.utils.timezone import (
+    WashDateInFutureError,
+    WornDateInFutureError,
+    get_user_today,
+    resolve_wash_date,
+    resolve_worn_date,
+)
 from app.utils.uploads import UploadTooLargeError, read_upload_within_limit
 from app.workers.queues import IMAGE_QUEUE, TAGGING_QUEUE, queue_for_kind
 from app.workers.settings import get_redis_settings
@@ -132,6 +138,11 @@ async def _resolve_bulk_item_ids(
     next_cursor = item_ids[-1] if has_more and item_ids else None
     logger.info(f"Bulk {action} select_all: {len(item_ids)} items, has_more={has_more}")
     return item_ids, next_cursor, has_more
+
+
+def _refuse_archived(item: ClothingItem) -> None:
+    if item.is_archived:
+        raise CodedHTTPException(status.HTTP_409_CONFLICT, "ITEM_ARCHIVED", "Item is archived")
 
 
 async def _read_image_or_413(image: UploadFile) -> bytes:
@@ -206,6 +217,17 @@ async def create_item(
     favorite: bool = Form(False),
     skip_ai: bool = Form(False),
 ) -> ItemResponse:
+    item_data = ItemCreate(
+        type=type or "unknown",
+        subtype=subtype,
+        name=name,
+        brand=brand,
+        notes=notes,
+        colors=colors.split(",") if colors else None,
+        primary_color=primary_color,
+        favorite=favorite,
+    )
+
     # Validate and process image
     image_service = ImageService()
     item_service = ItemService(db)
@@ -245,21 +267,6 @@ async def create_item(
         )
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
-
-    # Parse colors from comma-separated string
-    color_list = colors.split(",") if colors else None
-
-    # Create item - use "unknown" if type not provided (AI will detect)
-    item_data = ItemCreate(
-        type=type or "unknown",
-        subtype=subtype,
-        name=name,
-        brand=brand,
-        notes=notes,
-        colors=color_list,
-        primary_color=primary_color,
-        favorite=favorite,
-    )
 
     item = await item_service.create(
         user_id=current_user.id,
@@ -609,6 +616,9 @@ async def bulk_analyze_items(
             continue
         items_to_process.append(item)
 
+    archived_count = sum(1 for item in items_to_process if item.is_archived)
+    items_to_process = [item for item in items_to_process if not item.is_archived]
+
     if not settings.effective_ai_vision_enabled:
         for item in items_to_process:
             item.status = ItemStatus.ready
@@ -619,6 +629,7 @@ async def bulk_analyze_items(
         return BulkAnalyzeResponse(
             queued=0,
             failed=failed,
+            skipped=archived_count,
             errors=errors,
             next_cursor=next_cursor,
             has_more=has_more,
@@ -647,7 +658,7 @@ async def bulk_analyze_items(
         for item in items_to_process
         if item.id not in already_processing_ids and item.status != ItemStatus.error
     ]
-    skipped = len(already_processing_ids)
+    skipped = len(already_processing_ids) + archived_count
 
     # Batched atomic claim - one round trip, not one UPDATE per item - for every
     # error-status candidate at once. Unclaimed candidates still genuinely in
@@ -772,7 +783,11 @@ async def bulk_cancel_analysis(
 
     # Only items still `processing` have anything in flight to abort; anything
     # else (ready, error) is reported as skipped rather than an error.
-    processing_items = [item for item in items_to_process if item.status == ItemStatus.processing]
+    processing_items = [
+        item
+        for item in items_to_process
+        if item.status == ItemStatus.processing and not item.is_archived
+    ]
     skipped = len(items_to_process) - len(processing_items)
 
     if not processing_items:
@@ -818,7 +833,11 @@ async def bulk_cancel_analysis(
     processing_ids = [item.id for item in processing_items]
     result = await db.execute(
         update(ClothingItem)
-        .where(ClothingItem.id.in_(processing_ids), ClothingItem.status == ItemStatus.processing)
+        .where(
+            ClothingItem.id.in_(processing_ids),
+            ClothingItem.status == ItemStatus.processing,
+            ClothingItem.is_archived.is_(False),
+        )
         .values(
             status=ItemStatus.ready,
             ai_job_id=None,
@@ -1397,11 +1416,10 @@ async def log_item_wear(
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
-    # Use user's timezone to determine today if worn_at not provided
-    if request.worn_at is None:
-        worn_at = get_user_today(current_user)
-    else:
-        worn_at = request.worn_at
+    try:
+        worn_at = resolve_worn_date(current_user, request.worn_at)
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await item_service.log_wear(
         item=item,
@@ -1410,9 +1428,8 @@ async def log_item_wear(
         notes=request.notes,
     )
 
-    # Refresh to get updated wear_count
-    await db.refresh(item)
-    return ItemResponse.model_validate(item)
+    worn = await item_service.get_by_id(item_id, current_user.id)
+    return ItemResponse.model_validate(worn)
 
 
 @router.get("/{item_id}/history")
@@ -1504,11 +1521,10 @@ async def log_item_wash(
             "Item is already clean (0 wears since last wash)",
         )
 
-    # Use user's timezone to determine today if washed_at not provided
-    if request.washed_at is None:
-        washed_at = get_user_today(current_user)
-    else:
-        washed_at = request.washed_at
+    try:
+        washed_at = resolve_wash_date(current_user, request.washed_at)
+    except WashDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WASH_DATE_IN_FUTURE") from None
 
     await item_service.log_wash(
         item=item,
@@ -1517,8 +1533,8 @@ async def log_item_wash(
         notes=request.notes,
     )
 
-    await db.refresh(item)
-    return ItemResponse.model_validate(item)
+    washed = await item_service.get_by_id(item_id, current_user.id)
+    return ItemResponse.model_validate(washed)
 
 
 @router.get("/{item_id}/wash-history", response_model=list[WashHistoryResponse])
@@ -1554,6 +1570,7 @@ async def trigger_ai_analysis(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
 
     if not settings.effective_ai_vision_enabled:
         await item_service.mark_pending(item, set_ready=True)
@@ -1662,6 +1679,7 @@ async def retag_item(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
 
     item = await item_service.mark_pending(item)
     return ItemResponse.model_validate(item)
@@ -1678,6 +1696,7 @@ async def cancel_item_analysis(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
 
     if item.status != ItemStatus.processing:
         return ItemResponse.model_validate(item)
@@ -1699,7 +1718,11 @@ async def cancel_item_analysis(
 
     await db.execute(
         update(ClothingItem)
-        .where(ClothingItem.id == item.id, ClothingItem.status == ItemStatus.processing)
+        .where(
+            ClothingItem.id == item.id,
+            ClothingItem.status == ItemStatus.processing,
+            ClothingItem.is_archived.is_(False),
+        )
         .values(status=ItemStatus.ready, ai_job_id=None, ai_started_at=None, processing_kind=None)
     )
     await db.commit()
@@ -1730,6 +1753,7 @@ async def rotate_item_image(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
 
     if not item.image_path:
         raise CodedHTTPException(
@@ -1772,8 +1796,7 @@ async def remove_item_background(
             status.HTTP_400_BAD_REQUEST, "ITEM_HAS_NO_IMAGE", "Item has no image"
         )
 
-    if item.is_archived:
-        raise CodedHTTPException(status.HTTP_409_CONFLICT, "ITEM_ARCHIVED", "Item is archived")
+    _refuse_archived(item)
 
     claim = await item_service.claim_for_image_job(
         item.id, current_user.id, ProcessingKind.background_removal
@@ -1824,6 +1847,7 @@ async def restore_item_original(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
 
     if not item.original_image_path:
         raise CodedHTTPException(

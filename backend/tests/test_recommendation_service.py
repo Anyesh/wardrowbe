@@ -614,7 +614,7 @@ class TestIncludeItems:
             {1: shirt, 2: pants},
             {shirt: "shirt", pants: "pants"},
             {shirt},
-            drop_legwear=False,
+            hot_day=False,
         )
         assert set(resolved) == {shirt, pants}
 
@@ -655,7 +655,7 @@ class TestIncludeItems:
             number_map,
             {shirt: "shirt", pants: "pants", other: "sneakers"},
             None,
-            drop_legwear=False,
+            hot_day=False,
         )
         assert resolved == [shirt, pants]
 
@@ -683,7 +683,7 @@ class TestIncludeItems:
             {1: shirt, 2: pants},
             {shirt: "shirt", pants: "pants"},
             None,
-            drop_legwear=False,
+            hot_day=False,
         )
         assert resolved == [pants]
 
@@ -718,7 +718,7 @@ class TestIncludeItems:
             {1: shirt, 2: pants},
             {shirt: "shirt", pants: "pants"},
             None,
-            drop_legwear=False,
+            hot_day=False,
         )
         assert resolved == []
 
@@ -743,7 +743,7 @@ class TestIncludeItems:
             {1: shirt, 2: pants},
             {shirt: "shirt", pants: "pants"},
             None,
-            drop_legwear=False,
+            hot_day=False,
         )
         assert resolved == [pants]
 
@@ -861,28 +861,44 @@ class TestIncludeItems:
 
 
 class TestHotDayLegwear:
-    def _resolve(self, kinds, picked, drop_legwear, mandatory=()):
+    def _resolve(self, kinds, picked, hot_day, mandatory=()):
         ids = [uuid4() for _ in kinds]
         resolved = resolve_outfit_items(
             {"items": picked},
             dict(enumerate(ids, start=1)),
             dict(zip(ids, kinds, strict=True)),
             {ids[n - 1] for n in mandatory} or None,
-            drop_legwear=drop_legwear,
+            hot_day,
         )
         return ids, set(resolved)
 
     @pytest.mark.parametrize(
-        ("drop_legwear", "mandatory", "tights_kept"),
+        ("hot_day", "mandatory", "tights_kept"),
         [(True, (), False), (False, (), True), (True, (3,), True)],
         ids=["hot", "not-hot", "hot-but-requested"],
     )
-    def test_drops_only_unrequested_tights_on_a_hot_day(self, drop_legwear, mandatory, tights_kept):
+    def test_drops_only_unrequested_tights_on_a_hot_day(self, hot_day, mandatory, tights_kept):
         ids, kept = self._resolve(
-            ("t-shirt", "skirt", "tights", "sneakers"), [1, 2, 3, 4], drop_legwear, mandatory
+            ("t-shirt", "skirt", "tights", "sneakers"), [1, 2, 3, 4], hot_day, mandatory
         )
         assert (ids[2] in kept) is tights_kept
         assert {ids[0], ids[1], ids[3]} <= kept
+
+    @pytest.mark.parametrize(
+        ("hot", "mandatory", "sweater_kept"),
+        [(False, (), True), (True, (), False), (True, (2,), True)],
+        ids=["not-hot", "hot", "hot-but-requested"],
+    )
+    def test_a_sweater_over_a_tee_is_kept_unless_the_day_is_hot(self, hot, mandatory, sweater_kept):
+        ids, kept = self._resolve(
+            ("t-shirt", "sweater", "jeans", "sneakers"), [1, 2, 3, 4], hot, mandatory
+        )
+        assert (ids[1] in kept) is sweater_kept
+        assert {ids[0], ids[2], ids[3]} <= kept
+
+    def test_a_sweater_worn_alone_stays_on_a_hot_day(self):
+        ids, kept = self._resolve(("sweater", "jeans", "sneakers"), [1, 2, 3], True)
+        assert kept == set(ids)
 
     def test_an_answer_of_only_tights_resolves_to_nothing(self):
         assert self._resolve(("tights",), [1], True)[1] == set()

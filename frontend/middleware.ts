@@ -33,16 +33,9 @@ function belongsToRequest(token: JWT, request: NextRequest): boolean {
   return proxied && rawRemoteUser !== null && token.proxyUser === decodeProxyHeader(rawRemoteUser);
 }
 
-async function sessionToken(request: NextRequest): Promise<JWT | null> {
+function sessionToken(request: NextRequest): Promise<JWT | null> {
   const { name, secure } = sessionCookie();
-  try {
-    return await getToken({ req: request, cookieName: name, secureCookie: secure });
-  } catch (error) {
-    // getToken decodes an Authorization bearer value outside its own error handling, and a
-    // malformed one carries no session.
-    if (error instanceof URIError) return null;
-    throw error;
-  }
+  return getToken({ req: request, cookieName: name, secureCookie: secure });
 }
 
 export async function middleware(request: NextRequest) {

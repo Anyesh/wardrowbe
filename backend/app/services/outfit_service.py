@@ -6,7 +6,7 @@ from typing import TypeVar
 from uuid import UUID
 
 from fastapi import status
-from sqlalchemy import Select, Subquery, and_, exists, func, or_, select, union_all
+from sqlalchemy import ColumnElement, Select, Subquery, and_, exists, func, or_, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -52,6 +52,14 @@ class OutfitListFilters:
 E = TypeVar("E", bound=StrEnum)
 
 
+def _worn_feedback() -> ColumnElement[bool]:
+    return and_(UserFeedback.worn_at.is_not(None), UserFeedback.actually_worn.is_not(False))
+
+
+def worn_outfit_clause() -> ColumnElement[bool]:
+    return Outfit.feedback.has(_worn_feedback())
+
+
 def parse_enum_csv(raw: str, enum_type: type[E]) -> tuple[list[E], list[str]]:
     parsed: list[E] = []
     unknown: list[str] = []
@@ -72,16 +80,12 @@ class WearStats:
     last_worn_at: date | None = None
 
 
-def _is_worn():
-    return and_(UserFeedback.worn_at.is_not(None), UserFeedback.actually_worn.is_not(False))
-
-
 def _wears() -> Subquery:
     # An outfit's wears are its own worn record plus the worn copies made from it by wear-today.
     own = (
         select(Outfit.id.label("outfit_id"), UserFeedback.worn_at)
         .join(UserFeedback, UserFeedback.outfit_id == Outfit.id)
-        .where(_is_worn())
+        .where(_worn_feedback())
     )
     copies = (
         select(Outfit.cloned_from_outfit_id.label("outfit_id"), UserFeedback.worn_at)
@@ -89,7 +93,7 @@ def _wears() -> Subquery:
         .where(
             Outfit.cloned_from_outfit_id.is_not(None),
             Outfit.scheduled_for.is_not(None),
-            _is_worn(),
+            _worn_feedback(),
         )
     )
     return union_all(own, copies).subquery("wears")
@@ -192,7 +196,7 @@ class OutfitService:
             clauses.append(Outfit.source_item_id.is_(None))
 
         if filters.worn is not None:
-            worn = Outfit.feedback.has(_is_worn())
+            worn = worn_outfit_clause()
             clauses.append(worn if filters.worn else ~worn)
 
         if filters.not_worn is not None:

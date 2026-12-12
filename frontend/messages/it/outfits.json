@@ -69,7 +69,10 @@
     "undated": "Non datato",
     "wearToday": "Indossa oggi",
     "wearTodayError": "Impossibile segnare come indossato oggi",
-    "wornCount": "Indossato {count, plural, one {# volta} other {# volte}}"
+    "wornCount": "Indossato {count, plural, one {# volta} other {# volte}}",
+    "wornOnAnotherDay": "Indossato un altro giorno",
+    "logWear": "Registra utilizzo",
+    "wearLogged": "Utilizzo registrato"
   },
   "details": {
     "addedItems": "{count, plural, one {# capo aggiunto dall’IA} other {# capi aggiunti dall’IA}}",

@@ -240,7 +240,8 @@
       "logWear": "Registra utilizzo",
       "wearLogged": "Utilizzo registrato",
       "wearLogError": "Impossibile registrare l'utilizzo",
-      "washed": "Capo segnato come lavato"
+      "washed": "Capo segnato come lavato",
+      "logEarlierWear": "Registra un utilizzo in una data precedente"
     },
     "brand": "Marca",
     "name": "Nome",

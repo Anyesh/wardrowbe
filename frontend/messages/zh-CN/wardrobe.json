@@ -240,7 +240,8 @@
       "logWear": "记录穿着",
       "wearLogged": "已记录穿着",
       "wearLogError": "记录穿着失败",
-      "washed": "单品已标记为已清洗"
+      "washed": "单品已标记为已清洗",
+      "logEarlierWear": "记录更早日期的穿着"
     },
     "brand": "品牌",
     "name": "名称",

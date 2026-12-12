@@ -14,6 +14,7 @@ import { formatDateKey } from '@/lib/utils';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/lib/pagination';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { invalidateEveryItemWearCache, invalidateOutfitCaches } from '@/lib/hooks/cache-invalidation';
+import { SUGGESTION_SOURCES } from '@/lib/outfits/outfit-response';
 
 export type {
   FeedbackSummary,
@@ -170,6 +171,9 @@ export function useAcceptOutfit() {
     onSuccess: (_, outfitId) => {
       invalidateOutfitCaches(queryClient, outfitId);
     },
+    onError: (_, outfitId) => {
+      invalidateOutfitCaches(queryClient, outfitId);
+    },
   });
 }
 
@@ -179,6 +183,9 @@ export function useRejectOutfit() {
   return useMutation({
     mutationFn: (outfitId: string) => api.post<Outfit>(`/outfits/${outfitId}/reject`),
     onSuccess: (_, outfitId) => {
+      invalidateOutfitCaches(queryClient, outfitId);
+    },
+    onError: (_, outfitId) => {
       invalidateOutfitCaches(queryClient, outfitId);
     },
   });
@@ -309,6 +316,8 @@ export function usePendingOutfits(limit = 3) {
     page: '1',
     page_size: String(limit),
     status: 'pending',
+    source: SUGGESTION_SOURCES.join(','),
+    worn: 'false',
   };
 
   return useQuery({
