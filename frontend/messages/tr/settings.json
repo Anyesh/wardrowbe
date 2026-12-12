@@ -1,0 +1,150 @@
+{
+  "account": {
+    "description": "Profil bilgilerin",
+    "email": "E-posta",
+    "name": "Ad",
+    "title": "Hesap"
+  },
+  "aiEndpoints": {
+    "active": "Etkin",
+    "addEndpoint": "Bağlantı Ekle",
+    "connected": "Bağlandı",
+    "description": "Görsel analiz için yapay zekâ bağlantılarını ayarla. Bağlantılar yukarıdan aşağıya sırayla denenir.",
+    "disabled": "Devre dışı",
+    "error": "Hata",
+    "fallbackName": "Bağlantı {number}",
+    "fields": {
+      "name": "Ad",
+      "textModel": "Metin Modeli",
+      "url": "Adres",
+      "visionModel": "Görsel Modeli"
+    },
+    "modelsAvailable": "{count, plural, one {{count} model kullanılabilir} other {{count} model kullanılabilir}}",
+    "moveDown": "{name} bağlantısını aşağı taşı",
+    "moveUp": "{name} bağlantısını yukarı taşı",
+    "noEndpoints": "Özel bağlantı ayarlanmamış. Sunucunun varsayılan ayarları kullanılıyor.",
+    "placeholders": {
+      "name": "ör. Yerel Ollama"
+    },
+    "removeEndpoint": "{name} bağlantısını kaldır",
+    "testConnection": "Bağlantıyı Test Et",
+    "testFailed": "Bağlantı test edilemedi",
+    "textModels": "Metin: {models}",
+    "title": "Yapay Zekâ Bağlantıları",
+    "visionModels": "Görsel: {models}"
+  },
+  "body": {
+    "bodyLabel": "Vücut",
+    "description": "Yapay zekânın sana daha iyi oturan kombinler önermesine yardım et",
+    "errors": {
+      "positiveNumber": "{field} pozitif bir sayı olmalı"
+    },
+    "fields": {
+      "chest": "Göğüs",
+      "height": "Boy",
+      "hips": "Kalça",
+      "inseam": "İç bacak boyu",
+      "waist": "Bel",
+      "weight": "Kilo"
+    },
+    "imperial": "İngiliz (inç/lb)",
+    "metric": "Metrik (cm/kg)",
+    "saveError": "Ölçüler kaydedilemedi",
+    "saveMeasurements": "Ölçüleri Kaydet",
+    "saved": "Ölçüler kaydedildi",
+    "sizeFields": {
+      "dressSize": "Elbise Bedeni",
+      "pantsSize": "Pantolon Bedeni",
+      "shirtSize": "Gömlek Bedeni",
+      "shoeSize": "Ayakkabı Numarası"
+    },
+    "sizePlaceholders": {
+      "dress_size": "ör. 38",
+      "pants_size": "ör. W32 L32, 48",
+      "shirt_size": "ör. M, L, XL",
+      "shoe_size": "ör. 43"
+    },
+    "sizesLabel": "Bedenler",
+    "title": "Vücut Ölçüleri",
+    "unitSystem": "Birim Sistemi"
+  },
+  "colors": {
+    "colorsToAvoid": "Kaçınılacak Renkler",
+    "description": "Önerilerde sevdiğin ve kaçınmak istediğin renkleri seç",
+    "favoriteColors": "Favori Renkler"
+  },
+  "confirmReset": "Tüm tercihleri varsayılana döndürmek istediğine emin misin?",
+  "location": {
+    "approximateDetected": "Yaklaşık konum dolduruldu. Kontrol et, sonra kaydet.",
+    "approximateDetectedWithReason": "{reason} Yaklaşık konum dolduruldu. Kontrol et, sonra kaydet.",
+    "cityLabel": "Şehir / Konum Adı (isteğe bağlı)",
+    "cityPlaceholder": "ör. Samsun",
+    "description": "Havaya göre kombin önerileri için konumunu ayarla",
+    "detected": "Konum bulundu. Kontrol et, sonra kaydet.",
+    "errors": {
+      "geolocationDenied": "Konum erişimi reddedildi.",
+      "geolocationFailedGeneric": "Tam konum alınamadı.",
+      "geolocationTimeout": "Konum isteği zaman aşımına uğradı.",
+      "geolocationUnavailable": "Konum şu an kullanılamıyor.",
+      "geolocationUnsupported": "Tarayıcın konum özelliğini desteklemiyor.",
+      "invalidCoordinates": "Lütfen geçerli enlem ve boylam değerleri gir",
+      "latitudeRange": "Enlem -90 ile 90 arasında olmalı",
+      "longitudeRange": "Boylam -180 ile 180 arasında olmalı",
+      "saveFailed": "Konum kaydedilemedi. Lütfen tekrar dene.",
+      "unableToDetect": "Konumun bulunamadı."
+    },
+    "latitude": "Enlem",
+    "longitude": "Boylam",
+    "required": "Havaya göre kombin önerileri için konum gerekli.",
+    "saveLocation": "Konumu Kaydet",
+    "saved": "Konum ve saat dilimi kaydedildi",
+    "selectTimezone": "Saat dilimi seç",
+    "timezone": "Saat Dilimi",
+    "title": "Konum",
+    "useMyLocation": "Konumumu Kullan"
+  },
+  "recommendations": {
+    "avoidRepeatDays": "Tekrar Önerme Aralığı (gün)",
+    "defaultOccasion": "Varsayılan Ortam",
+    "description": "Kombin önerilerinin nasıl oluşturulacağını ayarla",
+    "no": "Hayır",
+    "preferUnderused": "Az Giyilen Parçalara Öncelik Ver",
+    "title": "Öneri Ayarları",
+    "varietyLevel": "Çeşitlilik",
+    "varietyOptions": {
+      "high": "Yüksek (yeni kombinler dene)",
+      "low": "Düşük (favorilerden şaşma)",
+      "moderate": "Orta"
+    },
+    "yes": "Evet"
+  },
+  "reset": "Sıfırla",
+  "styleProfile": {
+    "description": "Kombin önerilerinde her tarzı ne kadar sevdiğini ayarla",
+    "title": "Tarz Profili"
+  },
+  "subtitle": "Tercihlerini ve hesap ayarlarını yönet",
+  "temperature": {
+    "celsius": "Santigrat",
+    "coldThreshold": "Soğuk Eşiği ({unit})",
+    "description": "Önerilerin havaya nasıl uyum sağlayacağını ayarla",
+    "fahrenheit": "Fahrenhayt",
+    "hotThreshold": "Sıcak Eşiği ({unit})",
+    "layering": "Katman Tercihi",
+    "layeringOptions": {
+      "heavy": "Çok",
+      "minimal": "Az",
+      "moderate": "Orta"
+    },
+    "sensitivity": "Sıcaklık Hassasiyeti",
+    "sensitivityOptions": {
+      "high": "Çabuk üşürüm",
+      "low": "Çabuk ısınırım",
+      "normal": "Normal"
+    },
+    "title": "Sıcaklık ve Konfor",
+    "unit": "Sıcaklık Birimi"
+  },
+  "title": "Ayarlar",
+  "unsavedChanges": "Kaydedilmemiş değişikliklerin var. Bu sayfadan çıkılsın mı?"
+}

@@ -1,0 +1,37 @@
+{
+  "allItemTypes": "Tüm parça türleri",
+  "card": {
+    "badge": "Eşleşme",
+    "builtAround": "Merkezdeki parça:",
+    "deleteError": "Eşleşme silinemedi",
+    "deletePairing": "Eşleşmeyi sil",
+    "deleted": "Eşleşme silindi",
+    "externalBadge": "Harici",
+    "rateThisPairing": "Bu Eşleşmeyi Puanla",
+    "tip": "İpucu:",
+    "updateRating": "Puanı Güncelle"
+  },
+  "empty": {
+    "description": "Gardırobundan bir parça seç ve \"Uyumlu kombinler bul\" ile birlikte iyi duran kombinleri keşfet.",
+    "goToWardrobe": "Gardıroba Git",
+    "title": "Henüz eşleşme yok"
+  },
+  "generate": {
+    "colorAndType": "{color} {type}",
+    "description": "Yapay zekâ bu parçayı içeren tam kombinler oluşturacak",
+    "failed": "Eşleşmeler oluşturulamadı",
+    "generate": "Kombin Oluştur",
+    "generating": "Oluşturuluyor...",
+    "numOutfits": "Kombin sayısı",
+    "numOutfitsDesc": "Daha fazla kombin = daha fazla çeşit, ama oluşturması daha uzun sürer",
+    "success": "{count, plural, one {{count} kombin oluşturuldu!} other {{count} kombin oluşturuldu!}}",
+    "successDesc": "Eşleşmeler bölümünden görebilirsin",
+    "title": "Uyumlu Kombinler Bul",
+    "viewPairings": "Eşleşmeleri Gör"
+  },
+  "itemTypeOption": "{type} ({count})",
+  "loadError": "Eşleşmeler yüklenemedi. Lütfen tekrar dene.",
+  "pairingCount": "{count, plural, one {{count} eşleşme} other {{count} eşleşme}}",
+  "subtitle": "Parçalarının etrafında kurulmuş, yapay zekâ ile oluşturulmuş kombinler",
+  "title": "Eşleşmeler"
+}

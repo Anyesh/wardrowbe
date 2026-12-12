@@ -1,0 +1,80 @@
+{
+  "complete": {
+    "description": "Gardırobun hazır. Kıyafetlerini eklemeye başla ve sana özel kombin önerileri al!",
+    "finishing": "Tamamlanıyor...",
+    "goToDashboard": "Panoya Git",
+    "setupFailed": "Kurulum tamamlanamadı. Lütfen tekrar dene.",
+    "title": "Her Şey Hazır!"
+  },
+  "family": {
+    "createFamily": "Aile Oluştur",
+    "createFamilyDesc": "Yeni bir aile kur",
+    "description": "Gardırop deneyimini paylaşmak için bir aile oluştur ya da bir aileye katıl",
+    "error": "Aile kurulamadı. Lütfen tekrar dene.",
+    "familyName": "Aile Adı",
+    "familyNamePlaceholder": "ör. Yılmaz Ailesi",
+    "inviteCode": "Davet Kodu",
+    "inviteCodePlaceholder": "ör. ABC123XY",
+    "joinFamily": "Aileye Katıl",
+    "joinFamilyDesc": "Davet kodu kullan",
+    "joinSuccess": "Aileye başarıyla katıldın!",
+    "success": "Aile başarıyla oluşturuldu!",
+    "title": "Aile Kurulumu"
+  },
+  "firstItem": {
+    "addToWardrobe": "Gardıroba Ekle",
+    "chooseDifferentPhoto": "Başka Fotoğraf Seç",
+    "description": "Bir kıyafetin fotoğrafını çek ya da yükle",
+    "formatHint": "PNG, JPG ya da HEIC",
+    "previewAlt": "Önizleme",
+    "title": "İlk Parçanı Ekle",
+    "typeLabel": "Bu ne tür bir kıyafet?",
+    "typePlaceholder": "Tür seç...",
+    "uploadError": "Parça yüklenemedi. Lütfen tekrar dene.",
+    "uploadPrompt": "Yüklemek ya da fotoğraf çekmek için tıkla",
+    "uploadSuccess": "Parça gardırobuna eklendi!"
+  },
+  "location": {
+    "cityLabel": "Şehir/Konum Adı",
+    "cityPlaceholder": "ör. Samsun",
+    "description": "Bunu havaya uygun kombin önerileri sunmak için kullanıyoruz",
+    "detectLocation": "Konumumu Bul",
+    "locationError": "Konum bulunamadı. Lütfen elle gir.",
+    "locationSuccess": "Konum ayarlandı!",
+    "orManual": "Ya da elle gir",
+    "saveError": "Konum kaydedilemedi. Lütfen tekrar dene.",
+    "title": "Konumun"
+  },
+  "skipForNow": "Şimdilik atla",
+  "steps": {
+    "family": "Aile",
+    "firstItem": "İlk Parça",
+    "location": "Konum",
+    "style": "Tarz",
+    "welcome": "Hoş Geldin"
+  },
+  "style": {
+    "colorsToAvoid": "Kaçınılacak Renkler",
+    "colorsToAvoidDesc": "Giymemeyi tercih ettiğin renklere dokun",
+    "description": "Tarz tercihlerini anlamamıza yardım et",
+    "favoriteColors": "Favori Renkler",
+    "favoriteColorsDesc": "Giymeyi sevdiğin renklere dokun",
+    "percentValue": "%{value}",
+    "saveError": "Tarz tercihleri kaydedilemedi.",
+    "saveSuccess": "Tarz tercihleri kaydedildi!",
+    "styleProfile": "Tarz Profili",
+    "styleProfileDesc": "Her tarzı ne kadar sevdiğini ayarla",
+    "title": "Tarzın"
+  },
+  "welcome": {
+    "description": "Dijital gardırobunu birkaç adımda kuralım.",
+    "feature1": "Kıyafetlerinin fotoğrafını çek",
+    "feature1Desc": "Yapay zekâ renkleri, tarzları ve daha fazlasını otomatik etiketler",
+    "feature2": "Sana özel kombinler al",
+    "feature2Desc": "Havaya ve tarzına göre günlük öneriler",
+    "feature3": "Ailenle paylaş",
+    "feature3Desc": "Herkesin kendine özel bir gardırobu olabilir",
+    "getStarted": "Başla",
+    "greeting": "Wardrowbe'ye hoş geldin{name}!"
+  }
+}
