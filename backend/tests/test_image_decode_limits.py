@@ -182,7 +182,7 @@ class TestSaveAllSizesResizesFromSource:
         source = Image.new("RGB", (2000, 2000), (10, 200, 30))
         (tmp_path / "u").mkdir()
 
-        paths = svc._save_all_sizes(source, "u/item.jpg")
+        paths = svc._write_variants(source, "u")
 
         assert Image.open(tmp_path / paths["image_path"]).size == (2000, 2000)
         assert Image.open(tmp_path / paths["medium_path"]).size == (800, 800)
