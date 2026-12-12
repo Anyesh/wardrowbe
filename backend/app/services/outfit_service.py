@@ -5,7 +5,7 @@ from typing import TypeVar
 from uuid import UUID
 
 from fastapi import status
-from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -42,6 +42,15 @@ class OutfitListFilters:
 
 
 E = TypeVar("E", bound=StrEnum)
+
+
+def worn_outfit_clause() -> ColumnElement[bool]:
+    return Outfit.feedback.has(
+        and_(
+            UserFeedback.worn_at.is_not(None),
+            UserFeedback.actually_worn.is_not(False),
+        )
+    )
 
 
 def parse_enum_csv(raw: str, enum_type: type[E]) -> tuple[list[E], list[str]]:
@@ -137,12 +146,7 @@ class OutfitService:
             clauses.append(Outfit.source_item_id.is_(None))
 
         if filters.worn is not None:
-            worn = Outfit.feedback.has(
-                and_(
-                    UserFeedback.worn_at.is_not(None),
-                    UserFeedback.actually_worn.is_not(False),
-                )
-            )
+            worn = worn_outfit_clause()
             clauses.append(worn if filters.worn else ~worn)
 
         if filters.item_type:

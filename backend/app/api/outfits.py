@@ -33,7 +33,12 @@ from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
-from app.services.outfit_service import OutfitListFilters, OutfitService, parse_enum_csv
+from app.services.outfit_service import (
+    OutfitListFilters,
+    OutfitService,
+    parse_enum_csv,
+    worn_outfit_clause,
+)
 from app.services.recommendation_service import (
     AIRecommendationError,
     InsufficientWardrobeError,
@@ -746,15 +751,10 @@ async def get_outfit(
     )
 
 
-@router.post("/{outfit_id}/accept", response_model=OutfitResponse)
-async def accept_outfit(
-    outfit_id: UUID,
-    db: DbSession,
-    current_user: Annotated[User, Depends(get_current_user)],
-) -> OutfitResponse:
+async def get_outfit_awaiting_response(db: AsyncSession, outfit_id: UUID, user_id: UUID) -> Outfit:
     query = (
-        select(Outfit)
-        .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
+        select(Outfit, worn_outfit_clause())
+        .where(and_(Outfit.id == outfit_id, Outfit.user_id == user_id))
         .options(
             selectinload(Outfit.items).selectinload(OutfitItem.item),
             selectinload(Outfit.feedback),
@@ -762,16 +762,31 @@ async def accept_outfit(
         )
     )
 
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
+    row = (await db.execute(query)).one_or_none()
 
-    if not outfit:
+    if not row:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
+    outfit, is_worn = row
+    if is_worn or outfit.source == OutfitSource.manual:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT,
+            "OUTFIT_NOT_AWAITING_RESPONSE",
+            "Outfit is worn or made in the studio and cannot be accepted or dismissed",
+        )
+    return outfit
+
+
+@router.post("/{outfit_id}/accept", response_model=OutfitResponse)
+async def accept_outfit(
+    outfit_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitResponse:
+    outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
     outfit.status = OutfitStatus.accepted
     outfit.responded_at = datetime.utcnow()
     await db.commit()
-    await db.refresh(outfit)
 
     return outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)
@@ -784,26 +799,10 @@ async def reject_outfit(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> OutfitResponse:
-    query = (
-        select(Outfit)
-        .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
-        .options(
-            selectinload(Outfit.items).selectinload(OutfitItem.item),
-            selectinload(Outfit.feedback),
-            selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
-        )
-    )
-
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
-
-    if not outfit:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
-
+    outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
     outfit.status = OutfitStatus.rejected
     outfit.responded_at = datetime.utcnow()
     await db.commit()
-    await db.refresh(outfit)
 
     await clear_suggestions(current_user.id, outfit.occasion)
 
@@ -852,18 +851,20 @@ async def submit_feedback(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> FeedbackResponse:
     query = (
-        select(Outfit)
+        select(Outfit, worn_outfit_clause())
         .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
         .options(
             selectinload(Outfit.feedback), selectinload(Outfit.items).selectinload(OutfitItem.item)
         )
     )
 
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
+    row = (await db.execute(query)).one_or_none()
 
-    if not outfit:
+    if not row:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
+
+    outfit, was_worn = row
+    awaiting_response = not was_worn and outfit.source != OutfitSource.manual
 
     if outfit.feedback:
         feedback = outfit.feedback
@@ -872,7 +873,7 @@ async def submit_feedback(
         outfit.feedback = feedback
         db.add(feedback)
 
-    if request.accepted is not None:
+    if request.accepted is not None and awaiting_response:
         feedback.accepted = request.accepted
         outfit.status = OutfitStatus.accepted if request.accepted else OutfitStatus.rejected
         outfit.responded_at = datetime.utcnow()

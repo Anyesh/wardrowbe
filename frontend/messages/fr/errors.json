@@ -108,6 +108,7 @@
   "OUTFIT_INCOMPLETE": "L'IA a proposé une tenue que votre garde-robe ne peut pas compléter. Veuillez réessayer.",
   "OUTFIT_IS_TEMPLATE": "Les modèles du lookbook ne peuvent pas être notés. Portez d'abord la tenue.",
   "OUTFIT_ITEM_OWNERSHIP": "Un ou plusieurs de ces articles ne font pas partie de votre garde-robe.",
+  "OUTFIT_NOT_AWAITING_RESPONSE": "Cette tenue a déjà été portée ou a été créée dans le studio : elle ne peut être ni acceptée ni ignorée.",
   "OUTFIT_NOT_FOUND": "Tenue introuvable",
   "OUTFIT_NOT_TEMPLATE": "Seuls les modèles du lookbook peuvent être portés depuis ici.",
   "OUTFIT_WORN_IMMUTABLE": "Cette tenue a déjà été portée et ne peut plus être modifiée. Créez plutôt une nouvelle entrée dans le lookbook.",

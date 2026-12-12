@@ -108,6 +108,7 @@
   "OUTFIT_INCOMPLETE": "The AI suggested an outfit your wardrobe can't complete. Please try again.",
   "OUTFIT_IS_TEMPLATE": "Lookbook templates can't be rated. Wear the outfit first.",
   "OUTFIT_ITEM_OWNERSHIP": "One or more of these items aren't in your wardrobe.",
+  "OUTFIT_NOT_AWAITING_RESPONSE": "This outfit is already worn or was made in the studio, so it can't be accepted or dismissed.",
   "OUTFIT_NOT_FOUND": "Outfit not found",
   "OUTFIT_NOT_TEMPLATE": "Only lookbook templates can be worn from here.",
   "OUTFIT_WORN_IMMUTABLE": "This outfit has already been worn and can't be changed. Create a new lookbook entry instead.",
