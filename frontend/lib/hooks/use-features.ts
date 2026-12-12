@@ -12,6 +12,7 @@ interface Features {
   max_upload_size_mb: number;
   max_bulk_upload_count?: number;
   ai_ui_enabled?: boolean;
+  scheduled_outfits?: boolean;
 }
 
 // An upload waits on this request before its first chunk, so a server that never answers
@@ -51,6 +52,14 @@ export function useFeatures() {
 export function useAiUiEnabled(): boolean | undefined {
   const { data, isError } = useFeatures();
   if (data) return data.ai_ui_enabled !== false;
+  return isError ? true : undefined;
+}
+
+// Scheduled outfits come from the internal text model, whatever AI_UI_ENABLED says, so the
+// worker skips every schedule when it is off. Unknown and failed answers read as useAiUiEnabled's.
+export function useScheduledOutfitsEnabled(): boolean | undefined {
+  const { data, isError } = useFeatures();
+  if (data) return data.scheduled_outfits !== false;
   return isError ? true : undefined;
 }
 

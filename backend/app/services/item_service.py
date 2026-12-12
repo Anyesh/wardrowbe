@@ -617,6 +617,9 @@ class ItemService:
         item.archived_at = datetime.now(UTC)
         item.archive_reason = reason
         item.status = ItemStatus.archived
+        item.processing_kind = None
+        item.ai_job_id = None
+        item.ai_started_at = None
         await self.db.flush()
         # Re-fetch with eager loading to ensure relationships are properly loaded
         result = await self.get_by_id(item.id, item.user_id)
@@ -669,6 +672,17 @@ class ItemService:
                 if item.wash_interval is not None
                 else DEFAULT_WASH_INTERVALS.get(item.type, 3)
             )
+            # A wear dated before the last wash was washed out already.
+            since_wash = case(
+                (
+                    and_(
+                        ClothingItem.last_washed_at.is_not(None),
+                        ClothingItem.last_washed_at > worn_at,
+                    ),
+                    0,
+                ),
+                else_=1,
+            )
             # Updated in SQL so that concurrent wears both count, and last_worn_at only moves
             # forward when an older wear is logged late.
             await self.db.execute(
@@ -679,8 +693,8 @@ class ItemService:
                     last_worn_at=func.greatest(
                         func.coalesce(ClothingItem.last_worn_at, worn_at), worn_at
                     ),
-                    wears_since_wash=ClothingItem.wears_since_wash + 1,
-                    needs_wash=ClothingItem.wears_since_wash + 1 >= effective_interval,
+                    wears_since_wash=ClothingItem.wears_since_wash + since_wash,
+                    needs_wash=ClothingItem.wears_since_wash + since_wash >= effective_interval,
                 )
             )
             history = ItemHistory(
@@ -749,10 +763,10 @@ class ItemService:
         )
         self.db.add(wash)
 
-        # Reset wash tracking
-        item.wears_since_wash = 0
-        item.last_washed_at = washed_at
-        item.needs_wash = False
+        if item.last_washed_at is None or washed_at >= item.last_washed_at:
+            item.wears_since_wash = 0
+            item.last_washed_at = washed_at
+            item.needs_wash = False
 
         await self.db.flush()
         await self.db.refresh(wash)

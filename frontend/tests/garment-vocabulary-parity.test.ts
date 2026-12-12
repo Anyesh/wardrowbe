@@ -8,6 +8,7 @@ import {
   COLOR_ALIASES,
   FORMALITY_VALUES,
   ITEM_ROLE,
+  LAYERABLE_TOP_TYPES,
   MATERIAL_VALUES,
   OCCASION_VALUES,
   ROLE_VALUES,
@@ -18,7 +19,7 @@ import { FEATURED_OCCASIONS, CLOTHING_TYPES } from '@/lib/types';
 const VOCABULARY_PATH = resolve(__dirname, '..', '..', 'backend', 'app', 'data', 'garment_vocabulary.json');
 const vocabulary = JSON.parse(readFileSync(VOCABULARY_PATH, 'utf8')) as {
   roles: string[];
-  types: Array<{ value: string; role: string; subtypes?: string[] }>;
+  types: Array<{ value: string; role: string; subtypes?: string[]; layerable?: boolean }>;
   materials: string[];
   formality: string[];
   occasions: Array<{ value: string; formality?: string[] }>;
@@ -42,6 +43,9 @@ describe('garment vocabulary', () => {
     expect(CLOTHING_COLORS).toEqual(vocabulary.colors);
     expect(COLOR_ALIASES).toEqual(vocabulary.color_aliases);
     expect([...ROLE_VALUES]).toEqual(vocabulary.roles);
+    expect([...LAYERABLE_TOP_TYPES]).toEqual(
+      vocabulary.types.filter((t) => t.layerable).map((t) => t.value),
+    );
     expect(CLOTHING_SUBTYPES).toEqual(
       Object.fromEntries(vocabulary.types.filter((t) => t.subtypes).map((t) => [t.value, t.subtypes])),
     );
