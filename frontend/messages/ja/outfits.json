@@ -40,6 +40,7 @@
     "pairing": "ペアリング",
     "replacement": "差し替え",
     "studio": "スタジオ",
+    "wearSummary": "{count, plural, =0 {まだ着ていません} other {# 回着用、最終 {date}}}",
     "woreInsteadFallback": "{occasion}(代わりに着用)",
     "worn": "着用済み"
   },
@@ -98,6 +99,7 @@
     "ai": "AIの提案はまだありません。",
     "all": "コーデはまだありません。最初の一着を作りましょう！",
     "myLooks": "ルックブックのテンプレートはまだありません。",
+    "notWorn": "未着用のルックブックのコーデはありません。",
     "pairings": "ペアリングはまだありません。",
     "replacements": "差し替えコーデはまだありません。",
     "worn": "着用したコーデはまだありません。"
@@ -106,6 +108,7 @@
     "ai": "AI",
     "all": "すべて",
     "lookbook": "ルックブック",
+    "notWorn": "未着用",
     "pairings": "ペアリング",
     "replacements": "差し替え",
     "worn": "着用済み"
@@ -170,6 +173,12 @@
   },
   "newOutfit": "新しいコーデ",
   "search": "ルックブックを検索...",
+  "sort": {
+    "label": "ルックブックの並べ替え",
+    "leastWorn": "着用回数が少ない順",
+    "newest": "新しい順",
+    "wornLongestAgo": "最後に着てから長い順"
+  },
   "subtitle": "あなたのコーデ、着用履歴、AIの提案",
   "title": "コーデ",
   "totalCount": "合計 {count}",

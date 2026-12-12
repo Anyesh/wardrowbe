@@ -40,6 +40,7 @@
     "pairing": "Pairing",
     "replacement": "Replacement",
     "studio": "Studio",
+    "wearSummary": "{count, plural, =0 {Not worn yet} one {Worn once, last {date}} other {Worn # times, last {date}}}",
     "woreInsteadFallback": "{occasion} (wore instead)",
     "worn": "Worn"
   },
@@ -98,6 +99,7 @@
     "ai": "No AI suggestions yet.",
     "all": "No outfits yet. Create your first look!",
     "myLooks": "No lookbook templates yet.",
+    "notWorn": "No unworn lookbook looks.",
     "pairings": "No pairings yet.",
     "replacements": "No replacement outfits yet.",
     "worn": "No worn outfits yet."
@@ -106,6 +108,7 @@
     "ai": "AI",
     "all": "All",
     "lookbook": "Lookbook",
+    "notWorn": "Not worn yet",
     "pairings": "Pairings",
     "replacements": "Replacements",
     "worn": "Worn"
@@ -170,6 +173,12 @@
   },
   "newOutfit": "New Outfit",
   "search": "Search lookbook...",
+  "sort": {
+    "label": "Sort lookbook",
+    "leastWorn": "Least worn",
+    "newest": "Newest first",
+    "wornLongestAgo": "Worn longest ago"
+  },
   "subtitle": "Your looks, worn outfits, and AI suggestions",
   "title": "Outfits",
   "totalCount": "{count} total",

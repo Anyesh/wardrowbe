@@ -358,6 +358,8 @@ export interface Outfit {
   family_rating_average: number | null;
   family_rating_count: number | null;
   is_starter_suggestion: boolean;
+  wear_count?: number | null;
+  last_worn_at?: string | null;
   created_at: string;
 }
 
