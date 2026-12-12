@@ -145,5 +145,7 @@
   "pageLoad": {
     "description": "Beim Laden dieses Inhalts ist ein Fehler aufgetreten. Möglicherweise ist es nur ein vorübergehendes Problem.",
     "title": "Seite konnte nicht geladen werden"
-  }
+  },
+  "WASH_DATE_IN_FUTURE": "Ein Waschen kann nicht nach heute datiert werden.",
+  "WORN_DATE_IN_FUTURE": "Ein Tragen kann nicht nach heute datiert werden."
 }

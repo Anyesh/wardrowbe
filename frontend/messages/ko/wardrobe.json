@@ -240,7 +240,8 @@
       "logWear": "착용 기록",
       "wearLogged": "착용을 기록했어요",
       "wearLogError": "착용 기록 실패",
-      "washed": "세탁 완료로 표시되었어요"
+      "washed": "세탁 완료로 표시되었어요",
+      "logEarlierWear": "이전 날짜의 착용 기록"
     },
     "brand": "브랜드",
     "name": "이름",

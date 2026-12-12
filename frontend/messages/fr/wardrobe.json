@@ -240,7 +240,8 @@
       "logWear": "Noter un port",
       "wearLogged": "Port enregistré",
       "wearLogError": "Échec de l'enregistrement du port",
-      "washed": "Article marqué comme lavé"
+      "washed": "Article marqué comme lavé",
+      "logEarlierWear": "Enregistrer un port à une date antérieure"
     },
     "brand": "Marque",
     "name": "Nom",

@@ -145,5 +145,7 @@
   "pageLoad": {
     "description": "載入此內容時發生錯誤，這可能是暫時性的問題。",
     "title": "載入此頁面失敗"
-  }
+  },
+  "WASH_DATE_IN_FUTURE": "洗滌日期不能晚於今天。",
+  "WORN_DATE_IN_FUTURE": "穿著日期不能晚於今天。"
 }

@@ -57,7 +57,7 @@ from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.scales import RATING_MAX, RATING_MIN
 from app.utils.signed_urls import sign_optional
-from app.utils.timezone import get_user_today
+from app.utils.timezone import WornDateInFutureError, get_user_today
 
 logger = logging.getLogger(__name__)
 
@@ -922,6 +922,8 @@ async def submit_feedback(
                     "OUTFIT_ITEM_OWNERSHIP",
                     "One or more items do not belong to you",
                 ) from None
+            except WornDateInFutureError as e:
+                raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await db.refresh(feedback)
@@ -1196,6 +1198,8 @@ async def create_studio_outfit(
             "OUTFIT_ITEM_OWNERSHIP",
             "One or more items do not belong to you",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, outfit.id, current_user.id)
@@ -1237,6 +1241,8 @@ async def create_wore_instead_outfit(
             "OUTFIT_ITEM_OWNERSHIP",
             "One or more items do not belong to you",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, replacement.id, current_user.id)
@@ -1304,6 +1310,8 @@ async def wear_outfit_today(
             "OUTFIT_NOT_TEMPLATE",
             "wear-today requires a lookbook template",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, wear.id, current_user.id)

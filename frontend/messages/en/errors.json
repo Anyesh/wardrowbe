@@ -145,5 +145,7 @@
   "pageLoad": {
     "description": "We encountered an error loading this content. This might be a temporary issue.",
     "title": "Failed to load this page"
-  }
+  },
+  "WASH_DATE_IN_FUTURE": "A wash can't be dated after today.",
+  "WORN_DATE_IN_FUTURE": "A wear can't be dated after today."
 }
