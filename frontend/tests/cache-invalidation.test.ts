@@ -192,6 +192,12 @@ describe('mutation cache invalidation', () => {
       [...OUTFIT_AND_LISTS, ...EVERY_ITEM_WEAR],
     ],
     [
+      "useSubmitFeedback (didn't wear)",
+      () =>
+        invalidatedKeys(useSubmitFeedback, { outfitId: 'o1', feedback: { actually_worn: false } }),
+      [...OUTFIT_AND_LISTS, ...EVERY_ITEM_WEAR],
+    ],
+    [
       'useCreateStudioOutfit',
       () => invalidatedKeys(useCreateStudioOutfit, { items: ['i1'], occasion: 'casual' }),
       [['outfits'], ['analytics'], ['learning']],
