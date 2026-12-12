@@ -781,9 +781,10 @@ class AIService:
                             "model": endpoint.text_model,
                             "messages": messages,
                             "stream": False,
-                            "temperature": 0.4,
                             "max_tokens": self.settings.ai_max_tokens,
                         }
+                        if self.settings.ai_text_temperature is not None:
+                            request_body["temperature"] = self.settings.ai_text_temperature
                         if use_reasoning_effort and current_reasoning_effort:
                             request_body["reasoning_effort"] = current_reasoning_effort
 
