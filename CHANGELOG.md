@@ -5,6 +5,47 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.15.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.14.0...wardrowbe-v1.15.0) (2026-12-12)
+
+
+### ✨ Features
+
+* **wardrobe:** export the wardrobe as an AI assistant skill or a catalogue ([#346](https://github.com/Anyesh/wardrowbe/issues/346)) ([7baa5c0](https://github.com/Anyesh/wardrowbe/commit/7baa5c0383112acd1cb61cc64a96eaff19dd1a72))
+* let users mark items as "don't suggest in outfits" ([#334](https://github.com/Anyesh/wardrowbe/issues/334)) ([30d1cd0](https://github.com/Anyesh/wardrowbe/commit/30d1cd09ccaa53862a9d2a8b9108ff8ceb6ed73c))
+* let a sweater or sweatshirt layer over a base top ([#385](https://github.com/Anyesh/wardrowbe/issues/385)) ([29bb8a2](https://github.com/Anyesh/wardrowbe/commit/29bb8a2a6143b1d7a476ec1652d91d5bbbad3a1d))
+* log an item or outfit wear on an earlier date ([#386](https://github.com/Anyesh/wardrowbe/issues/386)) ([a175ebe](https://github.com/Anyesh/wardrowbe/commit/a175ebe7fddbdc1a87acfe9fc9cb3352c444a39b))
+* show wear count on lookbook cards, and filter and sort the lookbook by wear ([#383](https://github.com/Anyesh/wardrowbe/issues/383)) ([81fdd2e](https://github.com/Anyesh/wardrowbe/commit/81fdd2e3dabeb39dccd0d9c492236329b4e0d04d))
+* list the outfits and pairings that use an item ([#384](https://github.com/Anyesh/wardrowbe/issues/384)) ([919383f](https://github.com/Anyesh/wardrowbe/commit/919383ff18f91ba0c11be9ea4985024436795be2))
+
+
+### 🐛 Bug Fixes
+
+* run the dev frontend container as the host user so bind-mounted files keep their owner ([#362](https://github.com/Anyesh/wardrowbe/issues/362)) ([fb0e8f7](https://github.com/Anyesh/wardrowbe/commit/fb0e8f7132cf7e57465b2601141c30fe845b0fb5))
+* give icon-only buttons across the app translated accessible names ([#365](https://github.com/Anyesh/wardrowbe/issues/365)) ([8590ba7](https://github.com/Anyesh/wardrowbe/commit/8590ba792ac19d1e4a98376fbb1998b83c57fa0e))
+* run single-item background removal on the image worker ([#367](https://github.com/Anyesh/wardrowbe/issues/367)) ([0cc0d83](https://github.com/Anyesh/wardrowbe/commit/0cc0d83edfd63be2632b8470898e920281fbf1c7))
+* send queued bulk uploads from in-memory copies of the files ([#381](https://github.com/Anyesh/wardrowbe/issues/381)) ([0ca276a](https://github.com/Anyesh/wardrowbe/commit/0ca276a1195b27b2b07b463ec7ac4c7db1582f22))
+* reject colour names over 50 characters with a 422 ([#390](https://github.com/Anyesh/wardrowbe/issues/390)) ([67fa77d](https://github.com/Anyesh/wardrowbe/commit/67fa77dd4dfa4babe78d4591e9477287ebbfaa87))
+* make daily outfit schedules read-only when internal AI is off ([#392](https://github.com/Anyesh/wardrowbe/issues/392)) ([4ee05e4](https://github.com/Anyesh/wardrowbe/commit/4ee05e46ae5f3cafbd8fbf16f86a8306e6b79f01))
+* keep archived items out of background jobs and analysis ([#391](https://github.com/Anyesh/wardrowbe/issues/391)) ([21131e5](https://github.com/Anyesh/wardrowbe/commit/21131e53112ec3e762514c64140e30c36e1c2dec))
+* refresh analytics after an item is added, edited, deleted or archived ([#376](https://github.com/Anyesh/wardrowbe/issues/376)) ([b37e5e6](https://github.com/Anyesh/wardrowbe/commit/b37e5e612fcfdd27969169eac7269e5c434f7539))
+* stop offering accept and dismiss on worn studio outfits ([#389](https://github.com/Anyesh/wardrowbe/issues/389)) ([07f75d4](https://github.com/Anyesh/wardrowbe/commit/07f75d431b21f9ca74f33eccdd935b6587179514))
+* give rotated and background-removed photos new file names ([#387](https://github.com/Anyesh/wardrowbe/issues/387)) ([20ea8cf](https://github.com/Anyesh/wardrowbe/commit/20ea8cfaf06eeef50aaf45812ab7a0b9c8263005))
+* undo the wear when an outfit is answered didn't wear ([#388](https://github.com/Anyesh/wardrowbe/issues/388)) ([800a314](https://github.com/Anyesh/wardrowbe/commit/800a314739437e613f036e66b7f9f31bdf70397e))
+* show the whole item photo instead of cropping tall garments ([#394](https://github.com/Anyesh/wardrowbe/issues/394)) ([460e274](https://github.com/Anyesh/wardrowbe/commit/460e274f2c14b2f3c3f6698929d6eab345d3f853))
+
+
+### 🔧 Maintenance
+
+* **deps:** drop zustand, which nothing imports ([#359](https://github.com/Anyesh/wardrowbe/issues/359)) ([b89ea32](https://github.com/Anyesh/wardrowbe/commit/b89ea32d9bc30240cb26b44b05bc31d3f6b2c26e))
+* remove unused form packages and an unreachable middleware catch ([#393](https://github.com/Anyesh/wardrowbe/issues/393)) ([d3e2562](https://github.com/Anyesh/wardrowbe/commit/d3e25621c2a355544c5d29c37af86b499d97ff7b))
+* **deps:** dependency updates ([#349](https://github.com/Anyesh/wardrowbe/issues/349), [#350](https://github.com/Anyesh/wardrowbe/issues/350), [#364](https://github.com/Anyesh/wardrowbe/issues/364), [#366](https://github.com/Anyesh/wardrowbe/issues/366), [#378](https://github.com/Anyesh/wardrowbe/issues/378), [#379](https://github.com/Anyesh/wardrowbe/issues/379))
+
+
+### 👷 CI/CD
+
+* stop dependabot proposing Python minor and Node major base image jumps ([#363](https://github.com/Anyesh/wardrowbe/issues/363)) ([e59817b](https://github.com/Anyesh/wardrowbe/commit/e59817b5a16dc9a1ce3312e07a8f4183bb0142e6))
+* move PR assign, label and welcome to a daily sweep ([#380](https://github.com/Anyesh/wardrowbe/issues/380)) ([76ae8cb](https://github.com/Anyesh/wardrowbe/commit/76ae8cbace1b1b287f36d751a1e76c87d1b97c96))
+
 ## [1.14.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.13.0...wardrowbe-v1.14.0) (2026-11-20)
 
 
