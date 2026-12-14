@@ -53,6 +53,8 @@ export interface OutfitFilters {
   cloned_from_outfit_id?: string;
   item_id?: string;
   is_pairing?: boolean;
+  /** Outfits for this season; all-season outfits match every season. */
+  season?: string;
 }
 
 export interface FeedbackData {
@@ -109,6 +111,7 @@ function outfitListParams(filters: OutfitFilters, page: number, pageSize: number
     params.cloned_from_outfit_id = filters.cloned_from_outfit_id;
   if (filters.item_id) params.item_id = filters.item_id;
   if (filters.is_pairing !== undefined) params.is_pairing = String(filters.is_pairing);
+  if (filters.season) params.season = filters.season;
 
   return params;
 }

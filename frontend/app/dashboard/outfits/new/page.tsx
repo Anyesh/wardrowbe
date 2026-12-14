@@ -33,6 +33,7 @@ import {
   studioReducer,
   type StudioItem,
 } from '@/lib/studio/editor-state';
+import { normalizeSeasons } from '@/lib/studio/seasons';
 import {
   clearDraft,
   loadDraft,
@@ -92,6 +93,7 @@ export default function StudioEditorPage() {
         items,
         name: editOutfit.name ?? '',
         occasion: editOutfit.occasion ?? null,
+        seasons: normalizeSeasons(editOutfit.seasons ?? []),
       },
     });
     setEditLoaded(true);
@@ -136,6 +138,7 @@ export default function StudioEditorPage() {
         items: resumedItems,
         name: pendingDraft.name,
         occasion: pendingDraft.occasion,
+        seasons: normalizeSeasons(pendingDraft.seasons ?? []),
       },
     });
     setPendingDraft(null);
@@ -154,10 +157,11 @@ export default function StudioEditorPage() {
         items: state.items.map((i) => i.id),
         name: state.name,
         occasion: state.occasion,
+        seasons: state.seasons,
       });
     }, 500);
     return () => clearTimeout(timer);
-  }, [state.isDirty, state.items, state.name, state.occasion, isEditMode]);
+  }, [state.isDirty, state.items, state.name, state.occasion, state.seasons, isEditMode]);
 
   const selectedIds = useMemo(
     () => new Set(state.items.map((i) => i.id)),
@@ -192,6 +196,10 @@ export default function StudioEditorPage() {
       toast.error(t('new.validation.needOccasion'));
       return;
     }
+    if (state.seasons.length === 0) {
+      toast.error(t('new.validation.needSeason'));
+      return;
+    }
 
     if (isEditMode && editId) {
       try {
@@ -200,6 +208,7 @@ export default function StudioEditorPage() {
           payload: {
             name: state.name.trim() || undefined,
             items: state.items.map((i) => i.id),
+            seasons: state.seasons,
           },
         });
         toast.success(t('new.outfitUpdated'));
@@ -226,6 +235,7 @@ export default function StudioEditorPage() {
         name: state.name.trim() || undefined,
         scheduled_for: markWorn ? getUserToday() : null,
         mark_worn: markWorn,
+        seasons: state.seasons,
       });
       clearDraft();
       toast.success(markWorn ? t('new.savedAndMarkedWorn') : t('new.savedToLookbook'));
@@ -240,8 +250,16 @@ export default function StudioEditorPage() {
   };
 
   const mutationPending = isEditMode ? patchMutation.isPending : createMutation.isPending;
-  const canSave =
-    state.items.length > 0 && state.occasion !== null && !mutationPending;
+  // What is still needed to save, named as one whole sentence per combination so that every
+  // language can word it naturally.
+  const missing = [
+    state.items.length === 0 && 'item',
+    state.occasion === null && 'occasion',
+    state.seasons.length === 0 && 'season',
+  ].filter((part): part is string => !!part);
+  // e.g. 'occasion_season'; all three fall to the message's other branch.
+  const missingKey = missing.join('_');
+  const canSave = missing.length === 0 && !mutationPending;
 
   const editPhase = isEditMode
     ? computeEditLoadPhase({
@@ -371,15 +389,9 @@ export default function StudioEditorPage() {
               )}
             </Button>
           </div>
-          {!canSave && !mutationPending && (
+          {missing.length > 0 && !mutationPending && (
             <p className="text-xs text-muted-foreground mt-1 text-right">
-              {state.items.length === 0 && state.occasion === null
-                ? t('new.validation.needItemAndOccasion')
-                : state.items.length === 0
-                  ? t('new.validation.needItem')
-                  : state.occasion === null
-                    ? t('new.validation.needOccasion')
-                    : ''}
+              {t('new.validation.missing', { missing: missingKey })}
             </p>
           )}
         </div>
@@ -421,6 +433,8 @@ export default function StudioEditorPage() {
                 items={state.items}
                 name={state.name}
                 occasion={state.occasion}
+                seasons={state.seasons}
+                onSeasonToggle={(season) => dispatch({ type: 'TOGGLE_SEASON', season })}
                 onNameChange={(n) => dispatch({ type: 'SET_NAME', name: n })}
                 onOccasionChange={(o) =>
                   dispatch({ type: 'SET_OCCASION', occasion: o })

@@ -6,6 +6,7 @@ from uuid import UUID
 
 from app.models.item import ClothingItem
 from app.models.preference import UserPreference
+from app.models.user import User
 from app.services.weather_service import WeatherData
 from app.utils.clothing import ITEM_ROLE
 from app.utils.garment_vocabulary import FORMALITY, OCCASION_FORMALITY
@@ -51,6 +52,12 @@ def get_season(month: int, latitude: float | None = None) -> str:
     if latitude is not None and latitude < 0:
         return _SOUTH_SEASON[month]
     return _NORTH_SEASON[month]
+
+
+def season_for_user(user: User, day: date) -> str:
+    """The season on that day where the user lives (south of the equator it is flipped)."""
+    lat = float(user.location_lat) if user.location_lat is not None else None
+    return get_season(day.month, lat)
 
 
 FORMALITY_ORDER = list(FORMALITY)

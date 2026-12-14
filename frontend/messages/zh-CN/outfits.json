@@ -87,6 +87,8 @@
     "required": "必填",
     "occasion": "场合",
     "pickOccasion": "保存前请选择一个场合。",
+    "pickSeason": "保存前请选择一个或多个季节。",
+    "season": "季节",
     "skippedItem": "已跳过 {name}：该位置已有 {other}",
     "warnings": {
       "multipleBottoms": "选择了多件下装。",
@@ -107,10 +109,12 @@
   "filters": {
     "ai": "AI",
     "all": "全部",
+    "anySeason": "任意季节",
     "lookbook": "造型册",
     "notWorn": "未穿过",
     "pairings": "搭配",
     "replacements": "替换",
+    "season": "季节",
     "worn": "已穿着"
   },
   "itemPicker": {
@@ -159,9 +163,10 @@
       "yourWardrobe": "您的衣橱"
     },
     "validation": {
+      "missing": "{missing, select, item {请选择至少一件单品} occasion {请选择一个场合} season {请选择一个季节} item_occasion {请选择至少一件单品和一个场合} item_season {请选择至少一件单品和一个季节} occasion_season {请选择一个场合和一个季节} other {请选择至少一件单品、一个场合和一个季节}}",
       "needItem": "请选择至少一件单品",
-      "needItemAndOccasion": "请选择至少一件单品和一个场合",
-      "needOccasion": "请选择一个场合"
+      "needOccasion": "请选择一个场合",
+      "needSeason": "请选择一个季节"
     },
     "wearToday": "今天穿",
     "worn": {

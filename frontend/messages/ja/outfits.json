@@ -87,6 +87,8 @@
     "required": "必須",
     "occasion": "シーン",
     "pickOccasion": "保存する前にシーンを選んでください。",
+    "pickSeason": "保存する前に季節を1つ以上選んでください。",
+    "season": "季節",
     "skippedItem": "{name}をスキップ：その位置には既に{other}があります",
     "warnings": {
       "multipleBottoms": "ボトムスが複数選択されています。",
@@ -107,10 +109,12 @@
   "filters": {
     "ai": "AI",
     "all": "すべて",
+    "anySeason": "すべての季節",
     "lookbook": "ルックブック",
     "notWorn": "未着用",
     "pairings": "ペアリング",
     "replacements": "差し替え",
+    "season": "季節",
     "worn": "着用済み"
   },
   "itemPicker": {
@@ -159,9 +163,10 @@
       "yourWardrobe": "あなたのワードローブ"
     },
     "validation": {
+      "missing": "{missing, select, item {アイテムを1つ以上選んでください} occasion {シーンを選んでください} season {季節を選んでください} item_occasion {アイテムを1つ以上とシーンを選んでください} item_season {アイテムを1つ以上と季節を選んでください} occasion_season {シーンと季節を選んでください} other {アイテムを1つ以上、シーン、季節を選んでください}}",
       "needItem": "アイテムを1つ以上選んでください",
-      "needItemAndOccasion": "アイテムを1つ以上とシーンを選んでください",
-      "needOccasion": "シーンを選んでください"
+      "needOccasion": "シーンを選んでください",
+      "needSeason": "季節を選んでください"
     },
     "wearToday": "今日着る",
     "worn": {

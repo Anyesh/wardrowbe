@@ -46,6 +46,8 @@ function assistWith(canvas: StudioItem[], suggested: StudioItem[]) {
       occasion="casual"
       onNameChange={vi.fn()}
       onOccasionChange={vi.fn()}
+      seasons={[]}
+      onSeasonToggle={vi.fn()}
       onAiMerge={vi.fn()}
     />
   )

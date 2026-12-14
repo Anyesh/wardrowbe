@@ -21,6 +21,7 @@ from app.models.outfit import (
     UserFeedback,
 )
 from app.models.user import User
+from app.schemas.outfit import ALL_SEASON
 from app.utils.errors import CodedHTTPException
 
 
@@ -49,6 +50,7 @@ class OutfitListFilters:
     cloned_from_outfit_id: UUID | None = None
     item_id: UUID | None = None
     is_pairing: bool | None = None
+    season: str | None = None
     sort_by: OutfitSort | None = None
 
 
@@ -227,6 +229,10 @@ class OutfitService:
 
         if filters.item_id is not None:
             clauses.append(Outfit.items.any(OutfitItem.item_id == filters.item_id))
+
+        if filters.season is not None:
+            # An all-season outfit suits every season.
+            clauses.append(Outfit.seasons.overlap([filters.season, ALL_SEASON]))
 
         if filters.is_pairing is True:
             clauses.append(PAIRING_SOURCE_CLAUSE)

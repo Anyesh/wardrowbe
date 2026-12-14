@@ -19,6 +19,7 @@ from app.models.outfit import (
 )
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
+from app.services.item_scorer import season_for_user
 from app.utils.clothing import covered_regions, deduplicate_by_body_slot
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
@@ -285,6 +286,7 @@ class PairingService:
                 source=OutfitSource.pairing,
                 source_item_id=source_item_id,
                 status=OutfitStatus.pending,
+                seasons=[season_for_user(user, user_today)],
                 reasoning=pairing.get("headline"),
                 style_notes=pairing.get("styling_tip"),
                 ai_raw_response=pairing,

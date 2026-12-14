@@ -87,6 +87,8 @@
     "required": "required",
     "occasion": "Occasion",
     "pickOccasion": "Pick an occasion before saving.",
+    "pickSeason": "Pick one or more seasons before saving.",
+    "season": "Season",
     "skippedItem": "Skipped {name}: that spot is already taken by {other}",
     "warnings": {
       "multipleBottoms": "Multiple bottoms selected.",
@@ -107,10 +109,12 @@
   "filters": {
     "ai": "AI",
     "all": "All",
+    "anySeason": "Any season",
     "lookbook": "Lookbook",
     "notWorn": "Not worn yet",
     "pairings": "Pairings",
     "replacements": "Replacements",
+    "season": "Season",
     "worn": "Worn"
   },
   "itemPicker": {
@@ -159,9 +163,10 @@
       "yourWardrobe": "Your Wardrobe"
     },
     "validation": {
+      "missing": "{missing, select, item {Pick at least one item} occasion {Pick an occasion} season {Pick a season} item_occasion {Pick at least one item and an occasion} item_season {Pick at least one item and a season} occasion_season {Pick an occasion and a season} other {Pick at least one item, an occasion and a season}}",
       "needItem": "Pick at least one item",
-      "needItemAndOccasion": "Pick at least one item and an occasion",
-      "needOccasion": "Pick an occasion"
+      "needOccasion": "Pick an occasion",
+      "needSeason": "Pick a season"
     },
     "wearToday": "Wear Today",
     "worn": {

@@ -16,7 +16,7 @@ from sqlalchemy import (
     func,
     or_,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -71,10 +71,17 @@ class Outfit(Base):
     ai_raw_response: Mapped[dict | None] = mapped_column(JSONB)
 
     # Authoring attributes
-    season: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    seasons: Mapped[list[str]] = mapped_column(
+        ARRAY(String(20)), nullable=False, default=list, server_default="{}"
+    )
     formality: Mapped[str | None] = mapped_column(String(50), nullable=True)
     palette: Mapped[list | None] = mapped_column(JSONB, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    @property
+    def season(self) -> str | None:
+        """The first season, for clients older than seasons."""
+        return self.seasons[0] if self.seasons else None
 
     # Status
     status: Mapped[OutfitStatus] = mapped_column(

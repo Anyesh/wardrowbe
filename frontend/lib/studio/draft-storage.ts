@@ -5,6 +5,8 @@ export interface StudioDraft {
   items: string[];
   name: string;
   occasion: string | null;
+  /** Absent in drafts saved before outfits had seasons. */
+  seasons?: string[];
   timestamp: number;
 }
 
