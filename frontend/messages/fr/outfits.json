@@ -33,7 +33,10 @@
     "bringForward": "Avancer {name}",
     "empty": "Appuyez sur les articles de votre garde-robe pour commencer à composer votre tenue",
     "hint": "Faites glisser un article pour le déplacer, tirez un coin pour le redimensionner",
+    "removeBackground": "Supprimer l'arrière-plan de {name}",
+    "removeBackgroundError": "Impossible de supprimer l'arrière-plan de {name}",
     "removeItem": "Supprimer {name}",
+    "removingBackground": "Suppression de l'arrière-plan… la tenue pourra être enregistrée une fois terminé",
     "sendBackward": "Reculer {name}"
   },
   "cards": {

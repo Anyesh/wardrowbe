@@ -33,7 +33,10 @@
     "bringForward": "{name} 앞으로 가져오기",
     "empty": "옷장의 아이템을 탭해서 코디를 만들어 보세요",
     "hint": "아이템을 드래그해 옮기고, 모서리를 당겨 크기를 바꾸세요",
+    "removeBackground": "{name}의 배경 제거",
+    "removeBackgroundError": "{name}의 배경을 제거하지 못했어요",
     "removeItem": "{name} 제거",
+    "removingBackground": "배경을 제거하는 중… 완료되면 코디를 저장할 수 있어요",
     "sendBackward": "{name} 뒤로 보내기"
   },
   "cards": {

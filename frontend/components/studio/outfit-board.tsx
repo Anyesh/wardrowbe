@@ -12,7 +12,7 @@ import {
   type BoardLayout,
   type BoardPlacement,
 } from '@/lib/studio/board-layout';
-import { loadCutout } from '@/lib/studio/cutout';
+import { loadCutout, photoBackground, type PhotoBackground } from '@/lib/studio/cutout';
 import type { StudioItem } from '@/lib/studio/editor-state';
 
 const BOARD_COLOR = '#ffffff';
@@ -25,6 +25,8 @@ export interface OutfitBoardProps {
   selectedId: string | null;
   onSelect: (itemId: string | null) => void;
   onPlace: (itemId: string, placement: Partial<Omit<BoardPlacement, 'z'>>) => void;
+  /** Told, once a garment's photo is ready, what became of its background. */
+  onCutout?: (itemId: string, background: PhotoBackground) => void;
 }
 
 export function boardImageUrl(item: StudioItem): string | null {
@@ -65,6 +67,7 @@ interface GarmentProps {
   register: (itemId: string, node: Konva.Image | null) => void;
   onSelect: (itemId: string) => void;
   onPlace: OutfitBoardProps['onPlace'];
+  onCutout?: OutfitBoardProps['onCutout'];
 }
 
 function Garment({
@@ -75,8 +78,14 @@ function Garment({
   register,
   onSelect,
   onPlace,
+  onCutout,
 }: GarmentProps) {
   const image = useCutout(boardImageUrl(item));
+  const reportCutout = useRef(onCutout);
+  reportCutout.current = onCutout;
+  useEffect(() => {
+    if (image) reportCutout.current?.(item.id, photoBackground(image));
+  }, [image, item.id]);
   const [photoWidth, photoHeight] = image ? naturalSize(image) : [0, 0];
   const { width, height } = garmentSize(placement.w, boardWidth, photoWidth, photoHeight);
   const node = useRef<Konva.Image | null>(null);
@@ -158,6 +167,7 @@ export function OutfitBoard({
   selectedId,
   onSelect,
   onPlace,
+  onCutout,
 }: OutfitBoardProps) {
   const nodes = useRef(new Map<string, Konva.Image>());
   const transformer = useRef<Konva.Transformer>(null);
@@ -203,6 +213,7 @@ export function OutfitBoard({
             register={register}
             onSelect={onSelect}
             onPlace={onPlace}
+            onCutout={onCutout}
           />
         ))}
       </Layer>

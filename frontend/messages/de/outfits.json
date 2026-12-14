@@ -33,7 +33,10 @@
     "bringForward": "{name} nach vorne",
     "empty": "Tippe auf Stücke aus deiner Garderobe, um dein Outfit zusammenzustellen",
     "hint": "Ziehe ein Stück, um es zu verschieben, oder an einer Ecke, um die Größe zu ändern",
+    "removeBackground": "Hintergrund von {name} entfernen",
+    "removeBackgroundError": "Hintergrund von {name} konnte nicht entfernt werden",
     "removeItem": "{name} entfernen",
+    "removingBackground": "Hintergrund wird entfernt … das Outfit kann gespeichert werden, sobald es fertig ist",
     "sendBackward": "{name} nach hinten"
   },
   "cards": {

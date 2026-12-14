@@ -27,6 +27,7 @@ import { useDescribeError } from '@/lib/errors';
 import { useItems } from '@/lib/hooks/use-items';
 import { useOutfit } from '@/lib/hooks/use-outfits';
 import { useCreateStudioOutfit, usePatchOutfit } from '@/lib/hooks/use-studio';
+import { useBoardBackgroundRemoval } from '@/lib/studio/use-board-background-removal';
 import { useUserToday } from '@/lib/hooks/use-user';
 import {
   INITIAL_STUDIO_STATE,
@@ -54,6 +55,9 @@ export default function StudioEditorPage() {
   const isEditMode = !!editId;
 
   const [state, dispatch] = useReducer(studioReducer, INITIAL_STUDIO_STATE);
+  const backgroundRemoval = useBoardBackgroundRemoval((item) =>
+    dispatch({ type: 'UPDATE_PHOTO', item })
+  );
   const [draftPrompted, setDraftPrompted] = useState(false);
   const [pendingDraft, setPendingDraft] = useState<StudioDraft | null>(null);
   const [editLoaded, setEditLoaded] = useState(false);
@@ -249,8 +253,16 @@ export default function StudioEditorPage() {
   };
 
   const mutationPending = isEditMode ? patchMutation.isPending : createMutation.isPending;
+  // Only a garment still on the board holds the save while its background is removed.
+  const removingOnBoard = backgroundRemoval.removing.filter((id) =>
+    state.items.some((item) => item.id === id)
+  );
+  // An item whose background is being removed is not accepted in an outfit until it is done.
   const canSave =
-    state.items.length > 0 && state.occasion !== null && !mutationPending;
+    state.items.length > 0 &&
+    state.occasion !== null &&
+    !mutationPending &&
+    removingOnBoard.length === 0;
 
   const editPhase = isEditMode
     ? computeEditLoadPhase({
@@ -425,6 +437,8 @@ export default function StudioEditorPage() {
             onRestack={(id, direction) =>
               dispatch({ type: 'RESTACK_ITEM', itemId: id, direction })
             }
+            onRemoveBackground={backgroundRemoval.start ?? undefined}
+            removingBackground={removingOnBoard}
           />
         </div>
         <div className="space-y-6">

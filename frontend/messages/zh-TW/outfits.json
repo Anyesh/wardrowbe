@@ -33,7 +33,10 @@
     "bringForward": "將 {name} 上移一層",
     "empty": "點選衣櫥中的單品，開始搭配你的穿搭",
     "hint": "拖曳單品可移動位置，拖曳角落可調整大小",
+    "removeBackground": "移除{name}的背景",
+    "removeBackgroundError": "無法移除{name}的背景",
     "removeItem": "移除 {name}",
+    "removingBackground": "正在移除背景… 完成後即可儲存穿搭",
     "sendBackward": "將 {name} 下移一層"
   },
   "cards": {

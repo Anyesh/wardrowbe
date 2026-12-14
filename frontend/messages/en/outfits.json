@@ -33,7 +33,10 @@
     "bringForward": "Bring {name} forward",
     "empty": "Tap items in your wardrobe to start building your outfit",
     "hint": "Drag a garment to move it, pull a corner to resize it",
+    "removeBackground": "Remove the background from {name}",
+    "removeBackgroundError": "Couldn't remove the background from {name}",
     "removeItem": "Remove {name}",
+    "removingBackground": "Removing the background… the outfit can be saved once it is done",
     "sendBackward": "Send {name} backward"
   },
   "cards": {

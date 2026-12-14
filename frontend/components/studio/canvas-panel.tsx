@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import dynamic from 'next/dynamic';
-import { BringToFront, SendToBack, Trash2, X } from 'lucide-react';
+import { BringToFront, Eraser, Loader2, SendToBack, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { useRoleLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
@@ -14,6 +14,7 @@ import {
   type BoardPlacement,
 } from '@/lib/studio/board-layout';
 import { ITEM_ROLE } from '@/lib/studio/canonical-order';
+import type { PhotoBackground } from '@/lib/studio/cutout';
 import type { StudioItem } from '@/lib/studio/editor-state';
 import { cn } from '@/lib/utils';
 
@@ -39,6 +40,11 @@ interface CanvasPanelProps {
   onRemove: (itemId: string) => void;
   onPlace?: (itemId: string, placement: PlacementChange) => void;
   onRestack?: (itemId: string, direction: 1 | -1) => void;
+  /** Offered for a garment whose photo is not on white; absent when the server cannot
+   * remove backgrounds. */
+  onRemoveBackground?: (item: StudioItem) => void;
+  /** Garments whose background the server is removing now. */
+  removingBackground?: string[];
 }
 
 function useElementWidth<T extends HTMLElement>() {
@@ -71,6 +77,8 @@ export function CanvasPanel({
   onRemove,
   onPlace = () => {},
   onRestack = () => {},
+  onRemoveBackground,
+  removingBackground = [],
 }: CanvasPanelProps) {
   const typeLabel = useTypeLabel();
   const t = useTranslations('outfits.canvas');
@@ -91,6 +99,22 @@ export function CanvasPanel({
   const boardHeight = Math.floor(boardWidth / BOARD_ASPECT);
 
   const selected = items.find((i) => i.id === selectedId) ?? null;
+  // Garments whose photo is not on white: the board either kept the background or cut out
+  // one of another colour, which the photo in the wardrobe still shows.
+  const [notOnWhite, setNotOnWhite] = useState<ReadonlySet<string>>(new Set());
+  const handleCutout = useCallback((itemId: string, background: PhotoBackground) => {
+    const onWhite = background === 'white';
+    setNotOnWhite((ids) => {
+      if (ids.has(itemId) === !onWhite) return ids;
+      const next = new Set(ids);
+      if (onWhite) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+  }, []);
+  const selectedRemoving = !!selected && removingBackground.includes(selected.id);
+  const offerRemoval =
+    !!selected && !!onRemoveBackground && (notOnWhite.has(selected.id) || selectedRemoving);
 
   useEffect(() => {
     if (selectedId && !items.some((i) => i.id === selectedId)) setSelectedId(null);
@@ -145,6 +169,7 @@ export function CanvasPanel({
               selectedId={selectedId}
               onSelect={setSelectedId}
               onPlace={onPlace}
+              onCutout={handleCutout}
             />
           )}
 
@@ -176,6 +201,22 @@ export function CanvasPanel({
               >
                 <SendToBack className="h-4 w-4" />
               </button>
+              {offerRemoval && (
+                <button
+                  type="button"
+                  className={toolButton}
+                  onClick={() => onRemoveBackground?.(selected)}
+                  disabled={selectedRemoving}
+                  aria-label={t('removeBackground', { name: itemLabel(selected) })}
+                  title={t('removeBackground', { name: itemLabel(selected) })}
+                >
+                  {selectedRemoving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Eraser className="h-4 w-4" />
+                  )}
+                </button>
+              )}
               <button
                 type="button"
                 className={toolButton}
@@ -192,7 +233,9 @@ export function CanvasPanel({
 
       {items.length > 0 && (
         <>
-          <p className="text-xs text-muted-foreground">{t('hint')}</p>
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {removingBackground.length > 0 ? t('removingBackground') : t('hint')}
+          </p>
           {/* The board is a <canvas>: this list names every garment for screen readers and
               reaches one hidden behind the others. */}
           <ul className="flex flex-wrap gap-2">

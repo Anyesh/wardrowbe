@@ -49,6 +49,7 @@ export type StudioAction =
   | { type: 'SET_NAME'; name: string }
   | { type: 'SET_OCCASION'; occasion: string }
   | { type: 'REPLACE_CANVAS'; items: StudioItem[] }
+  | { type: 'UPDATE_PHOTO'; item: StudioItem }
   | { type: 'LOAD'; state: Partial<StudioEditorState> }
   | { type: 'RESET' };
 
@@ -109,6 +110,17 @@ export function studioReducer(
     }
     case 'REPLACE_CANVAS': {
       return touch(withItems(state, canonicalItemOrder(action.items)));
+    }
+    case 'UPDATE_PHOTO': {
+      // A garment's photo changed (its background was removed): the outfit itself did not.
+      const { id, thumbnail_url, image_url, medium_url } = action.item;
+      if (!state.items.some((i) => i.id === id)) return state;
+      return {
+        ...state,
+        items: state.items.map((i) =>
+          i.id === id ? { ...i, thumbnail_url, image_url, medium_url } : i
+        ),
+      };
     }
     case 'LOAD': {
       const next = { ...state, ...action.state };
