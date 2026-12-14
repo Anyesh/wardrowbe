@@ -21,6 +21,11 @@ export interface StudioEditorState {
   items: StudioItem[];
   /** Where each garment sits on the board, keyed by item id. */
   layout: BoardLayout;
+  /**
+   * Garments placed automatically and not moved since: once the board knows their photo's
+   * proportions it moves them, if needed, so that all of each lies on the board.
+   */
+  unfitted: string[];
   name: string;
   occasion: string | null;
   isDirty: boolean;
@@ -30,6 +35,7 @@ export interface StudioEditorState {
 export const INITIAL_STUDIO_STATE: StudioEditorState = {
   items: [],
   layout: {},
+  unfitted: [],
   name: '',
   occasion: null,
   isDirty: false,
@@ -44,6 +50,11 @@ export type StudioAction =
       type: 'PLACE_ITEM';
       itemId: string;
       placement: Partial<Omit<BoardPlacement, 'z'>>;
+    }
+  | {
+      type: 'FIT_ITEM';
+      itemId: string;
+      placement: Pick<BoardPlacement, 'cx' | 'cy'>;
     }
   | { type: 'RESTACK_ITEM'; itemId: string; direction: 1 | -1 }
   | { type: 'SET_NAME'; name: string }
@@ -61,8 +72,23 @@ function touch(state: StudioEditorState): StudioEditorState {
   };
 }
 
+/** The layout for these items, and which garments in it were placed automatically. */
+function laidOut(
+  items: StudioItem[],
+  layout: BoardLayout,
+  unfitted: string[]
+): Pick<StudioEditorState, 'layout' | 'unfitted'> {
+  const next = syncLayout(items, layout);
+  const added = Object.keys(next).filter((id) => !layout[id]);
+  return { layout: next, unfitted: [...unfitted.filter((id) => next[id]), ...added] };
+}
+
 function withItems(state: StudioEditorState, items: StudioItem[]): StudioEditorState {
-  return { ...state, items, layout: syncLayout(items, state.layout) };
+  return { ...state, items, ...laidOut(items, state.layout, state.unfitted) };
+}
+
+function fitted(unfitted: string[], itemId: string): string[] {
+  return unfitted.includes(itemId) ? unfitted.filter((id) => id !== itemId) : unfitted;
 }
 
 export function studioReducer(
@@ -93,7 +119,17 @@ export function studioReducer(
     case 'PLACE_ITEM': {
       const layout = movePlacement(state.layout, action.itemId, action.placement);
       if (layout === state.layout) return state;
-      return touch({ ...state, layout });
+      // Placed by hand: the board leaves it where it was put.
+      return touch({ ...state, layout, unfitted: fitted(state.unfitted, action.itemId) });
+    }
+    case 'FIT_ITEM': {
+      // Finishing the automatic placement does not change the outfit.
+      if (!state.unfitted.includes(action.itemId)) return state;
+      return {
+        ...state,
+        layout: movePlacement(state.layout, action.itemId, action.placement),
+        unfitted: fitted(state.unfitted, action.itemId),
+      };
     }
     case 'RESTACK_ITEM': {
       const layout = restack(state.layout, action.itemId, action.direction);
@@ -126,7 +162,7 @@ export function studioReducer(
       const next = { ...state, ...action.state };
       return {
         ...next,
-        layout: syncLayout(next.items, next.layout),
+        ...laidOut(next.items, next.layout, []),
         isDirty: false,
       };
     }

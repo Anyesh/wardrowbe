@@ -6,6 +6,7 @@ import { Image as KonvaImage, Layer, Rect, Stage, Transformer } from 'react-konv
 
 import {
   clamp,
+  fitOnBoard,
   garmentSize,
   MAX_PLACEMENT_WIDTH,
   MIN_PLACEMENT_WIDTH,
@@ -25,6 +26,9 @@ export interface OutfitBoardProps {
   selectedId: string | null;
   onSelect: (itemId: string | null) => void;
   onPlace: (itemId: string, placement: Partial<Omit<BoardPlacement, 'z'>>) => void;
+  /** Garments placed automatically, to be moved wholly onto the board once their photo is known. */
+  unfitted?: string[];
+  onFit?: (itemId: string, placement: Pick<BoardPlacement, 'cx' | 'cy'>) => void;
   /** Told, once a garment's photo is ready, what became of its background. */
   onCutout?: (itemId: string, background: PhotoBackground) => void;
 }
@@ -68,6 +72,8 @@ interface GarmentProps {
   onSelect: (itemId: string) => void;
   onPlace: OutfitBoardProps['onPlace'];
   onCutout?: OutfitBoardProps['onCutout'];
+  fit: boolean;
+  onFit?: OutfitBoardProps['onFit'];
 }
 
 function Garment({
@@ -79,6 +85,8 @@ function Garment({
   onSelect,
   onPlace,
   onCutout,
+  fit,
+  onFit,
 }: GarmentProps) {
   const image = useCutout(boardImageUrl(item));
   const reportCutout = useRef(onCutout);
@@ -87,6 +95,13 @@ function Garment({
     if (image) reportCutout.current?.(item.id, photoBackground(image));
   }, [image, item.id]);
   const [photoWidth, photoHeight] = image ? naturalSize(image) : [0, 0];
+  const reportFit = useRef(onFit);
+  reportFit.current = onFit;
+  useEffect(() => {
+    if (fit && photoWidth > 0) {
+      reportFit.current?.(item.id, fitOnBoard(placement, photoHeight / photoWidth));
+    }
+  }, [fit, photoWidth, photoHeight, placement, item.id]);
   const { width, height } = garmentSize(placement.w, boardWidth, photoWidth, photoHeight);
   const node = useRef<Konva.Image | null>(null);
 
@@ -168,6 +183,8 @@ export function OutfitBoard({
   onSelect,
   onPlace,
   onCutout,
+  unfitted = [],
+  onFit,
 }: OutfitBoardProps) {
   const nodes = useRef(new Map<string, Konva.Image>());
   const transformer = useRef<Konva.Transformer>(null);
@@ -214,6 +231,8 @@ export function OutfitBoard({
             onSelect={onSelect}
             onPlace={onPlace}
             onCutout={onCutout}
+            fit={unfitted.includes(item.id)}
+            onFit={onFit}
           />
         ))}
       </Layer>

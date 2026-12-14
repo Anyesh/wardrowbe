@@ -165,6 +165,25 @@ export function syncLayout(
   return next;
 }
 
+// Room left between a garment's frame and the board edge, so its handles stay in view.
+const FIT_MARGIN = 0.02;
+
+/**
+ * Where a garment's centre has to be for all of it to lie on the board, moving it as
+ * little as possible. Its height comes from the photo (height / width), which the
+ * automatic placement does not know; a garment larger than the board is centred.
+ */
+export function fitOnBoard(
+  placement: Pick<BoardPlacement, 'cx' | 'cy' | 'w'>,
+  photoAspect: number
+): { cx: number; cy: number } {
+  const fit = (centre: number, half: number) =>
+    half + FIT_MARGIN >= 0.5 ? 0.5 : clamp(centre, half + FIT_MARGIN, 1 - half - FIT_MARGIN);
+  const halfWidth = placement.w / 2;
+  const halfHeight = (placement.w * photoAspect * BOARD_ASPECT) / 2;
+  return { cx: fit(placement.cx, halfWidth), cy: fit(placement.cy, halfHeight) };
+}
+
 export function movePlacement(
   layout: BoardLayout,
   itemId: string,

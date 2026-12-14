@@ -40,6 +40,9 @@ interface CanvasPanelProps {
   onRemove: (itemId: string) => void;
   onPlace?: (itemId: string, placement: PlacementChange) => void;
   onRestack?: (itemId: string, direction: 1 | -1) => void;
+  /** Garments placed automatically, which the board moves wholly onto itself. */
+  unfitted?: string[];
+  onFit?: (itemId: string, placement: Pick<BoardPlacement, 'cx' | 'cy'>) => void;
   /** Offered for a garment whose photo is not on white; absent when the server cannot
    * remove backgrounds. */
   onRemoveBackground?: (item: StudioItem) => void;
@@ -77,6 +80,8 @@ export function CanvasPanel({
   onRemove,
   onPlace = () => {},
   onRestack = () => {},
+  unfitted,
+  onFit,
   onRemoveBackground,
   removingBackground = [],
 }: CanvasPanelProps) {
@@ -169,6 +174,8 @@ export function CanvasPanel({
               selectedId={selectedId}
               onSelect={setSelectedId}
               onPlace={onPlace}
+              unfitted={unfitted}
+              onFit={onFit}
               onCutout={handleCutout}
             />
           )}

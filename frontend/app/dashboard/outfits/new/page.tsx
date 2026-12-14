@@ -434,6 +434,10 @@ export default function StudioEditorPage() {
             onPlace={(id, placement) =>
               dispatch({ type: 'PLACE_ITEM', itemId: id, placement })
             }
+            unfitted={state.unfitted}
+            onFit={(id, placement) =>
+              dispatch({ type: 'FIT_ITEM', itemId: id, placement })
+            }
             onRestack={(id, direction) =>
               dispatch({ type: 'RESTACK_ITEM', itemId: id, direction })
             }

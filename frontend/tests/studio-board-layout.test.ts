@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   autoPlacement,
+  BOARD_ASPECT,
+  fitOnBoard,
   garmentSize,
   isBack,
   isFront,
@@ -156,5 +158,60 @@ describe('garmentSize', () => {
 
   it('draws a square while the photo has no size yet', () => {
     expect(garmentSize(0.5, 400, 0, 0)).toEqual({ width: 200, height: 200 });
+  });
+});
+
+describe('fitOnBoard', () => {
+  it('moves a tall garment down just enough for its top to show', () => {
+    // A hoodie photo 4:3 tall in the mid-layer slot would reach above the board.
+    const placement = { cx: 0.64, cy: 0.24, w: 0.52 };
+    const halfHeight = (0.52 * (4 / 3) * BOARD_ASPECT) / 2;
+    const { cx, cy } = fitOnBoard(placement, 4 / 3);
+    expect(cy - halfHeight).toBeCloseTo(0.02);
+    expect(cx).toBe(0.64);
+  });
+
+  it('leaves a garment that already lies on the board where it is', () => {
+    expect(fitOnBoard({ cx: 0.5, cy: 0.88, w: 0.4 }, 0.5)).toEqual({ cx: 0.5, cy: 0.88 });
+  });
+
+  it('centres a garment taller than the board and keeps it inside sideways', () => {
+    const { cx, cy } = fitOnBoard({ cx: 0.2, cy: 0.3, w: 0.9 }, 2);
+    expect(cy).toBe(0.5);
+    expect(cx).toBeCloseTo(0.47);
+  });
+});
+
+describe('studioReducer fitting', () => {
+  it('fits a new garment without counting it as a change, once', () => {
+    let state = studioReducer(INITIAL_STUDIO_STATE, { type: 'ADD_ITEM', item: item('h', 'hoodie') });
+    expect(state.unfitted).toEqual(['h']);
+    state = studioReducer({ ...state, isDirty: false }, {
+      type: 'FIT_ITEM',
+      itemId: 'h',
+      placement: { cx: 0.6, cy: 0.3 },
+    });
+    expect(state.layout.h).toMatchObject({ cx: 0.6, cy: 0.3 });
+    expect(state.unfitted).toEqual([]);
+    expect(state.isDirty).toBe(false);
+    const again = studioReducer(state, { type: 'FIT_ITEM', itemId: 'h', placement: { cx: 0.1, cy: 0.1 } });
+    expect(again).toBe(state);
+  });
+
+  it('leaves a garment moved by hand where it was put', () => {
+    let state = studioReducer(INITIAL_STUDIO_STATE, { type: 'ADD_ITEM', item: item('h', 'hoodie') });
+    state = studioReducer(state, { type: 'PLACE_ITEM', itemId: 'h', placement: { cy: 0.1 } });
+    expect(state.unfitted).toEqual([]);
+  });
+
+  it('fits only the garments of a loaded outfit that had no saved place', () => {
+    const state = studioReducer(INITIAL_STUDIO_STATE, {
+      type: 'LOAD',
+      state: {
+        items: [item('t', 't-shirt'), item('j', 'jeans')],
+        layout: { t: { cx: 0.3, cy: 0.3, w: 0.5, z: 0 } },
+      },
+    });
+    expect(state.unfitted).toEqual(['j']);
   });
 });

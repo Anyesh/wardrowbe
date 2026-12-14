@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   BOARD_ASPECT,
+  fitOnBoard,
   garmentSize,
   layoutFromOutfitItems,
   syncLayout,
@@ -56,7 +57,8 @@ export function BoardPreview({ items, label, quality = 'medium', className }: Bo
   const [visible, setVisible] = useState(false);
   const [cutouts, setCutouts] = useState<Record<string, Cutout>>({});
 
-  const layout = useMemo(() => syncLayout(items, layoutFromOutfitItems(items)), [items]);
+  const saved = useMemo(() => layoutFromOutfitItems(items), [items]);
+  const layout = useMemo(() => syncLayout(items, saved), [items, saved]);
   const urls = useMemo(
     () => items.map((item) => [item.id, photoUrl(item, quality)] as const),
     [items, quality]
@@ -129,8 +131,11 @@ export function BoardPreview({ items, label, quality = 'medium', className }: Bo
     for (const id of stacked) {
       const image = cutouts[id];
       if (!image) continue;
-      const { cx, cy, w } = layout[id];
-      const size = garmentSize(w, width, ...naturalSize(image));
+      const [photoWidth, photoHeight] = naturalSize(image);
+      // A garment laid out automatically is kept wholly on the board, as in the Studio.
+      const { cx, cy } =
+        saved[id] || photoWidth === 0 ? layout[id] : fitOnBoard(layout[id], photoHeight / photoWidth);
+      const size = garmentSize(layout[id].w, width, photoWidth, photoHeight);
       ctx.drawImage(
         image,
         cx * width - size.width / 2,
@@ -139,7 +144,7 @@ export function BoardPreview({ items, label, quality = 'medium', className }: Bo
         size.height
       );
     }
-  }, [cutouts, layout, width]);
+  }, [cutouts, layout, saved, width]);
 
   return (
     <div
