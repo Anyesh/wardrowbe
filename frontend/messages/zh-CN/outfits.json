@@ -122,7 +122,8 @@
     "noItems": "未找到单品",
     "noMatch": "没有匹配的单品",
     "search": "搜索衣橱...",
-    "showingAll": "显示全部 {count, plural, one {# 件单品} other {# 件单品}}"
+    "showingAll": "显示全部 {count, plural, one {# 件单品} other {# 件单品}}",
+    "updatingPhoto": "正在更新照片…"
   },
   "lineage": {
     "fromLookbook": "来自您的造型册条目 {name}",

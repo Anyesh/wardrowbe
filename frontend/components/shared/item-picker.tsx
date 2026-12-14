@@ -22,6 +22,10 @@ interface ItemPickerProps {
   heightClass?: string;
 }
 
+function isUpdatingPhoto(item: Item): boolean {
+  return item.status === 'processing' && !!item.processing_kind;
+}
+
 export function ItemPicker({
   selectedIds,
   onToggle,
@@ -61,7 +65,6 @@ export function ItemPicker({
   );
 
   const hasMore = itemsData?.has_more ?? false;
-  const totalItems = itemsData?.total ?? 0;
 
   useEffect(() => {
     if (itemsData?.items) {
@@ -79,14 +82,26 @@ export function ItemPicker({
     }
   }, [itemsData?.items, page, accVersion]);
 
-  const items =
-    accumulatedItems.length > 0 ? accumulatedItems : itemsData?.items ?? [];
+  // An item still being analysed, or whose analysis failed, cannot go into an outfit yet:
+  // saving would refuse it, so it is left out. One whose photo is being updated (its
+  // background removed, a rotation) stays in view, greyed out until it is ready.
+  const items = (accumulatedItems.length > 0 ? accumulatedItems : itemsData?.items ?? []).filter(
+    (item) => item.status === 'ready' || isUpdatingPhoto(item)
+  );
 
   const loadMore = useCallback(() => {
     if (hasMore && !isFetching) {
       setPage((p) => p + 1);
     }
   }, [hasMore, isFetching]);
+
+  // More pages load on scroll; a list too short to scroll, for instance because a whole
+  // page was items still being analysed, loads the next page by itself.
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el || !hasMore || isFetching) return;
+    if (el.scrollHeight <= el.clientHeight + 100) loadMore();
+  }, [items.length, hasMore, isFetching, loadMore]);
 
   const handleScroll = useCallback(
     (e: React.UIEvent<HTMLDivElement>) => {
@@ -118,13 +133,17 @@ export function ItemPicker({
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
           {items.map((item) => {
             const isSelected = selectedIds.has(item.id);
+            const updating = isUpdatingPhoto(item);
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onToggle(item)}
+                disabled={updating}
+                aria-busy={updating || undefined}
+                title={updating ? t('updatingPhoto') : undefined}
                 className={cn(
-                  'relative aspect-square rounded-lg overflow-hidden border-2 bg-muted transition-all',
+                  'relative aspect-square rounded-lg overflow-hidden border-2 bg-muted transition-all disabled:cursor-not-allowed',
                   isSelected
                     ? 'border-primary ring-2 ring-primary/20'
                     : 'border-border hover:border-muted-foreground/50'
@@ -146,7 +165,12 @@ export function ItemPicker({
                     </span>
                   </div>
                 )}
-                {isSelected && (
+                {updating ? (
+                  <div className="absolute inset-0 bg-background/60 flex items-center justify-center">
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                    <span className="sr-only">{t('updatingPhoto')}</span>
+                  </div>
+                ) : isSelected && (
                   <div className="absolute inset-0 bg-primary/30 flex items-center justify-center">
                     <div className="rounded-full bg-primary p-1.5 shadow-lg">
                       <Check className="h-4 w-4 text-primary-foreground" />
@@ -188,7 +212,7 @@ export function ItemPicker({
 
         {!isLoading && !hasMore && items.length > 0 && (
           <div className="text-center text-xs text-muted-foreground py-3">
-            {t('showingAll', { count: totalItems })}
+            {t('showingAll', { count: items.length })}
           </div>
         )}
       </div>

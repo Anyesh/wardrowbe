@@ -122,7 +122,8 @@
     "noItems": "Keine Stücke gefunden",
     "noMatch": "Keine Stücke passen zu deiner Suche",
     "search": "Kleiderschrank durchsuchen...",
-    "showingAll": "Alle {count, plural, one {# Stück} other {# Stücke}} angezeigt"
+    "showingAll": "Alle {count, plural, one {# Stück} other {# Stücke}} angezeigt",
+    "updatingPhoto": "Foto wird aktualisiert …"
   },
   "lineage": {
     "fromLookbook": "Aus deinem Lookbook-Eintrag „{name}“",

@@ -122,7 +122,8 @@
     "noItems": "Aucun article trouvé",
     "noMatch": "Aucun article ne correspond à votre recherche",
     "search": "Rechercher dans la garde-robe...",
-    "showingAll": "{count, plural, one {# article affiché} other {Tous les # articles affichés}}"
+    "showingAll": "{count, plural, one {# article affiché} other {Tous les # articles affichés}}",
+    "updatingPhoto": "Mise à jour de la photo…"
   },
   "lineage": {
     "fromLookbook": "De votre entrée de lookbook {name}",

@@ -122,7 +122,8 @@
     "noItems": "アイテムが見つかりません",
     "noMatch": "検索に一致するアイテムがありません",
     "search": "ワードローブを検索...",
-    "showingAll": "{count, plural, one {# 件のアイテム} other {# 件のアイテム}}をすべて表示中"
+    "showingAll": "{count, plural, one {# 件のアイテム} other {# 件のアイテム}}をすべて表示中",
+    "updatingPhoto": "写真を更新しています…"
   },
   "lineage": {
     "fromLookbook": "ルックブックの「{name}」から作成",

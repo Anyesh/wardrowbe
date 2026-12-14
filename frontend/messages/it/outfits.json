@@ -122,7 +122,8 @@
     "noItems": "Nessun capo trovato",
     "noMatch": "Nessun capo corrisponde alla tua ricerca",
     "search": "Cerca nel guardaroba...",
-    "showingAll": "{count, plural, one {Mostrato # capo} other {Mostrati tutti i capi (#)}}"
+    "showingAll": "{count, plural, one {Mostrato # capo} other {Mostrati tutti i capi (#)}}",
+    "updatingPhoto": "Aggiornamento della foto…"
   },
   "lineage": {
     "fromLookbook": "Dalla tua voce del lookbook {name}",

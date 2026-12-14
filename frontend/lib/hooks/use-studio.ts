@@ -24,6 +24,8 @@ export function useCreateStudioOutfit() {
   return useMutation({
     mutationFn: (payload: StudioCreatePayload) =>
       api.post<Outfit>('/outfits/studio', payload),
+    // The Studio shows its own message, or the worn-outfit dialog, when saving fails.
+    meta: { toastsOwnErrors: true },
     onSuccess: (_, payload) => {
       qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
       qc.invalidateQueries({ queryKey: queryKeys.analytics.all });
@@ -95,6 +97,7 @@ export function usePatchOutfit() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: PatchOutfitPayload }) =>
       api.patch<Outfit>(`/outfits/${id}`, payload),
+    meta: { toastsOwnErrors: true },
     onSuccess: (_, { id }) => {
       qc.invalidateQueries({ queryKey: queryKeys.outfit(id) });
       qc.invalidateQueries({ queryKey: queryKeys.outfits.all });

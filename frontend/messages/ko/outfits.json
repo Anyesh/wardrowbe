@@ -122,7 +122,8 @@
     "noItems": "아이템이 없어요",
     "noMatch": "검색 결과가 없어요",
     "search": "옷장 검색...",
-    "showingAll": "{count, plural, other {전체 아이템 #개 표시 중}}"
+    "showingAll": "{count, plural, other {전체 아이템 #개 표시 중}}",
+    "updatingPhoto": "사진을 업데이트하는 중…"
   },
   "lineage": {
     "fromLookbook": "{name} 룩북 항목에서 가져왔어요",
