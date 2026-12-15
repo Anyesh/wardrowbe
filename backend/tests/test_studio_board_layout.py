@@ -116,6 +116,36 @@ async def test_patching_items_keeps_the_place_of_the_items_that_stay(db_session,
 
 
 @pytest.mark.asyncio
+async def test_patching_items_with_part_of_the_layout_keeps_the_rest(db_session, test_user):
+    shirt, jeans, shoes = await _items(db_session, test_user, "t-shirt", "jeans", "sneakers")
+    service = StudioService(db_session)
+    outfit = await _create(
+        service,
+        test_user,
+        [shirt, jeans],
+        {
+            shirt.id: BoardPlacement(cx=0.3, cy=0.2, w=0.5, z=1),
+            jeans.id: BoardPlacement(cx=0.5, cy=0.6, w=0.4, z=0),
+        },
+    )
+    await db_session.commit()
+
+    updated = await service.patch_outfit(
+        user=test_user,
+        outfit_id=outfit.id,
+        name=None,
+        items=[shirt.id, jeans.id, shoes.id],
+        layout={shoes.id: BoardPlacement(cx=0.5, cy=0.9, w=0.3, z=2)},
+    )
+    await db_session.commit()
+
+    board = _board(updated)
+    assert board[shirt.id] == (0.3, 0.2, 0.5, 1)
+    assert board[jeans.id] == (0.5, 0.6, 0.4, 0)
+    assert board[shoes.id] == (0.5, 0.9, 0.3, 2)
+
+
+@pytest.mark.asyncio
 async def test_patching_only_the_layout_works_on_a_worn_outfit(db_session, test_user):
     shirt, jeans = await _items(db_session, test_user, "t-shirt", "jeans")
     service = StudioService(db_session)

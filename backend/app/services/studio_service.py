@@ -420,7 +420,7 @@ class StudioService:
             added = new_pairs - old_pairs
             removed = old_pairs - new_pairs
 
-            # Without a new layout, an item that stays keeps its place on the board.
+            # An item that stays keeps its place on the board unless the layout moves it.
             kept_board = {oi.item_id: copied_board_columns(oi) for oi in outfit.items}
 
             self.db.expire(outfit, attribute_names=["items"])
@@ -429,8 +429,8 @@ class StudioService:
 
             for pos, item in enumerate(ordered):
                 board = (
-                    board_columns(layout.get(item.id))
-                    if layout is not None
+                    board_columns(layout[item.id])
+                    if layout is not None and item.id in layout
                     else kept_board.get(item.id, {})
                 )
                 self.db.add(OutfitItem(outfit_id=outfit.id, item_id=item.id, position=pos, **board))
