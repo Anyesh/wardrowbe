@@ -16,11 +16,12 @@ from app.models.outfit import (
     OutfitStatus,
 )
 from app.models.user import User
+from app.services.item_scorer import season_for_user
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.utils.clothing import canonical_item_order
 from app.utils.errors import Coded, CodedValueError
-from app.utils.timezone import resolve_worn_date
+from app.utils.timezone import get_user_today, resolve_worn_date
 
 
 class ItemOwnershipError(Coded, Exception):
@@ -197,6 +198,8 @@ class StudioService:
             user_id=user.id,
             occasion=original.occasion,
             scheduled_for=effective_date,
+            # The season of the day it was worn, like the suggestion it replaces.
+            seasons=[season_for_user(user, effective_date or get_user_today(user))],
             source=OutfitSource.manual,
             status=OutfitStatus.pending,
             replaces_outfit_id=original.id,

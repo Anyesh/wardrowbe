@@ -64,6 +64,27 @@ def test_the_season_flips_south_of_the_equator():
 
 
 @pytest.mark.asyncio
+async def test_an_outfit_worn_instead_gets_the_season_of_its_day(db_session, test_user):
+    shirt, jeans, hoodie = await _items(db_session, test_user, "t-shirt", "jeans", "hoodie")
+    service = StudioService(db_session)
+    worn_on = date(date.today().year - 1, 7, 10)
+    suggestion = await _create(service, test_user, [shirt, jeans], scheduled_for=worn_on)
+    await db_session.commit()
+
+    replacement = await service.create_wore_instead(
+        user=test_user,
+        original_outfit_id=suggestion.id,
+        item_ids=[hoodie.id, jeans.id],
+        rating=None,
+        comment=None,
+        scheduled_for=None,
+    )
+    await db_session.commit()
+
+    assert replacement.seasons == [season_for_user(test_user, worn_on)]
+
+
+@pytest.mark.asyncio
 async def test_clone_and_wear_today_keep_the_seasons(db_session, test_user):
     shirt, jeans = await _items(db_session, test_user, "t-shirt", "jeans")
     service = StudioService(db_session)

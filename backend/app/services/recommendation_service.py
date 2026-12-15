@@ -943,7 +943,9 @@ class RecommendationService:
         # Score items (replaces old filter approach)
         user_today = get_user_today(user)
         lat = float(user.location_lat) if user.location_lat is not None else None
-        current_season = get_season(user_today.month, lat)
+        # Items are scored for the season of the day the outfit is for, which is also the season
+        # it is given (a suggestion made the evening before is for tomorrow).
+        current_season = get_season((scheduled_date or user_today).month, lat)
         scored = score_items(
             items=candidates,
             weather=weather,
