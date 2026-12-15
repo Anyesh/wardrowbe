@@ -230,7 +230,7 @@ function OutfitsPageContent() {
   // can span loaded pages.
   useEffect(() => {
     setSelection({ mode: 'none', selectedIds: new Set(), excludedIds: new Set() });
-  }, [chip, debouncedSearch, notWorn]);
+  }, [chip, debouncedSearch, notWorn, season]);
 
   useEffect(() => {
     if (view === 'calendar') {
