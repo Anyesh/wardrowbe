@@ -64,7 +64,7 @@
     "jsdom": "^27.4.0",
     "postcss": "^8.5.34",
     "tailwindcss-animate": "^1.0.7",
-    "typescript": "^5.7",
+    "typescript": "^7.0",
     "vitest": "^4.0.17"
   }
 }
