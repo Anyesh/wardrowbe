@@ -181,17 +181,29 @@ describe('useBoardBackgroundRemoval', () => {
     expect(result.current.removing).toEqual(['1'])
   })
 
-  it('says so when the removal fails', async () => {
+  it('takes the garment off the board when the removal fails', async () => {
     get
       .mockResolvedValueOnce({ ...sweatshirt, status: 'processing' })
       .mockResolvedValue({ ...sweatshirt, status: 'error' })
     const onPhoto = vi.fn()
-    const { result } = renderHook(() => useBoardBackgroundRemoval(onPhoto), { wrapper })
+    const onFailed = vi.fn()
+    const { result } = renderHook(() => useBoardBackgroundRemoval(onPhoto, onFailed), { wrapper })
 
     act(() => result.current.start?.(sweatshirt))
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
+    expect(onFailed).toHaveBeenCalledWith('1')
     expect(onPhoto).not.toHaveBeenCalled()
     expect(result.current.removing).toEqual([])
+  })
+
+  it('does not wait for a removal that failed before it was seen running', async () => {
+    get.mockResolvedValue({ ...sweatshirt, status: 'error' })
+    const onFailed = vi.fn()
+    const { result } = renderHook(() => useBoardBackgroundRemoval(vi.fn(), onFailed), { wrapper })
+
+    act(() => result.current.start?.(sweatshirt))
+    await waitFor(() => expect(result.current.removing).toEqual([]))
+    expect(onFailed).toHaveBeenCalledWith('1')
   })
 
   it('stops waiting when the item can no longer be read', async () => {

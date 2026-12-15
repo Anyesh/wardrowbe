@@ -35,6 +35,7 @@
     "hint": "Ziehe ein Stück, um es zu verschieben, oder an einer Ecke, um die Größe zu ändern",
     "removeBackground": "Hintergrund von {name} entfernen",
     "removeBackgroundError": "Hintergrund von {name} konnte nicht entfernt werden",
+    "removeBackgroundFailed": "Hintergrund von {name} konnte nicht entfernt werden, daher wurde es von der Tafel genommen. Das Foto lässt sich in der Garderobe wiederherstellen.",
     "removeItem": "{name} entfernen",
     "removingBackground": "Hintergrund wird entfernt … das Outfit kann gespeichert werden, sobald es fertig ist",
     "sendBackward": "{name} nach hinten"

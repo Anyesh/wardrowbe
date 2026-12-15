@@ -55,8 +55,9 @@ export default function StudioEditorPage() {
   const isEditMode = !!editId;
 
   const [state, dispatch] = useReducer(studioReducer, INITIAL_STUDIO_STATE);
-  const backgroundRemoval = useBoardBackgroundRemoval((item) =>
-    dispatch({ type: 'UPDATE_PHOTO', item })
+  const backgroundRemoval = useBoardBackgroundRemoval(
+    (item) => dispatch({ type: 'UPDATE_PHOTO', item }),
+    (itemId) => dispatch({ type: 'REMOVE_ITEM', itemId })
   );
   const [draftPrompted, setDraftPrompted] = useState(false);
   const [pendingDraft, setPendingDraft] = useState<StudioDraft | null>(null);

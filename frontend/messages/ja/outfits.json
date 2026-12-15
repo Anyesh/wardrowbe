@@ -35,6 +35,7 @@
     "hint": "アイテムをドラッグして移動、角を引っ張ってサイズを変更",
     "removeBackground": "{name}の背景を削除",
     "removeBackgroundError": "{name}の背景を削除できませんでした",
+    "removeBackgroundFailed": "{name}の背景を削除できなかったため、ボードから外しました。写真はワードローブで元に戻せます。",
     "removeItem": "{name}を外す",
     "removingBackground": "背景を削除しています… 完了するとコーデを保存できます",
     "sendBackward": "{name}を背面へ"

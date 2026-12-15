@@ -35,6 +35,7 @@
     "hint": "Trascina un capo per spostarlo, tira un angolo per ridimensionarlo",
     "removeBackground": "Rimuovi lo sfondo da {name}",
     "removeBackgroundError": "Non è stato possibile rimuovere lo sfondo da {name}",
+    "removeBackgroundFailed": "Non è stato possibile rimuovere lo sfondo da {name}, quindi è stato tolto dalla tavola. La foto si può ripristinare dal guardaroba.",
     "removeItem": "Rimuovi {name}",
     "removingBackground": "Rimozione dello sfondo in corso… l'outfit si potrà salvare appena finisce",
     "sendBackward": "Porta indietro {name}"

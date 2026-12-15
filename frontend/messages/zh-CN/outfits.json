@@ -35,6 +35,7 @@
     "hint": "拖动单品可移动位置，拖动角落可调整大小",
     "removeBackground": "移除{name}的背景",
     "removeBackgroundError": "无法移除{name}的背景",
+    "removeBackgroundFailed": "无法移除{name}的背景，已将其从画板上移除。可以在衣橱中恢复照片。",
     "removeItem": "移除 {name}",
     "removingBackground": "正在移除背景… 完成后即可保存穿搭",
     "sendBackward": "将 {name} 下移一层"

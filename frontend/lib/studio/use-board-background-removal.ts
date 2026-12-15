@@ -34,7 +34,11 @@ interface Removal {
  * board must be told; until then the outfit cannot be saved, since an item being processed
  * is not accepted in one.
  */
-export function useBoardBackgroundRemoval(onPhoto: (item: StudioItem) => void) {
+export function useBoardBackgroundRemoval(
+  onPhoto: (item: StudioItem) => void,
+  /** The job failed and left the item in error, which an outfit cannot hold. */
+  onFailed?: (itemId: string) => void
+) {
   const t = useTranslations('outfits.canvas');
   const { data: features } = useFeatures();
   const removeBackground = useRemoveBackground();
@@ -57,6 +61,8 @@ export function useBoardBackgroundRemoval(onPhoto: (item: StudioItem) => void) {
 
   const reportPhoto = useRef(onPhoto);
   reportPhoto.current = onPhoto;
+  const reportFailure = useRef(onFailed);
+  reportFailure.current = onFailed;
 
   useEffect(() => {
     results.forEach(({ data: item, isError }, index) => {
@@ -76,8 +82,15 @@ export function useBoardBackgroundRemoval(onPhoto: (item: StudioItem) => void) {
         }
         return;
       }
-      // A cached copy from before the request still shows the old photo: wait for news.
-      if (!removal.started && photoPath(item.image_url) === removal.photo) return;
+      // A cached copy from before the request still shows the old photo: wait for news. A job
+      // that failed at once is news, even if it was never seen processing.
+      if (
+        !removal.started &&
+        item.status === 'ready' &&
+        photoPath(item.image_url) === removal.photo
+      ) {
+        return;
+      }
       finish(item.id);
       // The wardrobe list left the item out while it was processing, and shows the old
       // photo elsewhere: bring both up to date now rather than at the next slow poll.
@@ -91,6 +104,9 @@ export function useBoardBackgroundRemoval(onPhoto: (item: StudioItem) => void) {
           image_url: item.image_url,
           medium_url: item.medium_url,
         });
+      } else if (item.status === 'error') {
+        reportFailure.current?.(item.id);
+        toast.error(t('removeBackgroundFailed', { name: removal.label }));
       } else {
         toast.error(t('removeBackgroundError', { name: removal.label }));
       }

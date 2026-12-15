@@ -35,6 +35,7 @@
     "hint": "Drag a garment to move it, pull a corner to resize it",
     "removeBackground": "Remove the background from {name}",
     "removeBackgroundError": "Couldn't remove the background from {name}",
+    "removeBackgroundFailed": "Couldn't remove the background from {name}, so it was taken off the board. Its photo can be restored from the wardrobe.",
     "removeItem": "Remove {name}",
     "removingBackground": "Removing the background… the outfit can be saved once it is done",
     "sendBackward": "Send {name} backward"
