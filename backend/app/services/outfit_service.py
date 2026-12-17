@@ -231,7 +231,6 @@ class OutfitService:
             clauses.append(Outfit.items.any(OutfitItem.item_id == filters.item_id))
 
         if filters.season is not None:
-            # An all-season outfit suits every season.
             clauses.append(Outfit.seasons.overlap([filters.season, ALL_SEASON]))
 
         if filters.is_pairing is True:

@@ -143,7 +143,6 @@ async def test_the_api_saves_returns_and_patches_the_seasons(
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["seasons"] == ["fall", "winter"]
-    # Clients older than seasons read the first one.
     assert body["season"] == "fall"
 
     patched = await client.patch(

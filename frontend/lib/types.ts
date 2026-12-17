@@ -346,7 +346,6 @@ export interface Outfit {
   source: OutfitSource;
   reasoning: string | null;
   style_notes: string | null;
-  /** Seasons the outfit suits, in calendar order; empty when none was given. */
   seasons?: string[];
   /** Deprecated: the first of seasons. */
   season: string | null;

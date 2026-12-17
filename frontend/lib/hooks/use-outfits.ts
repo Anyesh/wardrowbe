@@ -53,7 +53,6 @@ export interface OutfitFilters {
   cloned_from_outfit_id?: string;
   item_id?: string;
   is_pairing?: boolean;
-  /** Outfits for this season; all-season outfits match every season. */
   season?: string;
 }
 

@@ -117,7 +117,7 @@ const EMPTY_KEYS: Record<FilterChip, string> = {
 };
 
 const DEFAULT_SORT = 'newest';
-// The season select's value when no season is picked (a Select item cannot be empty).
+// A Select item cannot have an empty value.
 const ANY_SEASON = 'any';
 
 function chipToFilters(
@@ -208,7 +208,6 @@ function OutfitsPageContent() {
   }, [search]);
 
   const occasionsMatching = useOccasionsMatching();
-  // The season is part of the filters so that selecting all acts on the outfits shown.
   const filters = useMemo(() => {
     const chipFilters = chipToFilters(
       chip,

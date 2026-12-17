@@ -28,7 +28,7 @@ def upgrade() -> None:
             server_default="{}",
         ),
     )
-    # The single free-form season becomes a one-season list, spelled as the item seasons are.
+    # Values outside the vocabulary are kept: older clients could save any season.
     op.execute(
         """
         UPDATE outfits

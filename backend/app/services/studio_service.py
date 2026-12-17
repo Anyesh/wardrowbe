@@ -198,7 +198,6 @@ class StudioService:
             user_id=user.id,
             occasion=original.occasion,
             scheduled_for=effective_date,
-            # The season of the day it was worn, like the suggestion it replaces.
             seasons=[season_for_user(user, effective_date or get_user_today(user))],
             source=OutfitSource.manual,
             status=OutfitStatus.pending,

@@ -55,7 +55,6 @@ def get_season(month: int, latitude: float | None = None) -> str:
 
 
 def season_for_user(user: User, day: date) -> str:
-    """The season on that day where the user lives (south of the equator it is flipped)."""
     lat = float(user.location_lat) if user.location_lat is not None else None
     return get_season(day.month, lat)
 

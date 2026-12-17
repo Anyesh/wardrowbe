@@ -20,7 +20,6 @@ function seasonIcon(season: string, className: string): React.ReactNode {
   return <Icon className={className} aria-hidden="true" />;
 }
 
-// Laid out and coloured like the occasion chips beside them, but several can be on.
 const SEASON_COLORS: Record<(typeof SEASON_VALUES)[number], string> = {
   spring:
     'hover:border-pink-400 hover:bg-pink-50 data-[selected=true]:border-pink-500 data-[selected=true]:bg-pink-50 data-[selected=true]:text-pink-700',
@@ -37,7 +36,6 @@ const SEASON_COLORS: Record<(typeof SEASON_VALUES)[number], string> = {
 interface SeasonChipsProps {
   selected: readonly string[];
   onToggle: (season: string) => void;
-  /** Names the group for screen readers. */
   label: string;
 }
 
@@ -72,12 +70,10 @@ export function SeasonChips({ selected, onToggle, label }: SeasonChipsProps) {
 
 interface OutfitSeasonsProps {
   seasons: readonly string[] | undefined;
-  /** 'icons' fits a card: one small icon per season, named for screen readers and on hover. */
   variant?: 'icons' | 'badges';
   className?: string;
 }
 
-/** The seasons an outfit suits; nothing for an outfit saved without any. */
 export function OutfitSeasons({ seasons, variant = 'badges', className }: OutfitSeasonsProps) {
   const seasonLabel = useSeasonLabel();
   if (!seasons || seasons.length === 0) return null;

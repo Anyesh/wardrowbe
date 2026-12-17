@@ -80,7 +80,6 @@ class Outfit(Base):
 
     @property
     def season(self) -> str | None:
-        """The first season, for clients older than seasons."""
         return self.seasons[0] if self.seasons else None
 
     # Status

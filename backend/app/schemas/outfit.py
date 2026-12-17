@@ -23,7 +23,6 @@ Occasion = Annotated[str, Field(max_length=50), AfterValidator(_normalize_occasi
 
 ALL_SEASON = "all-season"
 VALID_SEASONS = frozenset(SEASONS)
-# The four seasons that, all picked together, mean the same as all-season.
 _EACH_SEASON = VALID_SEASONS - {ALL_SEASON}
 _SEASON_ALIASES = {"autumn": "fall"}
 MAX_SEASONS = len(SEASONS)
@@ -38,8 +37,6 @@ def normalize_season(value: str) -> str:
 
 
 def normalize_seasons(values: list[str]) -> list[str]:
-    """Known seasons in calendar order, each once. all-season stands alone, and picking
-    the four seasons together reads as all-season."""
     chosen = {normalize_season(value) for value in values}
     if ALL_SEASON in chosen or chosen >= _EACH_SEASON:
         return [ALL_SEASON]
@@ -85,7 +82,6 @@ class OutfitAttributeFields(BaseModel):
         return v.strip().lower() or None
 
     def resolved_seasons(self) -> list[str] | None:
-        """The seasons to store, or None when the request names none."""
         if self.seasons is not None:
             return self.seasons
         if self.season is None:
