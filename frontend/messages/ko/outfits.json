@@ -87,7 +87,6 @@
     "required": "필수",
     "occasion": "상황",
     "pickOccasion": "저장하기 전에 상황을 선택하세요.",
-    "pickSeason": "저장하기 전에 계절을 하나 이상 선택하세요.",
     "season": "계절",
     "skippedItem": "{name} 아이템은 건너뛰었어요. 같은 자리에 {other} 아이템이 이미 있어요",
     "warnings": {
@@ -163,10 +162,9 @@
       "yourWardrobe": "내 옷장"
     },
     "validation": {
-      "missing": "{missing, select, item {아이템을 하나 이상 고르세요} occasion {상황을 선택하세요} season {계절을 선택하세요} item_occasion {아이템을 하나 이상 고르고 상황을 선택하세요} item_season {아이템을 하나 이상 고르고 계절을 선택하세요} occasion_season {상황과 계절을 선택하세요} other {아이템을 하나 이상 고르고 상황과 계절을 선택하세요}}",
       "needItem": "아이템을 하나 이상 선택하세요",
-      "needOccasion": "상황을 선택하세요",
-      "needSeason": "계절을 선택하세요"
+      "needItemAndOccasion": "아이템을 하나 이상 고르고 상황을 선택하세요",
+      "needOccasion": "상황을 선택하세요"
     },
     "wearToday": "오늘 입기",
     "worn": {

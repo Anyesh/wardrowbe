@@ -14,7 +14,6 @@ export interface StudioEditorState {
   items: StudioItem[];
   name: string;
   occasion: string | null;
-  /** Seasons the outfit suits, in calendar order; at least one is needed to save. */
   seasons: string[];
   isDirty: boolean;
   lastModified: number;

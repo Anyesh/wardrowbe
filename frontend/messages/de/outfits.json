@@ -87,7 +87,6 @@
     "required": "erforderlich",
     "occasion": "Anlass",
     "pickOccasion": "Wähle vor dem Speichern einen Anlass.",
-    "pickSeason": "Wähle vor dem Speichern eine oder mehrere Jahreszeiten.",
     "season": "Jahreszeit",
     "skippedItem": "{name} übersprungen: Platz bereits belegt durch {other}",
     "warnings": {
@@ -163,10 +162,9 @@
       "yourWardrobe": "Dein Kleiderschrank"
     },
     "validation": {
-      "missing": "{missing, select, item {Wähle mindestens ein Stück} occasion {Wähle einen Anlass} season {Wähle eine Jahreszeit} item_occasion {Wähle mindestens ein Stück und einen Anlass} item_season {Wähle mindestens ein Stück und eine Jahreszeit} occasion_season {Wähle einen Anlass und eine Jahreszeit} other {Wähle mindestens ein Stück, einen Anlass und eine Jahreszeit}}",
       "needItem": "Wähle mindestens ein Stück",
-      "needOccasion": "Wähle einen Anlass",
-      "needSeason": "Wähle eine Jahreszeit"
+      "needItemAndOccasion": "Wähle mindestens ein Stück und einen Anlass",
+      "needOccasion": "Wähle einen Anlass"
     },
     "wearToday": "Heute tragen",
     "worn": {

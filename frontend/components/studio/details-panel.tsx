@@ -129,16 +129,8 @@ export function DetailsPanel({
       </div>
 
       <div className="space-y-2">
-        <Label className="flex items-center gap-1">
-          {t('season')}
-          <span className="text-destructive" aria-label={t('required')}>*</span>
-        </Label>
+        <Label>{t('season')}</Label>
         <SeasonChips selected={seasons} onToggle={onSeasonToggle} label={t('season')} />
-        {seasons.length === 0 && (
-          <p className="text-xs text-muted-foreground mt-1">
-            {t('pickSeason')}
-          </p>
-        )}
       </div>
 
       {warnings.length > 0 && (

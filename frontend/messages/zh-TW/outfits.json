@@ -87,7 +87,6 @@
     "required": "必填",
     "occasion": "場合",
     "pickOccasion": "儲存前請先選擇場合。",
-    "pickSeason": "儲存前請選擇一個或多個季節。",
     "season": "季節",
     "skippedItem": "已略過 {name}：該位置已有 {other}",
     "warnings": {
@@ -163,10 +162,9 @@
       "yourWardrobe": "你的衣櫥"
     },
     "validation": {
-      "missing": "{missing, select, item {請選擇至少一件單品} occasion {請選擇一個場合} season {請選擇一個季節} item_occasion {請選擇至少一件單品和一個場合} item_season {請選擇至少一件單品和一個季節} occasion_season {請選擇一個場合和一個季節} other {請選擇至少一件單品、一個場合和一個季節}}",
       "needItem": "請選擇至少一件單品",
-      "needOccasion": "請選擇一個場合",
-      "needSeason": "請選擇一個季節"
+      "needItemAndOccasion": "請選擇至少一件單品和一個場合",
+      "needOccasion": "請選擇一個場合"
     },
     "wearToday": "今天穿",
     "worn": {

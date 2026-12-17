@@ -87,7 +87,6 @@
     "required": "obligatoire",
     "occasion": "Occasion",
     "pickOccasion": "Choisissez une occasion avant de sauvegarder.",
-    "pickSeason": "Choisissez une ou plusieurs saisons avant de sauvegarder.",
     "season": "Saison",
     "skippedItem": "Impossible d’ajouter {name} : la place est déjà prise par {other}",
     "warnings": {
@@ -163,10 +162,9 @@
       "yourWardrobe": "Votre garde-robe"
     },
     "validation": {
-      "missing": "{missing, select, item {Choisissez au moins un article} occasion {Choisissez une occasion} season {Choisissez une saison} item_occasion {Choisissez au moins un article et une occasion} item_season {Choisissez au moins un article et une saison} occasion_season {Choisissez une occasion et une saison} other {Choisissez au moins un article, une occasion et une saison}}",
       "needItem": "Choisissez au moins un article",
-      "needOccasion": "Choisissez une occasion",
-      "needSeason": "Choisissez une saison"
+      "needItemAndOccasion": "Choisissez au moins un article et une occasion",
+      "needOccasion": "Choisissez une occasion"
     },
     "wearToday": "Porter aujourd'hui",
     "worn": {

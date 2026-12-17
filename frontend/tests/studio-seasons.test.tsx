@@ -1,9 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/lib/hooks/use-features', () => ({ useAiUiEnabled: () => true }));
+
+import { DetailsPanel } from '@/components/studio/details-panel';
 import { OutfitSeasons, SeasonChips } from '@/components/studio/season-chips';
 import { INITIAL_STUDIO_STATE, studioReducer } from '@/lib/studio/editor-state';
-import { normalizeSeasons, toggleSeason } from '@/lib/studio/seasons';
+import { normalizeSeasons, seasonsToSend, toggleSeason } from '@/lib/studio/seasons';
 
 describe('normalizeSeasons', () => {
   it('keeps known seasons in calendar order, once each', () => {
@@ -27,6 +30,22 @@ describe('toggleSeason', () => {
     expect(toggleSeason(['fall', 'winter'], 'all-season')).toEqual(['all-season']);
     expect(toggleSeason(['all-season'], 'summer')).toEqual(['summer']);
     expect(toggleSeason(['all-season'], 'all-season')).toEqual([]);
+  });
+});
+
+describe('seasonsToSend', () => {
+  it('sends nothing when the seasons were not touched', () => {
+    expect(seasonsToSend([], [])).toBeUndefined();
+    expect(seasonsToSend(['fall', 'winter'], ['winter', 'fall'])).toBeUndefined();
+    expect(seasonsToSend([], ['monsoon'])).toBeUndefined();
+    expect(seasonsToSend(['all-season'], ['spring', 'summer', 'fall', 'winter'])).toBeUndefined();
+  });
+
+  it('sends the new list once a season is toggled', () => {
+    expect(seasonsToSend(['summer'], [])).toEqual(['summer']);
+    expect(seasonsToSend(['winter'], ['fall', 'winter'])).toEqual(['winter']);
+    expect(seasonsToSend([], ['winter'])).toEqual([]);
+    expect(seasonsToSend(['summer'], ['monsoon'])).toEqual(['summer']);
   });
 });
 
@@ -62,5 +81,26 @@ describe('OutfitSeasons', () => {
   it('shows nothing for an outfit saved without seasons', () => {
     const { container } = render(<OutfitSeasons seasons={[]} />);
     expect(container.textContent).toBe('');
+  });
+});
+
+describe('DetailsPanel season', () => {
+  it('lets an outfit be saved without a season', () => {
+    render(
+      <DetailsPanel
+        items={[]}
+        name=""
+        occasion="casual"
+        seasons={[]}
+        onNameChange={vi.fn()}
+        onOccasionChange={vi.fn()}
+        onSeasonToggle={vi.fn()}
+        onAiMerge={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('group', { name: 'season' })).toBeTruthy();
+    expect(screen.getByText('season', { selector: 'label' }).textContent).toBe('season');
+    expect(screen.queryByText('pickSeason')).toBeNull();
   });
 });

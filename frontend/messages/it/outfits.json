@@ -87,7 +87,6 @@
     "required": "obbligatorio",
     "occasion": "Occasione",
     "pickOccasion": "Scegli un'occasione prima di salvare.",
-    "pickSeason": "Scegli una o più stagioni prima di salvare.",
     "season": "Stagione",
     "skippedItem": "Impossibile aggiungere {name}: il posto è già occupato da {other}",
     "warnings": {
@@ -163,10 +162,9 @@
       "yourWardrobe": "Il tuo guardaroba"
     },
     "validation": {
-      "missing": "{missing, select, item {Scegli almeno un capo} occasion {Scegli un'occasione} season {Scegli una stagione} item_occasion {Scegli almeno un capo e un'occasione} item_season {Scegli almeno un capo e una stagione} occasion_season {Scegli un'occasione e una stagione} other {Scegli almeno un capo, un'occasione e una stagione}}",
       "needItem": "Scegli almeno un capo",
-      "needOccasion": "Scegli un'occasione",
-      "needSeason": "Scegli una stagione"
+      "needItemAndOccasion": "Scegli almeno un capo e un'occasione",
+      "needOccasion": "Scegli un'occasione"
     },
     "wearToday": "Indossa oggi",
     "worn": {

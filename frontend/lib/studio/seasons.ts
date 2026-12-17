@@ -16,6 +16,17 @@ export function normalizeSeasons(values: readonly string[]): string[] {
   return EACH_SEASON.filter((season) => chosen.has(season));
 }
 
+export function seasonsToSend(
+  current: readonly string[],
+  loaded: readonly string[]
+): string[] | undefined {
+  const untouched = normalizeSeasons(loaded);
+  const unchanged =
+    current.length === untouched.length &&
+    current.every((season, index) => season === untouched[index]);
+  return unchanged ? undefined : [...current];
+}
+
 /** Switches one season on or off; all-season replaces the others and they replace it. */
 export function toggleSeason(current: readonly string[], season: string): string[] {
   if (season === ALL_SEASON) {

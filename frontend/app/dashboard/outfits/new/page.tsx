@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -33,7 +33,7 @@ import {
   studioReducer,
   type StudioItem,
 } from '@/lib/studio/editor-state';
-import { normalizeSeasons } from '@/lib/studio/seasons';
+import { normalizeSeasons, seasonsToSend } from '@/lib/studio/seasons';
 import {
   clearDraft,
   loadDraft,
@@ -54,6 +54,7 @@ export default function StudioEditorPage() {
   const isEditMode = !!editId;
 
   const [state, dispatch] = useReducer(studioReducer, INITIAL_STUDIO_STATE);
+  const loadedSeasons = useRef<string[]>([]);
   const [draftPrompted, setDraftPrompted] = useState(false);
   const [pendingDraft, setPendingDraft] = useState<StudioDraft | null>(null);
   const [editLoaded, setEditLoaded] = useState(false);
@@ -87,13 +88,14 @@ export default function StudioEditorPage() {
       image_url: item.image_url ?? null,
       primary_color: item.primary_color ?? null,
     }));
+    loadedSeasons.current = editOutfit.seasons ?? [];
     dispatch({
       type: 'LOAD',
       state: {
         items,
         name: editOutfit.name ?? '',
         occasion: editOutfit.occasion ?? null,
-        seasons: normalizeSeasons(editOutfit.seasons ?? []),
+        seasons: normalizeSeasons(loadedSeasons.current),
       },
     });
     setEditLoaded(true);
@@ -196,10 +198,6 @@ export default function StudioEditorPage() {
       toast.error(t('new.validation.needOccasion'));
       return;
     }
-    if (state.seasons.length === 0) {
-      toast.error(t('new.validation.needSeason'));
-      return;
-    }
 
     if (isEditMode && editId) {
       try {
@@ -208,7 +206,7 @@ export default function StudioEditorPage() {
           payload: {
             name: state.name.trim() || undefined,
             items: state.items.map((i) => i.id),
-            seasons: state.seasons,
+            seasons: seasonsToSend(state.seasons, loadedSeasons.current),
           },
         });
         toast.success(t('new.outfitUpdated'));
@@ -250,16 +248,8 @@ export default function StudioEditorPage() {
   };
 
   const mutationPending = isEditMode ? patchMutation.isPending : createMutation.isPending;
-  // What is still needed to save, named as one whole sentence per combination so that every
-  // language can word it naturally.
-  const missing = [
-    state.items.length === 0 && 'item',
-    state.occasion === null && 'occasion',
-    state.seasons.length === 0 && 'season',
-  ].filter((part): part is string => !!part);
-  // e.g. 'occasion_season'; all three fall to the message's other branch.
-  const missingKey = missing.join('_');
-  const canSave = missing.length === 0 && !mutationPending;
+  const canSave =
+    state.items.length > 0 && state.occasion !== null && !mutationPending;
 
   const editPhase = isEditMode
     ? computeEditLoadPhase({
@@ -389,9 +379,15 @@ export default function StudioEditorPage() {
               )}
             </Button>
           </div>
-          {missing.length > 0 && !mutationPending && (
+          {!canSave && !mutationPending && (
             <p className="text-xs text-muted-foreground mt-1 text-right">
-              {t('new.validation.missing', { missing: missingKey })}
+              {state.items.length === 0 && state.occasion === null
+                ? t('new.validation.needItemAndOccasion')
+                : state.items.length === 0
+                  ? t('new.validation.needItem')
+                  : state.occasion === null
+                    ? t('new.validation.needOccasion')
+                    : ''}
             </p>
           )}
         </div>
