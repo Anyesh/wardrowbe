@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 
-import { api } from '@/lib/api';
+import { api, API_BASE_PATH, apiErrorFromBody, getAccessToken, networkErrorNow } from '@/lib/api';
 import { useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import type { Outfit } from '@/lib/hooks/use-outfits';
 import { queryKeys } from '@/lib/hooks/query-keys';
@@ -82,6 +82,52 @@ export function useWearToday(templateId: string) {
       qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
       qc.invalidateQueries({ queryKey: queryKeys.calendarOutfits.all });
       invalidateEveryItemWearCache(qc);
+    },
+  });
+}
+
+export function useSetOutfitPhoto() {
+  const qc = useQueryClient();
+  const { data: session } = useSession();
+  return useMutation({
+    mutationFn: async ({ id, file }: { id: string; file: File }) => {
+      const token = session?.accessToken || getAccessToken();
+      const formData = new FormData();
+      formData.append('photo', file);
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const response = await fetch(`${API_BASE_PATH}/outfits/${id}/photo`, {
+        method: 'PUT',
+        body: formData,
+        credentials: 'include',
+        headers,
+      }).catch(() => {
+        throw networkErrorNow();
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw apiErrorFromBody(response.status, data);
+      }
+      return response.json() as Promise<Outfit>;
+    },
+    // The Studio says itself that the outfit was saved without its photo.
+    meta: { toastsOwnErrors: true },
+    onSuccess: (_, { id }) => {
+      qc.invalidateQueries({ queryKey: queryKeys.outfit(id) });
+      qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
+    },
+  });
+}
+
+export function useRemoveOutfitPhoto() {
+  const qc = useQueryClient();
+  useSetTokenIfAvailable();
+  return useMutation({
+    mutationFn: (id: string) => api.delete<Outfit>(`/outfits/${id}/photo`),
+    meta: { toastsOwnErrors: true },
+    onSuccess: (_, id) => {
+      qc.invalidateQueries({ queryKey: queryKeys.outfit(id) });
+      qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
     },
   });
 }

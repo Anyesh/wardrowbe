@@ -80,7 +80,8 @@
     "wornCount": "Indossato {count, plural, one {# volta} other {# volte}}",
     "wornOnAnotherDay": "Indossato un altro giorno",
     "logWear": "Registra utilizzo",
-    "wearLogged": "Utilizzo registrato"
+    "wearLogged": "Utilizzo registrato",
+    "photoAlt": "Foto di {title}"
   },
   "details": {
     "addedItems": "{count, plural, one {# capo aggiunto dall’IA} other {# capi aggiunti dall’IA}}",
@@ -197,5 +198,21 @@
   "totalCount": "{count} totali",
   "viewCalendar": "Calendario",
   "viewList": "Elenco",
-  "viewToggle": "Cambia vista"
+  "viewToggle": "Cambia vista",
+  "photo": {
+    "add": "Aggiungi una foto dell'outfit",
+    "addHint": "Tocca un capo nella foto, poi sceglilo dal guardaroba: andrà sulla board nello stesso punto.",
+    "alt": "Foto dell'outfit",
+    "cancelPoint": "Annulla",
+    "cannotPreview": "Questa foto non si può mostrare qui, ma verrà salvata con l'outfit.",
+    "change": "Cambia foto",
+    "hint": "Tocca un capo nella foto, poi sceglilo dal guardaroba",
+    "pickNow": "Ora scegli quel capo dal guardaroba",
+    "pinLabel": "{name} nella foto",
+    "pointLabel": "Punto scelto nella foto",
+    "remove": "Togli foto",
+    "removeFailed": "L'outfit è stato salvato, ma non è stato possibile toglierne la foto",
+    "title": "Foto",
+    "uploadFailed": "L'outfit è stato salvato, ma non è stato possibile caricarne la foto"
+  }
 }

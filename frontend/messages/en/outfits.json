@@ -80,7 +80,8 @@
     "wornCount": "Worn {count, plural, one {# time} other {# times}}",
     "wornOnAnotherDay": "Worn on another day",
     "logWear": "Log wear",
-    "wearLogged": "Wear logged"
+    "wearLogged": "Wear logged",
+    "photoAlt": "Photo of {title}"
   },
   "details": {
     "addedItems": "Added {count, plural, one {# item} other {# items}} from AI",
@@ -197,5 +198,21 @@
   "totalCount": "{count} total",
   "viewCalendar": "Calendar",
   "viewList": "List",
-  "viewToggle": "View toggle"
+  "viewToggle": "View toggle",
+  "photo": {
+    "add": "Add a photo of the outfit",
+    "addHint": "Tap a garment in the photo, then pick it from your wardrobe: it goes on the board in the same spot.",
+    "alt": "Photo of the outfit",
+    "cancelPoint": "Cancel",
+    "cannotPreview": "This photo can't be shown here, but it will be saved with the outfit.",
+    "change": "Change photo",
+    "hint": "Tap a garment in the photo, then pick it from your wardrobe",
+    "pickNow": "Now pick that garment from your wardrobe",
+    "pinLabel": "{name} in the photo",
+    "pointLabel": "Spot picked in the photo",
+    "remove": "Remove photo",
+    "removeFailed": "The outfit was saved, but its photo couldn't be removed",
+    "title": "Photo",
+    "uploadFailed": "The outfit was saved, but its photo couldn't be uploaded"
+  }
 }

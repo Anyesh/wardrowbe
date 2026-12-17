@@ -215,3 +215,38 @@ describe('studioReducer fitting', () => {
     expect(state.unfitted).toEqual(['j']);
   });
 });
+
+describe('studioReducer spots picked in the photo', () => {
+  it('puts a new garment at the spot and still keeps it wholly on the board', () => {
+    const state = studioReducer(INITIAL_STUDIO_STATE, {
+      type: 'ADD_ITEM',
+      item: item('j', 'jeans'),
+      at: { cx: 0.2, cy: 0.55 },
+    });
+    expect(state.layout.j).toMatchObject({ cx: 0.2, cy: 0.55 });
+    expect(state.unfitted).toEqual(['j']);
+    expect(state.isDirty).toBe(true);
+  });
+
+  it('moves a garment already on the board to the spot', () => {
+    let state = studioReducer(INITIAL_STUDIO_STATE, { type: 'ADD_ITEM', item: item('s', 'sneakers') });
+    state = studioReducer(state, { type: 'PLACE_ITEM', itemId: 's', placement: { cx: 0.5 } });
+    state = studioReducer({ ...state, isDirty: false }, {
+      type: 'PIN_ITEM',
+      itemId: 's',
+      at: { cx: 0.7, cy: 0.8 },
+    });
+    expect(state.layout.s).toMatchObject({ cx: 0.7, cy: 0.8 });
+    expect(state.unfitted).toEqual(['s']);
+    expect(state.isDirty).toBe(true);
+  });
+
+  it('ignores a spot for a garment that is not on the board', () => {
+    const state = studioReducer(INITIAL_STUDIO_STATE, {
+      type: 'PIN_ITEM',
+      itemId: 'x',
+      at: { cx: 0.7, cy: 0.8 },
+    });
+    expect(state).toBe(INITIAL_STUDIO_STATE);
+  });
+});

@@ -80,7 +80,8 @@
     "wornCount": "已穿着 {count, plural, one {# 次} other {# 次}}",
     "wornOnAnotherDay": "在其他日期穿过",
     "logWear": "记录穿着",
-    "wearLogged": "已记录穿着"
+    "wearLogged": "已记录穿着",
+    "photoAlt": "{title}的照片"
   },
   "details": {
     "addedItems": "已从 AI 添加 {count, plural, one {# 件单品} other {# 件单品}}",
@@ -197,5 +198,21 @@
   "totalCount": "共{count}组",
   "viewCalendar": "日历",
   "viewList": "列表",
-  "viewToggle": "切换视图"
+  "viewToggle": "切换视图",
+  "photo": {
+    "add": "添加这套穿搭的照片",
+    "addHint": "点按照片中的单品，再从衣橱中选中它：它会放到画板上的同一位置。",
+    "alt": "穿搭照片",
+    "cancelPoint": "取消",
+    "cannotPreview": "这张照片无法在此显示，但会随穿搭一起保存。",
+    "change": "更换照片",
+    "hint": "点按照片中的单品，再从衣橱中选中它",
+    "pickNow": "现在从衣橱中选择这件单品",
+    "pinLabel": "照片中的{name}",
+    "pointLabel": "照片中选定的位置",
+    "remove": "移除照片",
+    "removeFailed": "穿搭已保存，但照片未能移除",
+    "title": "照片",
+    "uploadFailed": "穿搭已保存，但照片未能上传"
+  }
 }

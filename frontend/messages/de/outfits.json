@@ -80,7 +80,8 @@
     "wornCount": "{count, plural, one {# Mal getragen} other {# Mal getragen}}",
     "wornOnAnotherDay": "An einem anderen Tag getragen",
     "logWear": "Tragen erfassen",
-    "wearLogged": "Tragen erfasst"
+    "wearLogged": "Tragen erfasst",
+    "photoAlt": "Foto von {title}"
   },
   "details": {
     "addedItems": "{count, plural, one {# Stück} other {# Stücke}} von der KI hinzugefügt",
@@ -197,5 +198,21 @@
   "totalCount": "{count} insgesamt",
   "viewCalendar": "Kalender",
   "viewList": "Liste",
-  "viewToggle": "Ansicht wechseln"
+  "viewToggle": "Ansicht wechseln",
+  "photo": {
+    "add": "Ein Foto des Outfits hinzufügen",
+    "addHint": "Tippe im Foto auf ein Kleidungsstück und wähle es dann aus deinem Kleiderschrank: Es kommt an dieselbe Stelle auf dem Board.",
+    "alt": "Foto des Outfits",
+    "cancelPoint": "Abbrechen",
+    "cannotPreview": "Dieses Foto kann hier nicht angezeigt werden, wird aber mit dem Outfit gespeichert.",
+    "change": "Foto ändern",
+    "hint": "Tippe im Foto auf ein Kleidungsstück und wähle es dann aus deinem Kleiderschrank",
+    "pickNow": "Wähle jetzt dieses Kleidungsstück aus deinem Kleiderschrank",
+    "pinLabel": "{name} im Foto",
+    "pointLabel": "Im Foto gewählte Stelle",
+    "remove": "Foto entfernen",
+    "removeFailed": "Das Outfit wurde gespeichert, aber sein Foto konnte nicht entfernt werden",
+    "title": "Foto",
+    "uploadFailed": "Das Outfit wurde gespeichert, aber sein Foto konnte nicht hochgeladen werden"
+  }
 }

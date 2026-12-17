@@ -45,8 +45,14 @@ export const INITIAL_STUDIO_STATE: StudioEditorState = {
   lastModified: 0,
 };
 
+/** A point on the board, as fractions of its width and height. */
+export type BoardPoint = Pick<BoardPlacement, 'cx' | 'cy'>;
+
 export type StudioAction =
-  | { type: 'ADD_ITEM'; item: StudioItem }
+  /** `at` centres the new garment there instead of in the slot for its role. */
+  | { type: 'ADD_ITEM'; item: StudioItem; at?: BoardPoint }
+  /** Centres a garment already on the board at a point, such as one picked in the photo. */
+  | { type: 'PIN_ITEM'; itemId: string; at: BoardPoint }
   | { type: 'REMOVE_ITEM'; itemId: string }
   | { type: 'TOGGLE_ITEM'; item: StudioItem }
   | {
@@ -91,6 +97,18 @@ function withItems(state: StudioEditorState, items: StudioItem[]): StudioEditorS
   return { ...state, items, ...laidOut(items, state.layout, state.unfitted) };
 }
 
+/**
+ * Centres a garment at a point and lets the board then move it, as little as it can,
+ * so that all of it stays on the board.
+ */
+function pinned(state: StudioEditorState, itemId: string, at: BoardPoint): StudioEditorState {
+  return {
+    ...state,
+    layout: movePlacement(state.layout, itemId, at),
+    unfitted: state.unfitted.includes(itemId) ? state.unfitted : [...state.unfitted, itemId],
+  };
+}
+
 function fitted(unfitted: string[], itemId: string): string[] {
   return unfitted.includes(itemId) ? unfitted.filter((id) => id !== itemId) : unfitted;
 }
@@ -102,7 +120,12 @@ export function studioReducer(
   switch (action.type) {
     case 'ADD_ITEM': {
       if (state.items.some((i) => i.id === action.item.id)) return state;
-      return touch(withItems(state, canonicalItemOrder([...state.items, action.item])));
+      const next = withItems(state, canonicalItemOrder([...state.items, action.item]));
+      return touch(action.at ? pinned(next, action.item.id, action.at) : next);
+    }
+    case 'PIN_ITEM': {
+      if (!state.layout[action.itemId]) return state;
+      return touch(pinned(state, action.itemId, action.at));
     }
     case 'REMOVE_ITEM': {
       const next = state.items.filter((i) => i.id !== action.itemId);

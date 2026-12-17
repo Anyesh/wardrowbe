@@ -80,7 +80,8 @@
     "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}",
     "wornOnAnotherDay": "別の日に着用",
     "logWear": "着用を記録",
-    "wearLogged": "着用を記録しました"
+    "wearLogged": "着用を記録しました",
+    "photoAlt": "{title}の写真"
   },
   "details": {
     "addedItems": "AIが{count, plural, one {# 件のアイテム} other {# 件のアイテム}}を追加しました",
@@ -197,5 +198,21 @@
   "totalCount": "合計 {count}",
   "viewCalendar": "カレンダー",
   "viewList": "リスト",
-  "viewToggle": "表示切替"
+  "viewToggle": "表示切替",
+  "photo": {
+    "add": "コーディネートの写真を追加",
+    "addHint": "写真のアイテムをタップしてから、ワードローブで選ぶと、ボードの同じ位置に置かれます。",
+    "alt": "コーディネートの写真",
+    "cancelPoint": "キャンセル",
+    "cannotPreview": "この写真はここでは表示できませんが、コーディネートと一緒に保存されます。",
+    "change": "写真を変更",
+    "hint": "写真のアイテムをタップしてから、ワードローブで選んでください",
+    "pickNow": "ワードローブからそのアイテムを選んでください",
+    "pinLabel": "写真の{name}",
+    "pointLabel": "写真で選んだ位置",
+    "remove": "写真を削除",
+    "removeFailed": "コーディネートは保存されましたが、写真を削除できませんでした",
+    "title": "写真",
+    "uploadFailed": "コーディネートは保存されましたが、写真をアップロードできませんでした"
+  }
 }
