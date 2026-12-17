@@ -25,7 +25,6 @@ from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
 from app.services.item_scorer import (
-    get_season,
     rain_likely,
     rank_by_fit,
     score_items,
@@ -942,10 +941,7 @@ class RecommendationService:
 
         # Score items (replaces old filter approach)
         user_today = get_user_today(user)
-        lat = float(user.location_lat) if user.location_lat is not None else None
-        # Items are scored for the season of the day the outfit is for, which is also the season
-        # it is given (a suggestion made the evening before is for tomorrow).
-        current_season = get_season((scheduled_date or user_today).month, lat)
+        current_season = season_for_user(user, scheduled_date or user_today)
         scored = score_items(
             items=candidates,
             weather=weather,
