@@ -81,7 +81,8 @@
     "wornOnAnotherDay": "在其他日期穿過",
     "logWear": "記錄穿著",
     "wearLogged": "已記錄穿著",
-    "photoAlt": "{title}的照片"
+    "photoAlt": "{title}的照片",
+    "photos": "照片"
   },
   "details": {
     "addedItems": "已從 AI 新增 {count, plural, one {# 件單品} other {# 件單品}}",
@@ -202,17 +203,27 @@
   "photo": {
     "add": "新增這套穿搭的照片",
     "addHint": "點選照片中的單品，再從衣櫥中選取它：它會放到畫板上的同一位置。",
+    "addLook": "新增平鋪搭配的照片",
+    "addWorn": "新增上身照片",
     "alt": "穿搭照片",
     "cancelPoint": "取消",
     "cannotPreview": "這張照片無法在此顯示，但會隨穿搭一起儲存。",
     "change": "更換照片",
     "hint": "點選照片中的單品，再從衣櫥中選取它",
+    "look": "平鋪",
     "pickNow": "現在從衣櫥中選取這件單品",
     "pinLabel": "照片中的{name}",
     "pointLabel": "照片中選定的位置",
     "remove": "移除照片",
+    "removeConfirm": "要移除這張照片嗎？此操作無法復原。",
+    "removeError": "無法移除照片",
     "removeFailed": "穿搭已儲存，但照片未能移除",
+    "removed": "照片已移除",
+    "saved": "照片已儲存",
     "title": "照片",
-    "uploadFailed": "穿搭已儲存，但照片未能上傳"
+    "uploadError": "無法上傳照片",
+    "uploadFailed": "穿搭已儲存，但照片未能上傳",
+    "worn": "上身",
+    "wornAlt": "{title}（上身）"
   }
 }

@@ -46,39 +46,48 @@ async def _outfit(db_session: AsyncSession, user: User) -> Outfit:
     return outfit
 
 
-async def _upload(client: AsyncClient, headers, outfit_id, color=RED):
+KINDS = pytest.mark.parametrize("kind", ["look", "worn"])
+PREFIX = {"look": "photo", "worn": "worn_photo"}
+
+
+async def _upload(client: AsyncClient, headers, outfit_id, kind="look", color=RED):
     return await client.put(
-        f"/api/v1/outfits/{outfit_id}/photo",
+        f"/api/v1/outfits/{outfit_id}/photos/{kind}",
         files={"photo": ("look.jpg", _jpeg(color), "image/jpeg")},
         headers=headers,
     )
 
 
-def _files(outfit: Outfit) -> list:
+def _files(outfit: Outfit, kind="look") -> list:
     svc = ImageService()
+    prefix = PREFIX[kind]
     return [
-        svc.get_image_path(path)
-        for path in (outfit.photo_path, outfit.photo_medium_path, outfit.photo_thumbnail_path)
+        svc.get_image_path(getattr(outfit, prefix + suffix))
+        for suffix in ("_path", "_medium_path", "_thumbnail_path")
     ]
 
 
+@KINDS
 @pytest.mark.asyncio
 async def test_an_outfit_keeps_the_photo_it_is_given(
-    client: AsyncClient, auth_headers, db_session: AsyncSession, test_user: User
+    client: AsyncClient, auth_headers, db_session: AsyncSession, test_user: User, kind
 ):
     outfit = await _outfit(db_session, test_user)
 
-    response = await _upload(client, auth_headers, outfit.id)
+    response = await _upload(client, auth_headers, outfit.id, kind)
 
     assert response.status_code == 200
     data = response.json()
-    for key in ("photo_url", "photo_medium_url", "photo_thumbnail_url"):
+    prefix = PREFIX[kind]
+    for key in (f"{prefix}_url", f"{prefix}_medium_url", f"{prefix}_thumbnail_url"):
         assert urlparse(data[key]).query, key
+    other = PREFIX["worn" if kind == "look" else "look"]
+    assert data[f"{other}_url"] is None
     await db_session.refresh(outfit)
-    assert all(path.exists() for path in _files(outfit))
+    assert all(path.exists() for path in _files(outfit, kind))
 
     fetched = await client.get(f"/api/v1/outfits/{outfit.id}", headers=auth_headers)
-    assert fetched.json()["photo_url"] is not None
+    assert fetched.json()[f"{prefix}_url"] is not None
 
 
 @pytest.mark.asyncio
@@ -99,29 +108,33 @@ async def test_a_new_photo_replaces_the_old_one_and_its_files(
 
 
 @pytest.mark.asyncio
-async def test_removing_the_photo_deletes_its_files(
+async def test_removing_one_photo_deletes_its_files_and_keeps_the_other(
     client: AsyncClient, auth_headers, db_session: AsyncSession, test_user: User
 ):
     outfit = await _outfit(db_session, test_user)
-    await _upload(client, auth_headers, outfit.id)
+    await _upload(client, auth_headers, outfit.id, "look")
+    await _upload(client, auth_headers, outfit.id, "worn", color=BLUE)
     await db_session.refresh(outfit)
-    files = _files(outfit)
+    look, worn = _files(outfit, "look"), _files(outfit, "worn")
 
-    response = await client.delete(f"/api/v1/outfits/{outfit.id}/photo", headers=auth_headers)
+    response = await client.delete(f"/api/v1/outfits/{outfit.id}/photos/worn", headers=auth_headers)
 
     assert response.status_code == 200
-    assert response.json()["photo_url"] is None
-    assert not any(path.exists() for path in files)
+    assert response.json()["worn_photo_url"] is None
+    assert response.json()["photo_url"] is not None
+    assert not any(path.exists() for path in worn)
+    assert all(path.exists() for path in look)
 
 
 @pytest.mark.asyncio
-async def test_deleting_an_outfit_deletes_its_photo(
+async def test_deleting_an_outfit_deletes_its_photos(
     client: AsyncClient, auth_headers, db_session: AsyncSession, test_user: User
 ):
     outfit = await _outfit(db_session, test_user)
-    await _upload(client, auth_headers, outfit.id)
+    await _upload(client, auth_headers, outfit.id, "look")
+    await _upload(client, auth_headers, outfit.id, "worn", color=BLUE)
     await db_session.refresh(outfit)
-    files = _files(outfit)
+    files = _files(outfit, "look") + _files(outfit, "worn")
 
     response = await client.delete(f"/api/v1/outfits/{outfit.id}", headers=auth_headers)
 
@@ -154,7 +167,7 @@ async def test_a_file_that_is_not_an_image_is_refused(
     outfit = await _outfit(db_session, test_user)
 
     response = await client.put(
-        f"/api/v1/outfits/{outfit.id}/photo",
+        f"/api/v1/outfits/{outfit.id}/photos/look",
         files={"photo": ("notes.txt", b"not an image", "text/plain")},
         headers=auth_headers,
     )
@@ -181,9 +194,36 @@ async def test_the_photo_of_someone_elses_outfit_cannot_be_changed(
     outfit = await _outfit(db_session, other)
 
     upload = await _upload(client, auth_headers, outfit.id)
-    removal = await client.delete(f"/api/v1/outfits/{outfit.id}/photo", headers=auth_headers)
+    removal = await client.delete(f"/api/v1/outfits/{outfit.id}/photos/look", headers=auth_headers)
 
     assert upload.status_code == 404
     assert removal.status_code == 404
     await db_session.refresh(outfit)
     assert outfit.photo_path is None
+
+
+@pytest.mark.asyncio
+async def test_a_worn_outfit_can_be_given_the_photo_taken_wearing_it(
+    client: AsyncClient, auth_headers, db_session: AsyncSession, test_user: User
+):
+    outfit = await _outfit(db_session, test_user)
+    worn = await client.post(
+        f"/api/v1/outfits/{outfit.id}/wear-today", json={}, headers=auth_headers
+    )
+    assert worn.status_code == 200
+
+    response = await _upload(client, auth_headers, worn.json()["id"], "worn")
+
+    assert response.status_code == 200
+    assert response.json()["worn_photo_url"] is not None
+
+
+@pytest.mark.asyncio
+async def test_an_unknown_kind_of_photo_is_refused(
+    client: AsyncClient, auth_headers, db_session: AsyncSession, test_user: User
+):
+    outfit = await _outfit(db_session, test_user)
+
+    response = await _upload(client, auth_headers, outfit.id, "selfie")
+
+    assert response.status_code == 422

@@ -81,7 +81,8 @@
     "wornOnAnotherDay": "Indossato un altro giorno",
     "logWear": "Registra utilizzo",
     "wearLogged": "Utilizzo registrato",
-    "photoAlt": "Foto di {title}"
+    "photoAlt": "Foto di {title}",
+    "photos": "Foto"
   },
   "details": {
     "addedItems": "{count, plural, one {# capo aggiunto dall’IA} other {# capi aggiunti dall’IA}}",
@@ -202,17 +203,27 @@
   "photo": {
     "add": "Aggiungi una foto dell'outfit",
     "addHint": "Tocca un capo nella foto, poi sceglilo dal guardaroba: andrà sulla board nello stesso punto.",
+    "addLook": "Aggiungi una foto della composizione",
+    "addWorn": "Aggiungi una foto con l'outfit indosso",
     "alt": "Foto dell'outfit",
     "cancelPoint": "Annulla",
     "cannotPreview": "Questa foto non si può mostrare qui, ma verrà salvata con l'outfit.",
     "change": "Cambia foto",
     "hint": "Tocca un capo nella foto, poi sceglilo dal guardaroba",
+    "look": "Composizione",
     "pickNow": "Ora scegli quel capo dal guardaroba",
     "pinLabel": "{name} nella foto",
     "pointLabel": "Punto scelto nella foto",
     "remove": "Togli foto",
+    "removeConfirm": "Togliere questa foto? Non si può annullare.",
+    "removeError": "Non è stato possibile togliere la foto",
     "removeFailed": "L'outfit è stato salvato, ma non è stato possibile toglierne la foto",
+    "removed": "Foto tolta",
+    "saved": "Foto salvata",
     "title": "Foto",
-    "uploadFailed": "L'outfit è stato salvato, ma non è stato possibile caricarne la foto"
+    "uploadError": "Non è stato possibile caricare la foto",
+    "uploadFailed": "L'outfit è stato salvato, ma non è stato possibile caricarne la foto",
+    "worn": "Indossato",
+    "wornAlt": "{title} indossato"
   }
 }

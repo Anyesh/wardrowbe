@@ -25,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { SourceBadge } from '@/components/shared/source-badge';
 import { BoardPreview } from '@/components/studio/board-preview';
 import { OutfitSeasons } from '@/components/studio/season-chips';
+import { OutfitPhotos } from '@/components/outfits/outfit-photos';
 import { LineageCard } from '@/components/shared/lineage-card';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { WornDateForm } from '@/components/shared/worn-date-form';
@@ -167,21 +168,7 @@ export default function OutfitDetailPage() {
               className="rounded-lg border"
             />
             <div className="space-y-6">
-              {outfit.photo_url && (
-                <div>
-                  <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
-                    {t('photo.title')}
-                  </h2>
-                  <a href={outfit.photo_url} target="_blank" rel="noopener noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={outfit.photo_medium_url ?? outfit.photo_url}
-                      alt={t('detail.photoAlt', { title })}
-                      className="max-h-[50vh] w-auto max-w-full rounded-lg border"
-                    />
-                  </a>
-                </div>
-              )}
+              <OutfitPhotos outfit={outfit} title={title} />
               <div>
                 <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
                   {t('detail.items', { count: outfit.items.length })}

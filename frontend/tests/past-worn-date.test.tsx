@@ -135,6 +135,7 @@ beforeEach(() => {
   wearToday.mockReset();
   wearToday.mockResolvedValue({ id: "o2" });
 });
+vi.mock("@/components/outfits/outfit-photos", () => ({ OutfitPhotos: () => null }));
 
 describe("logging an item wear on an earlier date", () => {
   it("sends the chosen date and offers no day after today", async () => {

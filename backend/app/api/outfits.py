@@ -1,6 +1,6 @@
 import logging
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
@@ -211,9 +211,13 @@ class OutfitResponse(BaseModel):
     is_starter_suggestion: bool = False
     wear_count: int | None = None
     last_worn_at: date | None = None
+    # The photo of the look laid out, and the one taken wearing it.
     photo_url: str | None = None
     photo_medium_url: str | None = None
     photo_thumbnail_url: str | None = None
+    worn_photo_url: str | None = None
+    worn_photo_medium_url: str | None = None
+    worn_photo_thumbnail_url: str | None = None
     created_at: datetime
 
 
@@ -495,17 +499,31 @@ def outfit_to_response(
         photo_url=sign_optional(outfit.photo_path),
         photo_medium_url=sign_optional(outfit.photo_medium_path),
         photo_thumbnail_url=sign_optional(outfit.photo_thumbnail_path),
+        worn_photo_url=sign_optional(outfit.worn_photo_path),
+        worn_photo_medium_url=sign_optional(outfit.worn_photo_medium_path),
+        worn_photo_thumbnail_url=sign_optional(outfit.worn_photo_thumbnail_path),
         created_at=outfit.created_at,
     )
 
 
-def photo_paths(outfit: Outfit) -> dict[str, str | None]:
-    """The files of an outfit's photo, in the shape ImageService.delete_images takes."""
-    return {
-        "image_path": outfit.photo_path,
-        "medium_path": outfit.photo_medium_path,
-        "thumbnail_path": outfit.photo_thumbnail_path,
-    }
+# An outfit's photos: "look" is the look laid out, "worn" one taken wearing it.
+PhotoKind = Literal["look", "worn"]
+_PHOTO_PREFIX: dict[str, str] = {"look": "photo", "worn": "worn_photo"}
+_PHOTO_SIZES = {
+    "image_path": "_path",
+    "medium_path": "_medium_path",
+    "thumbnail_path": "_thumbnail_path",
+}
+
+
+def photo_paths(outfit: Outfit, kind: PhotoKind) -> dict[str, str | None]:
+    """The files of one of an outfit's photos, in the shape ImageService.delete_images takes."""
+    prefix = _PHOTO_PREFIX[kind]
+    return {size: getattr(outfit, prefix + suffix) for size, suffix in _PHOTO_SIZES.items()}
+
+
+def all_photo_paths(outfit: Outfit) -> list[dict[str, str | None]]:
+    return [photo_paths(outfit, kind) for kind in _PHOTO_PREFIX]
 
 
 @router.post("/suggest", response_model=OutfitResponse)
@@ -803,9 +821,9 @@ async def bulk_delete_outfits(
                 failed += 1
                 continue
 
-            photo = photo_paths(outfit)
+            outfit_photos = all_photo_paths(outfit)
             await db.delete(outfit)
-            photos.append(photo)
+            photos.extend(outfit_photos)
             deleted += 1
         except Exception as e:
             logger.error(f"Failed to delete outfit {outfit_id}: {e}")
@@ -941,11 +959,13 @@ async def delete_outfit(
     if not outfit:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
-    photo = photo_paths(outfit)
+    photos = all_photo_paths(outfit)
     await db.delete(outfit)
     await db.commit()
-    # Only once the outfit is gone, so a failed commit never leaves it without its photo.
-    ImageService().delete_images(photo)
+    # Only once the outfit is gone, so a failed commit never leaves it without its photos.
+    image_service = ImageService()
+    for photo in photos:
+        image_service.delete_images(photo)
 
 
 @router.post("/{outfit_id}/feedback", response_model=FeedbackResponse)
@@ -1504,12 +1524,16 @@ async def _lock_own_outfit(db: AsyncSession, outfit_id: UUID, user_id: UUID) -> 
 
 
 async def _store_outfit_photo(
-    db: AsyncSession, outfit: Outfit, new: dict[str, str | None], image_service: ImageService
+    db: AsyncSession,
+    outfit: Outfit,
+    kind: PhotoKind,
+    new: dict[str, str | None],
+    image_service: ImageService,
 ) -> OutfitResponse:
-    old = photo_paths(outfit)
-    outfit.photo_path = new["image_path"]
-    outfit.photo_medium_path = new["medium_path"]
-    outfit.photo_thumbnail_path = new["thumbnail_path"]
+    old = photo_paths(outfit, kind)
+    prefix = _PHOTO_PREFIX[kind]
+    for size, suffix in _PHOTO_SIZES.items():
+        setattr(outfit, prefix + suffix, new[size])
     try:
         await db.commit()
     except Exception:
@@ -1522,9 +1546,10 @@ async def _store_outfit_photo(
     return outfit_to_response(full)
 
 
-@router.put("/{outfit_id}/photo", response_model=OutfitResponse)
+@router.put("/{outfit_id}/photos/{kind}", response_model=OutfitResponse)
 async def set_outfit_photo(
     outfit_id: UUID,
+    kind: PhotoKind,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
     photo: UploadFile = File(...),
@@ -1562,12 +1587,13 @@ async def set_outfit_photo(
         "medium_path": stored["medium_path"],
         "thumbnail_path": stored["thumbnail_path"],
     }
-    return await _store_outfit_photo(db, outfit, new, image_service)
+    return await _store_outfit_photo(db, outfit, kind, new, image_service)
 
 
-@router.delete("/{outfit_id}/photo", response_model=OutfitResponse)
+@router.delete("/{outfit_id}/photos/{kind}", response_model=OutfitResponse)
 async def delete_outfit_photo(
     outfit_id: UUID,
+    kind: PhotoKind,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> OutfitResponse:
@@ -1580,6 +1606,7 @@ async def delete_outfit_photo(
     return await _store_outfit_photo(
         db,
         outfit,
+        kind,
         {"image_path": None, "medium_path": None, "thumbnail_path": None},
         ImageService(),
     )

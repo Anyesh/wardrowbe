@@ -81,7 +81,8 @@
     "wornOnAnotherDay": "An einem anderen Tag getragen",
     "logWear": "Tragen erfassen",
     "wearLogged": "Tragen erfasst",
-    "photoAlt": "Foto von {title}"
+    "photoAlt": "Foto von {title}",
+    "photos": "Fotos"
   },
   "details": {
     "addedItems": "{count, plural, one {# Stück} other {# Stücke}} von der KI hinzugefügt",
@@ -202,17 +203,27 @@
   "photo": {
     "add": "Ein Foto des Outfits hinzufügen",
     "addHint": "Tippe im Foto auf ein Kleidungsstück und wähle es dann aus deinem Kleiderschrank: Es kommt an dieselbe Stelle auf dem Board.",
+    "addLook": "Ein Foto des ausgelegten Outfits hinzufügen",
+    "addWorn": "Ein Foto hinzufügen, auf dem du es trägst",
     "alt": "Foto des Outfits",
     "cancelPoint": "Abbrechen",
     "cannotPreview": "Dieses Foto kann hier nicht angezeigt werden, wird aber mit dem Outfit gespeichert.",
     "change": "Foto ändern",
     "hint": "Tippe im Foto auf ein Kleidungsstück und wähle es dann aus deinem Kleiderschrank",
+    "look": "Ausgelegt",
     "pickNow": "Wähle jetzt dieses Kleidungsstück aus deinem Kleiderschrank",
     "pinLabel": "{name} im Foto",
     "pointLabel": "Im Foto gewählte Stelle",
     "remove": "Foto entfernen",
+    "removeConfirm": "Dieses Foto entfernen? Das kann nicht rückgängig gemacht werden.",
+    "removeError": "Das Foto konnte nicht entfernt werden",
     "removeFailed": "Das Outfit wurde gespeichert, aber sein Foto konnte nicht entfernt werden",
+    "removed": "Foto entfernt",
+    "saved": "Foto gespeichert",
     "title": "Foto",
-    "uploadFailed": "Das Outfit wurde gespeichert, aber sein Foto konnte nicht hochgeladen werden"
+    "uploadError": "Das Foto konnte nicht hochgeladen werden",
+    "uploadFailed": "Das Outfit wurde gespeichert, aber sein Foto konnte nicht hochgeladen werden",
+    "worn": "Getragen",
+    "wornAlt": "{title}, getragen"
   }
 }

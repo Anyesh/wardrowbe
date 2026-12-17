@@ -81,7 +81,8 @@
     "wornOnAnotherDay": "Porté un autre jour",
     "logWear": "Enregistrer le port",
     "wearLogged": "Port enregistré",
-    "photoAlt": "Photo de {title}"
+    "photoAlt": "Photo de {title}",
+    "photos": "Photos"
   },
   "details": {
     "addedItems": "{count, plural, one {# article ajouté} other {# articles ajoutés}} par l’IA",
@@ -202,17 +203,27 @@
   "photo": {
     "add": "Ajouter une photo de la tenue",
     "addHint": "Touchez un vêtement sur la photo, puis choisissez-le dans votre garde-robe : il se place au même endroit sur le tableau.",
+    "addLook": "Ajouter une photo de la tenue à plat",
+    "addWorn": "Ajouter une photo en la portant",
     "alt": "Photo de la tenue",
     "cancelPoint": "Annuler",
     "cannotPreview": "Cette photo ne peut pas être affichée ici, mais elle sera enregistrée avec la tenue.",
     "change": "Changer la photo",
     "hint": "Touchez un vêtement sur la photo, puis choisissez-le dans votre garde-robe",
+    "look": "À plat",
     "pickNow": "Choisissez maintenant ce vêtement dans votre garde-robe",
     "pinLabel": "{name} sur la photo",
     "pointLabel": "Endroit choisi sur la photo",
     "remove": "Retirer la photo",
+    "removeConfirm": "Retirer cette photo ? Cette action est irréversible.",
+    "removeError": "Impossible de retirer la photo",
     "removeFailed": "La tenue a été enregistrée, mais sa photo n'a pas pu être retirée",
+    "removed": "Photo retirée",
+    "saved": "Photo enregistrée",
     "title": "Photo",
-    "uploadFailed": "La tenue a été enregistrée, mais sa photo n'a pas pu être envoyée"
+    "uploadError": "Impossible d'envoyer la photo",
+    "uploadFailed": "La tenue a été enregistrée, mais sa photo n'a pas pu être envoyée",
+    "worn": "Portée",
+    "wornAlt": "{title}, portée"
   }
 }

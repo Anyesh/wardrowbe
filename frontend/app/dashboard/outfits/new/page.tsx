@@ -281,9 +281,9 @@ export default function StudioEditorPage() {
   const savePhoto = async (outfitId: string) => {
     try {
       if (photoFile) {
-        await setPhotoMutation.mutateAsync({ id: outfitId, file: photoFile });
+        await setPhotoMutation.mutateAsync({ id: outfitId, kind: 'look', file: photoFile });
       } else if (photoRemoved && savedPhotoUrl) {
-        await removePhotoMutation.mutateAsync(outfitId);
+        await removePhotoMutation.mutateAsync({ id: outfitId, kind: 'look' });
       }
     } catch (error) {
       toast.error(

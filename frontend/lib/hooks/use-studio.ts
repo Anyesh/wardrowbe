@@ -86,17 +86,20 @@ export function useWearToday(templateId: string) {
   });
 }
 
+/** "look": the look laid out, beside the board; "worn": a photo taken wearing it. */
+export type OutfitPhotoKind = 'look' | 'worn';
+
 export function useSetOutfitPhoto() {
   const qc = useQueryClient();
   const { data: session } = useSession();
   return useMutation({
-    mutationFn: async ({ id, file }: { id: string; file: File }) => {
+    mutationFn: async ({ id, kind, file }: { id: string; kind: OutfitPhotoKind; file: File }) => {
       const token = session?.accessToken || getAccessToken();
       const formData = new FormData();
       formData.append('photo', file);
       const headers: Record<string, string> = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
-      const response = await fetch(`${API_BASE_PATH}/outfits/${id}/photo`, {
+      const response = await fetch(`${API_BASE_PATH}/outfits/${id}/photos/${kind}`, {
         method: 'PUT',
         body: formData,
         credentials: 'include',
@@ -110,7 +113,7 @@ export function useSetOutfitPhoto() {
       }
       return response.json() as Promise<Outfit>;
     },
-    // The Studio says itself that the outfit was saved without its photo.
+    // Each caller says itself what became of the photo.
     meta: { toastsOwnErrors: true },
     onSuccess: (_, { id }) => {
       qc.invalidateQueries({ queryKey: queryKeys.outfit(id) });
@@ -123,9 +126,10 @@ export function useRemoveOutfitPhoto() {
   const qc = useQueryClient();
   useSetTokenIfAvailable();
   return useMutation({
-    mutationFn: (id: string) => api.delete<Outfit>(`/outfits/${id}/photo`),
+    mutationFn: ({ id, kind }: { id: string; kind: OutfitPhotoKind }) =>
+      api.delete<Outfit>(`/outfits/${id}/photos/${kind}`),
     meta: { toastsOwnErrors: true },
-    onSuccess: (_, id) => {
+    onSuccess: (_, { id }) => {
       qc.invalidateQueries({ queryKey: queryKeys.outfit(id) });
       qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
     },
