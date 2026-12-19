@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.16.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.15.0...wardrowbe-v1.16.0) (2026-12-19)
+
+
+### ✨ Features
+
+* give outfits one or more seasons ([#400](https://github.com/Anyesh/wardrowbe/issues/400)) ([2748bb3](https://github.com/Anyesh/wardrowbe/commit/2748bb3432e48a990ff40e677dc14d256cc319a9))
+
+
+### 🐛 Bug Fixes
+
+* white behind whole item photos, and a margin around detected garments in Split photo ([#398](https://github.com/Anyesh/wardrowbe/issues/398)) ([b0904bf](https://github.com/Anyesh/wardrowbe/commit/b0904bf29e323fa2ff5e0b7638d759883568197d))
+
+
+### 🔧 Maintenance
+
+* **deps:** bump actions/setup-node from 4.4.0 to 7.2.0 ([#401](https://github.com/Anyesh/wardrowbe/issues/401)) ([c4a0004](https://github.com/Anyesh/wardrowbe/commit/c4a000482f8791af4b2bd0dfc068a7574241985f))
+* **deps:** bump the npm-dependencies group in /frontend with 2 updates ([#402](https://github.com/Anyesh/wardrowbe/issues/402)) ([4e3372d](https://github.com/Anyesh/wardrowbe/commit/4e3372d3c569ded25c2a1454bb466d93bab37eca))
+* **deps:** bump the python-dependencies group in /backend with 5 updates ([#403](https://github.com/Anyesh/wardrowbe/issues/403)) ([c1d5b09](https://github.com/Anyesh/wardrowbe/commit/c1d5b091e59a47d0bdc67260cb36b1741c6f2dd1))
+* **deps:** bump the radix-ui group in /frontend with 14 updates ([#404](https://github.com/Anyesh/wardrowbe/issues/404)) ([a22a727](https://github.com/Anyesh/wardrowbe/commit/a22a7274b5acc186568242110be3164fad080dec))
+
 ## [1.15.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.14.0...wardrowbe-v1.15.0) (2026-12-12)
 
 
