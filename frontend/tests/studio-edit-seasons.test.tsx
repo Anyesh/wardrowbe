@@ -46,6 +46,11 @@ vi.mock("@/lib/hooks/use-user", () => ({
   useUserToday: () => () => "2026-12-18",
 }));
 vi.mock("@/lib/hooks/use-features", () => ({ useAiUiEnabled: () => true }));
+// The board draws with Konva, which jsdom cannot run; these tests are about the seasons.
+vi.mock("@/components/studio/canvas-panel", () => ({ CanvasPanel: () => null }));
+vi.mock("@/lib/studio/use-board-background-removal", () => ({
+  useBoardBackgroundRemoval: () => ({ start: null, removing: [] }),
+}));
 vi.mock("@/components/shared/item-picker", () => ({ ItemPicker: () => null }));
 vi.mock("@/components/shared/clone-to-lookbook-dialog", () => ({
   CloneToLookbookDialog: () => null,

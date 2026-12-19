@@ -6,6 +6,7 @@ import { useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import type { Outfit } from '@/lib/hooks/use-outfits';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { invalidateEveryItemWearCache } from '@/lib/hooks/cache-invalidation';
+import type { BoardLayout } from '@/lib/studio/board-layout';
 
 export interface StudioCreatePayload {
   items: string[];
@@ -14,6 +15,7 @@ export interface StudioCreatePayload {
   scheduled_for?: string | null;
   mark_worn?: boolean;
   source_item_id?: string | null;
+  layout?: BoardLayout;
   seasons?: string[];
 }
 
@@ -23,6 +25,8 @@ export function useCreateStudioOutfit() {
   return useMutation({
     mutationFn: (payload: StudioCreatePayload) =>
       api.post<Outfit>('/outfits/studio', payload),
+    // The Studio shows its own message, or the worn-outfit dialog, when saving fails.
+    meta: { toastsOwnErrors: true },
     onSuccess: (_, payload) => {
       qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
       qc.invalidateQueries({ queryKey: queryKeys.analytics.all });
@@ -85,6 +89,7 @@ export function useWearToday(templateId: string) {
 export interface PatchOutfitPayload {
   name?: string;
   items?: string[];
+  layout?: BoardLayout;
   seasons?: string[];
 }
 
@@ -94,6 +99,7 @@ export function usePatchOutfit() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: PatchOutfitPayload }) =>
       api.patch<Outfit>(`/outfits/${id}`, payload),
+    meta: { toastsOwnErrors: true },
     onSuccess: (_, { id }) => {
       qc.invalidateQueries({ queryKey: queryKeys.outfit(id) });
       qc.invalidateQueries({ queryKey: queryKeys.outfits.all });

@@ -29,8 +29,16 @@
     }
   },
   "canvas": {
-    "empty": "Tippe unten auf Stücke, um dein Outfit zusammenzustellen",
-    "removeItem": "{name} entfernen"
+    "boardLabel": "Outfit-Tafel",
+    "bringForward": "{name} nach vorne",
+    "empty": "Tippe auf Stücke aus deiner Garderobe, um dein Outfit zusammenzustellen",
+    "hint": "Ziehe ein Stück, um es zu verschieben, oder an einer Ecke, um die Größe zu ändern",
+    "removeBackground": "Hintergrund von {name} entfernen",
+    "removeBackgroundError": "Hintergrund von {name} konnte nicht entfernt werden",
+    "removeBackgroundFailed": "Hintergrund von {name} konnte nicht entfernt werden, daher wurde es von der Tafel genommen. Das Foto lässt sich in der Garderobe wiederherstellen.",
+    "removeItem": "{name} entfernen",
+    "removingBackground": "Hintergrund wird entfernt … das Outfit kann gespeichert werden, sobald es fertig ist",
+    "sendBackward": "{name} nach hinten"
   },
   "cards": {
     "ai": "KI",
@@ -121,7 +129,8 @@
     "noItems": "Keine Stücke gefunden",
     "noMatch": "Keine Stücke passen zu deiner Suche",
     "search": "Kleiderschrank durchsuchen...",
-    "showingAll": "Alle {count, plural, one {# Stück} other {# Stücke}} angezeigt"
+    "showingAll": "Alle {count, plural, one {# Stück} other {# Stücke}} angezeigt",
+    "updatingPhoto": "Foto wird aktualisiert …"
   },
   "lineage": {
     "fromLookbook": "Aus deinem Lookbook-Eintrag „{name}“",
@@ -147,6 +156,7 @@
       "notFound": "Outfit nicht gefunden",
       "notFoundDesc": "Dieses Outfit existiert nicht mehr. Möglicherweise wurde es in einem anderen Tab oder auf einem anderen Gerät gelöscht."
     },
+    "itemCount": "{count, plural, one {# Stück in diesem Outfit} other {# Stücke in diesem Outfit}}",
     "nameRequired": "Gib deinem Lookbook-Eintrag vor dem Speichern einen Namen",
     "outfitUpdated": "Outfit aktualisiert",
     "saveChanges": "Änderungen speichern",

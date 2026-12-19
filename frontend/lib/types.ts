@@ -278,9 +278,12 @@ export interface OutfitItem {
   image_path: string | null;
   thumbnail_path: string | null;
   image_url: string | null;
+  medium_url?: string | null;
   thumbnail_url: string | null;
   layer_type: string | null;
   position: number;
+  /** Where the item sits on the Studio board; null until the outfit is laid out. */
+  board?: { cx: number; cy: number; w: number; z: number } | null;
 }
 
 export interface WeatherData {

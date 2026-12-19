@@ -33,6 +33,8 @@ from app.models.outfit import (
 from app.models.user import User
 from app.schemas.outfit import (
     MAX_AUTHORING_TEXT_LENGTH,
+    BoardLayout,
+    BoardPlacement,
     Occasion,
     OutfitAttributeFields,
     Season,
@@ -124,14 +126,21 @@ class OutfitItemResponse(BaseModel):
     primary_color: str | None = None
     colors: list[str] = []
     image_path: str | None = None
+    medium_path: str | None = None
     thumbnail_path: str | None = None
     layer_type: str | None = None
     position: int
+    board: BoardPlacement | None = None
 
     @computed_field
     @property
     def image_url(self) -> str | None:
         return sign_optional(self.image_path)
+
+    @computed_field
+    @property
+    def medium_url(self) -> str | None:
+        return sign_optional(self.medium_path)
 
     @computed_field
     @property
@@ -371,6 +380,23 @@ async def fetch_wore_instead_items_map(
     return wore_instead_map
 
 
+def _board_placement(outfit_item: OutfitItem) -> BoardPlacement | None:
+    values = (
+        outfit_item.board_cx,
+        outfit_item.board_cy,
+        outfit_item.board_w,
+        outfit_item.board_z,
+    )
+    if any(v is None for v in values):
+        return None
+    try:
+        cx, cy, w, z = values
+        return BoardPlacement(cx=cx, cy=cy, w=w, z=z)
+    except ValueError:
+        # A stored placement out of range reads as not laid out rather than failing the outfit.
+        return None
+
+
 def outfit_to_response(
     outfit: Outfit,
     wore_instead_items_map: dict[str, list[WoreInsteadItem]] | None = None,
@@ -388,9 +414,11 @@ def outfit_to_response(
                 primary_color=item.primary_color,
                 colors=item.colors or [],
                 image_path=item.image_path,
+                medium_path=item.medium_path,
                 thumbnail_path=item.thumbnail_path,
                 layer_type=outfit_item.layer_type,
                 position=outfit_item.position,
+                board=_board_placement(outfit_item),
             )
         )
 
@@ -1186,6 +1214,7 @@ class StudioCreateRequest(OutfitAttributeFields):
     scheduled_for: date | None = None
     mark_worn: bool = False
     source_item_id: UUID | None = None
+    layout: BoardLayout | None = None
 
 
 class WoreInsteadRequest(BaseModel):
@@ -1214,6 +1243,7 @@ class PatchOutfitRequest(BaseModel):
 
     name: Annotated[str | None, Field(max_length=100)] = None
     items: Annotated[list[UUID] | None, Field(min_length=1, max_length=20)] = None
+    layout: BoardLayout | None = None
     seasons: Seasons | None = None
 
 
@@ -1249,6 +1279,7 @@ async def create_studio_outfit(
             formality=request.formality,
             palette=request.palette,
             notes=request.notes,
+            layout=request.layout,
         )
     except ItemOwnershipError:
         raise CodedHTTPException(
@@ -1391,7 +1422,12 @@ async def patch_outfit_endpoint(
         str(current_user.id), "patch_outfit", max_requests=30, window_seconds=60
     )
 
-    if request.name is None and request.items is None and request.seasons is None:
+    if (
+        request.name is None
+        and request.items is None
+        and request.layout is None
+        and request.seasons is None
+    ):
         raise CodedHTTPException(status.HTTP_400_BAD_REQUEST, "PATCH_EMPTY", "No fields provided")
 
     service = StudioService(db)
@@ -1401,6 +1437,7 @@ async def patch_outfit_endpoint(
             outfit_id=outfit_id,
             name=request.name,
             items=request.items,
+            layout=request.layout,
             seasons=request.seasons,
         )
     except LookupError:
