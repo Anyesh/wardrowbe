@@ -1,0 +1,108 @@
+{
+  "baseItem": {
+    "all": "Tümü",
+    "basePiece": "Ana parça",
+    "change": "Değiştir",
+    "chooseItem": "Bir kıyafet seç",
+    "chooseItemHint": "Kombini etrafında kurmak için gömlek, pantolon, ayakkabı ya da herhangi bir parça seç",
+    "clear": "Temizle",
+    "dialogDescription": "Bu kombini etrafında kurmak için gardırobundan bir parça seç.",
+    "dialogTitle": "Kombinin için bir parça seç",
+    "mustInclude": "Mutlaka olsun",
+    "remove": "Kaldır",
+    "subtitle": "Kombinde mutlaka yer alması gereken gömlek, pantolon, ayakkabı ya da herhangi bir parça seç",
+    "title": "Belirli bir parçanın etrafında kur (isteğe bağlı)"
+  },
+  "dismissOutfit": "Kombini geç",
+  "error": "Kombin önerisi oluşturulamadı. Lütfen tekrar dene.",
+  "feedback": {
+    "commentsOptional": "Yorum (isteğe bağlı)",
+    "commentsPlaceholder": "Bu kombin hakkında ne düşünüyorsun?",
+    "didYouWear": "Bu kombini giydin mi?",
+    "didYouWearDesc": "Bu öneriye uyup uymadığını söyle, tercihlerini öğrenelim.",
+    "howDidItWork": "Bu kombin nasıl oldu?",
+    "itemsSelected": "{count, plural, one {# parça seçildi} other {# parça seçildi}}",
+    "loadingMore": "Daha fazlası yükleniyor...",
+    "noItemsInWardrobe": "Gardıropta parça yok",
+    "noMatch": "Aramana uyan parça yok",
+    "noWoreSomethingElse": "Hayır, başka bir şey giydim",
+    "overallRating": "Genel Puan",
+    "rateHowItWent": "Nasıl geçtiğini puanla",
+    "rateThisOutfit": "Bu Kombini Puanla",
+    "searchWardrobe": "Gardırobunda ara...",
+    "showingAll": "{count, plural, one {# parça gösteriliyor} other {# parçanın tümü gösteriliyor}}",
+    "submitError": "Geri bildirim gönderilemedi",
+    "submitWithCount": "Gönder ({count})",
+    "submitted": "Geri bildirim gönderildi",
+    "submitting": "Gönderiliyor...",
+    "tellUsWhatYouWore": "Ne giydiğini söyle",
+    "whatDidYouWear": "Onun yerine ne giydin?",
+    "whatDidYouWearDesc": "Gerçekten giydiğin parçaları seç. Bu, tercihlerini öğrenmemize yardım eder.",
+    "yesWoreIt": "Evet, giydim"
+  },
+  "generating": "Görünümün hazırlanıyor...",
+  "getSuggestion": "Öneri Al",
+  "greeting": {
+    "afternoon": "İyi günler",
+    "evening": "İyi akşamlar",
+    "morning": "Günaydın"
+  },
+  "location": {
+    "notSet": "Konum ayarlanmamış",
+    "setDescription": "Havaya uygun öneriler için Ayarlar'dan konumunu ayarla"
+  },
+  "loveIt": "Bayıldım",
+  "occasionPrompt": "Ne için giyiniyorsun?",
+  "options": {
+    "allOptions": "Hepsini Karşılaştır",
+    "chooseThis": "Bu görünümü seç",
+    "generateNew": "3 Yeni Görünüm Oluştur",
+    "optionNumber": "Görünüm {number}",
+    "singleView": "Tekli Görünüm",
+    "title": "{count} Kombin Seçeneği"
+  },
+  "outfitPreview": {
+    "familyRatings": {
+      "average": "(ort. {rating} <star></star>)",
+      "noRatings": "Henüz aile puanı yok.",
+      "noRatingsPrompt": "Henüz aile puanı yok. İlk puanı sen ver!",
+      "rate": "Puanla",
+      "title": "Aile Puanları"
+    },
+    "imageRotated": "Görsel döndürüldü",
+    "nextItem": "Sonraki parça",
+    "noImage": "Görsel yok",
+    "previousItem": "Önceki parça",
+    "rotateFailed": "Görsel döndürülemedi",
+    "rotateLeft": "Sola döndür",
+    "rotateRight": "Sağa döndür",
+    "title": "{occasion} Kombini",
+    "viewItemDetails": "Parça ayrıntılarını gör"
+  },
+  "startOver": "Baştan başla",
+  "subtitle": "Günün için mükemmel kombini bulalım",
+  "tip": "İpucu:",
+  "tryAnother": "Başka Dene",
+  "weather": {
+    "feelsLike": "Hissedilen {temp}°",
+    "feelsLikeInline": "(hissedilen {temp}°)",
+    "rainChance": "%{chance} yağmur",
+    "windSpeed": "{speed} km/sa"
+  },
+  "weatherHints": {
+    "cold": "Hava epey soğuk, kat kat giyin",
+    "hot": "Hafif ve nefes alan şeyler giy",
+    "mild": "İnce bir ceket tam olur",
+    "nice": "Her tarza uygun güzel bir hava",
+    "rainy": "Şemsiye ya da yağmurluk al",
+    "windy": "Rüzgar geçirmeyen bir şey düşün"
+  },
+  "weatherOverride": {
+    "active": "Hava durumu elle ayarlandı",
+    "condition": "Durum",
+    "overrideWeather": "Havayı elle ayarla",
+    "reset": "Sıfırla",
+    "temperature": "Sıcaklık"
+  },
+  "yourOutfit": "Kombinin"
+}
