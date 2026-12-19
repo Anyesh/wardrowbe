@@ -1,10 +1,12 @@
 from datetime import date, datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, computed_field
 from sqlalchemy import and_, case, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import DbSession
 from app.models.item import ClothingItem, ItemStatus
@@ -65,6 +67,32 @@ class WardrobeStats(BaseModel):
     total_wears: int
 
 
+class SpendingGroup(BaseModel):
+    total: float
+    count: int
+
+
+class SpendingByYear(SpendingGroup):
+    year: int
+
+
+class SpendingByType(SpendingGroup):
+    type: str
+
+
+class SpendingStats(BaseModel):
+    # Over the items still in the wardrobe that have a purchase price.
+    total: float
+    priced_items: int
+    average: float | None
+    # Oldest year first; priced items without a purchase date are in undated_*.
+    by_year: list[SpendingByYear]
+    undated_total: float
+    undated_count: int
+    # Biggest spend first.
+    by_type: list[SpendingByType]
+
+
 class Insight(BaseModel):
     key: str
     params: dict[str, str | int | float] = {}
@@ -112,6 +140,7 @@ class AnalyticsResponse(BaseModel):
     least_worn: list[WearStats]
     never_worn: list[WearStats]
     acceptance_trend: list[AcceptanceRateTrend]
+    spending: SpendingStats
     # English sentences, kept for clients that predate insight_items.
     insights: list[str]
     insight_items: list[Insight]
@@ -386,6 +415,8 @@ async def get_analytics(
 
     acceptance_trend.reverse()  # Oldest first
 
+    spending = await spending_stats(db, current_user.id)
+
     # === Generate Insights ===
     insights: list[Insight] = []
 
@@ -435,6 +466,64 @@ async def get_analytics(
         least_worn=least_worn,
         never_worn=never_worn,
         acceptance_trend=acceptance_trend,
+        spending=spending,
         insights=[insight_text_en(insight) for insight in insights],
         insight_items=insights,
+    )
+
+
+def _money(value: Decimal | None) -> float:
+    return float(Decimal(value or 0).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+async def spending_stats(db: AsyncSession, user_id: UUID) -> SpendingStats:
+    # One statement, grouped by type and year, so the total and both breakdowns come from the
+    # same snapshot and always add up. Archived items left the wardrobe, so they are not counted.
+    year = func.extract("year", ClothingItem.purchase_date)
+    rows = (
+        await db.execute(
+            select(
+                ClothingItem.type,
+                year,
+                func.sum(ClothingItem.purchase_price),
+                func.count(ClothingItem.id),
+            )
+            .where(
+                ClothingItem.user_id == user_id,
+                ClothingItem.purchase_price.isnot(None),
+                ClothingItem.is_archived.is_(False),
+                ClothingItem.status != ItemStatus.archived,
+            )
+            .group_by(ClothingItem.type, year)
+        )
+    ).all()
+
+    total = Decimal(0)
+    priced_items = 0
+    years: dict[int | None, list] = {}
+    types: dict[str, list] = {}
+    for item_type, item_year, amount, count in rows:
+        total += amount
+        priced_items += count
+        key = int(item_year) if item_year is not None else None
+        for groups, group in ((years, key), (types, item_type)):
+            sums = groups.setdefault(group, [Decimal(0), 0])
+            sums[0] += amount
+            sums[1] += count
+
+    undated = years.pop(None, [Decimal(0), 0])
+    return SpendingStats(
+        total=_money(total),
+        priced_items=priced_items,
+        average=_money(total / priced_items) if priced_items else None,
+        by_year=[
+            SpendingByYear(year=y, total=_money(amount), count=count)
+            for y, (amount, count) in sorted(years.items())
+        ],
+        undated_total=_money(undated[0]),
+        undated_count=undated[1],
+        by_type=[
+            SpendingByType(type=t, total=_money(amount), count=count)
+            for t, (amount, count) in sorted(types.items(), key=lambda kv: (-kv[1][0], kv[0]))
+        ],
     )

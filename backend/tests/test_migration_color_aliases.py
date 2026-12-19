@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import ClothingItem, User, UserPreference
@@ -55,28 +55,39 @@ async def test_remaps_and_deduplicates_colours_idempotently(
 ):
     user_id = test_user.id
     async with migration_downgrade(db_session, PREVIOUS):
-        db_session.add_all(
+        # A Core insert names only the columns given here, so a column added to the model
+        # after this revision does not break the insert into the downgraded table.
+        await db_session.execute(
+            insert(ClothingItem.__table__),
             [
-                ClothingItem(
-                    user_id=user_id,
-                    type="pants",
-                    image_path="x.jpg",
-                    primary_color="charcoal",
-                    colors=["charcoal", "gray", "Khaki", "tan", "teal", "army-green", "dark-brown"],
-                ),
-                ClothingItem(
-                    user_id=user_id,
-                    type="shirt",
-                    image_path="y.jpg",
-                    primary_color="light-blue",
-                    colors=["light-blue", "salmon"],
-                ),
-                ClothingItem(
-                    user_id=user_id,
-                    type="jacket",
-                    image_path="w.jpg",
-                    primary_color=" Light Blue ",
-                    colors=[
+                {
+                    "user_id": user_id,
+                    "type": "pants",
+                    "image_path": "x.jpg",
+                    "primary_color": "charcoal",
+                    "colors": [
+                        "charcoal",
+                        "gray",
+                        "Khaki",
+                        "tan",
+                        "teal",
+                        "army-green",
+                        "dark-brown",
+                    ],
+                },
+                {
+                    "user_id": user_id,
+                    "type": "shirt",
+                    "image_path": "y.jpg",
+                    "primary_color": "light-blue",
+                    "colors": ["light-blue", "salmon"],
+                },
+                {
+                    "user_id": user_id,
+                    "type": "jacket",
+                    "image_path": "w.jpg",
+                    "primary_color": " Light Blue ",
+                    "colors": [
                         "Navy",
                         "NAVY",
                         "Light Blue",
@@ -89,27 +100,30 @@ async def test_remaps_and_deduplicates_colours_idempotently(
                         "\tLight  Grey\n",
                         "\u0130ndigo",
                     ],
-                ),
-                ClothingItem(
-                    user_id=user_id, type="hat", image_path="z.jpg", primary_color=None, colors=[]
-                ),
-                ClothingItem(
-                    user_id=user_id,
-                    type="scarf",
-                    image_path="v.jpg",
-                    primary_color="\u00a0\u200b\t ",
-                ),
-                UserPreference(
-                    user_id=user_id,
-                    color_favorites=["khaki", "tan", "NAVY", "charcoal", "Army Green"],
-                ),
-            ]
+                },
+                {
+                    "user_id": user_id,
+                    "type": "hat",
+                    "image_path": "z.jpg",
+                    "primary_color": None,
+                    "colors": [],
+                },
+                {
+                    "user_id": user_id,
+                    "type": "scarf",
+                    "image_path": "v.jpg",
+                    "primary_color": "\u00a0\u200b\t ",
+                    "colors": None,
+                },
+            ],
+        )
+        db_session.add(
+            UserPreference(
+                user_id=user_id,
+                color_favorites=["khaki", "tan", "NAVY", "charcoal", "Army Green"],
+            )
         )
         await db_session.flush()
-        # The ORM writes the column default for a None list, so NULL arrays need an explicit UPDATE.
-        await db_session.execute(
-            update(ClothingItem).where(ClothingItem.type == "scarf").values(colors=None)
-        )
         await db_session.execute(
             update(UserPreference).where(UserPreference.user_id == user_id).values(color_avoid=None)
         )

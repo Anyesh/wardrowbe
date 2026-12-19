@@ -43,6 +43,19 @@
   },
   "loadError": "加载分析数据失败，请重试。",
   "percent": "{value}%",
+  "spending": {
+    "byType": {
+      "description": "按服装类型统计的花费",
+      "title": "按类型的支出"
+    },
+    "byYear": {
+      "description": "按购买年份统计的花费",
+      "title": "按年份的支出",
+      "undated": "另有 {amount} 没有购买日期（{count} 件）"
+    },
+    "itemCount": "{count} 件",
+    "noData": "暂无数据"
+  },
   "stats": {
     "acceptanceRate": {
       "description": "建议被采纳",
@@ -52,6 +65,11 @@
     "outfitsGenerated": {
       "description": "本周 {count} 套",
       "title": "已生成穿搭"
+    },
+    "totalInvestment": {
+      "description": "{count} 件有价格的单品 · 平均 {average}",
+      "noData": "为你的单品添加购买价格",
+      "title": "总投入"
     },
     "totalItems": {
       "description": "{count} 件可穿",

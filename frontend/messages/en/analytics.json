@@ -43,6 +43,19 @@
   },
   "loadError": "Failed to load analytics. Please try again.",
   "percent": "{value}%",
+  "spending": {
+    "byType": {
+      "description": "What you paid, by clothing type",
+      "title": "Spending by clothing type"
+    },
+    "byYear": {
+      "description": "What you paid, by year of purchase",
+      "title": "Spending by year",
+      "undated": "Plus {amount} without a purchase date ({count, plural, one {# item} other {# items}})"
+    },
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "noData": "No data available"
+  },
   "stats": {
     "acceptanceRate": {
       "description": "of suggestions accepted",
@@ -52,6 +65,11 @@
     "outfitsGenerated": {
       "description": "{count} this week",
       "title": "Outfits Generated"
+    },
+    "totalInvestment": {
+      "description": "{count, plural, one {# item with a price} other {# items with a price}} · avg {average}",
+      "noData": "Add purchase prices to your items",
+      "title": "Total investment"
     },
     "totalItems": {
       "description": "{count} ready to wear",

@@ -8,6 +8,7 @@ import {
   Lightbulb,
   PieChart,
   BarChart,
+  Wallet,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -15,12 +16,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { useAnalytics } from '@/lib/hooks/use-analytics';
 import { AcceptanceTrendChart } from '@/components/acceptance-trend-chart';
+import { SpendingByTypeChart, SpendingByYearChart } from '@/components/spending-charts';
+import { formatPrice } from '@/lib/utils';
 import { useColorLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useAnalyticsInsightLines } from '@/lib/hooks/use-insight-text';
 import { colorSwatch } from '@/lib/colors';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 function StatCard({
   title,
@@ -152,6 +155,7 @@ function ItemCard({ item }: { item: { id: string; name: string | null; type: str
 export default function AnalyticsPage() {
   const typeLabel = useTypeLabel();
   const t = useTranslations('analytics');
+  const locale = useLocale();
   const { data, isLoading, isError } = useAnalytics(60);
   const insights = useAnalyticsInsightLines(data);
 
@@ -175,7 +179,7 @@ export default function AnalyticsPage() {
     );
   }
 
-  const { wardrobe, color_distribution, type_distribution, most_worn, least_worn, never_worn, acceptance_trend } = data;
+  const { wardrobe, color_distribution, type_distribution, most_worn, least_worn, never_worn, acceptance_trend, spending } = data;
 
   return (
     <div className="space-y-6">
@@ -185,7 +189,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatCard
           title={t('stats.totalItems.title')}
           value={wardrobe.total_items}
@@ -211,6 +215,21 @@ export default function AnalyticsPage() {
           description={wardrobe.average_rating != null ? t('stats.avgRating', { rating: wardrobe.average_rating }) : t('stats.totalWears.description')}
           icon={Activity}
         />
+        {spending && (
+          <StatCard
+            title={t('stats.totalInvestment.title')}
+            value={spending.priced_items > 0 ? formatPrice(spending.total, locale) : '-'}
+            description={
+              spending.priced_items > 0 && spending.average != null
+                ? t('stats.totalInvestment.description', {
+                    count: spending.priced_items,
+                    average: formatPrice(spending.average, locale),
+                  })
+                : t('stats.totalInvestment.noData')
+            }
+            icon={Wallet}
+          />
+        )}
       </div>
 
       {/* Insights */}
@@ -359,6 +378,36 @@ export default function AnalyticsPage() {
             <AcceptanceTrendChart data={acceptance_trend} />
           </CardContent>
         </Card>
+      )}
+
+      {/* Spending */}
+      {spending && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Wallet className="h-5 w-5" />
+                {t('spending.byYear.title')}
+              </CardTitle>
+              <CardDescription>{t('spending.byYear.description')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SpendingByYearChart spending={spending} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Wallet className="h-5 w-5" />
+                {t('spending.byType.title')}
+              </CardTitle>
+              <CardDescription>{t('spending.byType.description')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SpendingByTypeChart spending={spending} />
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );

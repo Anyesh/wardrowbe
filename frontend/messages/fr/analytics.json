@@ -43,6 +43,19 @@
   },
   "loadError": "Échec du chargement des statistiques. Veuillez réessayer.",
   "percent": "{value} %",
+  "spending": {
+    "byType": {
+      "description": "Ce que tu as payé, par type de vêtement",
+      "title": "Dépenses par type de vêtement"
+    },
+    "byYear": {
+      "description": "Ce que tu as payé, par année d'achat",
+      "title": "Dépenses par année",
+      "undated": "Plus {amount} sans date d'achat ({count, plural, one {# pièce} other {# pièces}})"
+    },
+    "itemCount": "{count, plural, one {# pièce} other {# pièces}}",
+    "noData": "Aucune donnée disponible"
+  },
   "stats": {
     "acceptanceRate": {
       "description": "de suggestions acceptées",
@@ -52,6 +65,11 @@
     "outfitsGenerated": {
       "description": "{count} cette semaine",
       "title": "Tenues générées"
+    },
+    "totalInvestment": {
+      "description": "{count, plural, one {# pièce avec un prix} other {# pièces avec un prix}} · moy. {average}",
+      "noData": "Ajoute le prix d'achat de tes pièces",
+      "title": "Investissement total"
     },
     "totalItems": {
       "description": "{count} prêts à porter",
