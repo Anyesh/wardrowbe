@@ -33,7 +33,8 @@ import {
   type OutfitSort,
 } from '@/lib/hooks/use-outfits';
 import { cn, formatDateKey, formatShortDate, parseDateString } from '@/lib/utils';
-import { useOccasionsMatching } from '@/lib/hooks/use-translated-constants';
+import { useOccasionsMatching, useSeasonLabel } from '@/lib/hooks/use-translated-constants';
+import { EACH_SEASON } from '@/lib/studio/seasons';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { GRID_PAGE_SIZE } from '@/lib/pagination';
@@ -116,6 +117,8 @@ const EMPTY_KEYS: Record<FilterChip, string> = {
 };
 
 const DEFAULT_SORT = 'newest';
+// A Select item cannot have an empty value.
+const ANY_SEASON = 'any';
 
 function chipToFilters(
   chip: FilterChip,
@@ -172,6 +175,8 @@ function OutfitsPageContent() {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [notWorn, setNotWorn] = useState(false);
+  const [season, setSeason] = useState<string | undefined>(undefined);
+  const seasonLabel = useSeasonLabel();
   const [sortBy, setSortBy] = useState<OutfitSort | undefined>(undefined);
   const [defaultChecked, setDefaultChecked] = useState(false);
   const todayKey = useUserToday()();
@@ -203,10 +208,15 @@ function OutfitsPageContent() {
   }, [search]);
 
   const occasionsMatching = useOccasionsMatching();
-  const filters = useMemo(
-    () => chipToFilters(chip, debouncedSearch, occasionsMatching(debouncedSearch), notWorn),
-    [chip, debouncedSearch, occasionsMatching, notWorn],
-  );
+  const filters = useMemo(() => {
+    const chipFilters = chipToFilters(
+      chip,
+      debouncedSearch,
+      occasionsMatching(debouncedSearch),
+      notWorn,
+    );
+    return season ? { ...chipFilters, season } : chipFilters;
+  }, [chip, debouncedSearch, occasionsMatching, notWorn, season]);
 
   const listFilters = useMemo(
     () => (chip === 'my-looks' && sortBy ? { ...filters, sort_by: sortBy } : filters),
@@ -219,7 +229,7 @@ function OutfitsPageContent() {
   // can span loaded pages.
   useEffect(() => {
     setSelection({ mode: 'none', selectedIds: new Set(), excludedIds: new Set() });
-  }, [chip, debouncedSearch, notWorn]);
+  }, [chip, debouncedSearch, notWorn, season]);
 
   useEffect(() => {
     if (view === 'calendar') {
@@ -500,6 +510,23 @@ function OutfitsPageContent() {
             </button>
           ))}
         </div>
+
+        <Select
+          value={season ?? ANY_SEASON}
+          onValueChange={(value) => setSeason(value === ANY_SEASON ? undefined : value)}
+        >
+          <SelectTrigger className="h-9 w-[170px]" aria-label={t('filters.season')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ANY_SEASON}>{t('filters.anySeason')}</SelectItem>
+            {EACH_SEASON.map((value) => (
+              <SelectItem key={value} value={value}>
+                {seasonLabel(value)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {chip === 'my-looks' && (
           <div className="ml-auto flex items-center gap-2 flex-wrap">

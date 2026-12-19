@@ -16,11 +16,12 @@ from app.models.outfit import (
     OutfitStatus,
 )
 from app.models.user import User
+from app.services.item_scorer import season_for_user
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.utils.clothing import canonical_item_order
 from app.utils.errors import Coded, CodedValueError
-from app.utils.timezone import resolve_worn_date
+from app.utils.timezone import get_user_today, resolve_worn_date
 
 
 class ItemOwnershipError(Coded, Exception):
@@ -107,7 +108,7 @@ class StudioService:
         scheduled_for: date | None,
         mark_worn: bool,
         source_item_id: UUID | None,
-        season: str | None = None,
+        seasons: list[str] | None = None,
         formality: str | None = None,
         palette: list[str] | None = None,
         notes: str | None = None,
@@ -127,7 +128,7 @@ class StudioService:
             status=OutfitStatus.pending,
             name=name,
             source_item_id=source_item_id,
-            season=season,
+            seasons=seasons or [],
             formality=formality,
             palette=palette,
             notes=notes,
@@ -197,6 +198,7 @@ class StudioService:
             user_id=user.id,
             occasion=original.occasion,
             scheduled_for=effective_date,
+            seasons=[season_for_user(user, effective_date or get_user_today(user))],
             source=OutfitSource.manual,
             status=OutfitStatus.pending,
             replaces_outfit_id=original.id,
@@ -275,6 +277,7 @@ class StudioService:
             cloned_from_outfit_id=source.id,
             source_item_id=source.source_item_id,
             name=name,
+            seasons=list(source.seasons),
         )
         self.db.add(clone)
         await self.db.flush()
@@ -321,6 +324,7 @@ class StudioService:
             cloned_from_outfit_id=template.id,
             source_item_id=template.source_item_id,
             name=template.name,
+            seasons=list(template.seasons),
         )
         self.db.add(wear)
         await self.db.flush()
@@ -357,6 +361,7 @@ class StudioService:
         outfit_id: UUID,
         name: str | None,
         items: list[UUID] | None,
+        seasons: list[str] | None = None,
     ) -> Outfit:
         result = await self.db.execute(
             select(Outfit)
@@ -372,6 +377,10 @@ class StudioService:
 
         if name is not None:
             outfit.name = name
+
+        # Seasons describe the look, so a worn outfit may change them too.
+        if seasons is not None:
+            outfit.seasons = seasons
 
         if items is not None:
             if outfit.feedback is not None and outfit.feedback.worn_at is not None:

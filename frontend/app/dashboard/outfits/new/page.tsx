@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -33,6 +33,7 @@ import {
   studioReducer,
   type StudioItem,
 } from '@/lib/studio/editor-state';
+import { normalizeSeasons, seasonsToSend } from '@/lib/studio/seasons';
 import {
   clearDraft,
   loadDraft,
@@ -53,6 +54,7 @@ export default function StudioEditorPage() {
   const isEditMode = !!editId;
 
   const [state, dispatch] = useReducer(studioReducer, INITIAL_STUDIO_STATE);
+  const loadedSeasons = useRef<string[]>([]);
   const [draftPrompted, setDraftPrompted] = useState(false);
   const [pendingDraft, setPendingDraft] = useState<StudioDraft | null>(null);
   const [editLoaded, setEditLoaded] = useState(false);
@@ -86,12 +88,14 @@ export default function StudioEditorPage() {
       image_url: item.image_url ?? null,
       primary_color: item.primary_color ?? null,
     }));
+    loadedSeasons.current = editOutfit.seasons ?? [];
     dispatch({
       type: 'LOAD',
       state: {
         items,
         name: editOutfit.name ?? '',
         occasion: editOutfit.occasion ?? null,
+        seasons: normalizeSeasons(loadedSeasons.current),
       },
     });
     setEditLoaded(true);
@@ -136,6 +140,7 @@ export default function StudioEditorPage() {
         items: resumedItems,
         name: pendingDraft.name,
         occasion: pendingDraft.occasion,
+        seasons: normalizeSeasons(pendingDraft.seasons ?? []),
       },
     });
     setPendingDraft(null);
@@ -154,10 +159,11 @@ export default function StudioEditorPage() {
         items: state.items.map((i) => i.id),
         name: state.name,
         occasion: state.occasion,
+        seasons: state.seasons,
       });
     }, 500);
     return () => clearTimeout(timer);
-  }, [state.isDirty, state.items, state.name, state.occasion, isEditMode]);
+  }, [state.isDirty, state.items, state.name, state.occasion, state.seasons, isEditMode]);
 
   const selectedIds = useMemo(
     () => new Set(state.items.map((i) => i.id)),
@@ -200,6 +206,7 @@ export default function StudioEditorPage() {
           payload: {
             name: state.name.trim() || undefined,
             items: state.items.map((i) => i.id),
+            seasons: seasonsToSend(state.seasons, loadedSeasons.current),
           },
         });
         toast.success(t('new.outfitUpdated'));
@@ -226,6 +233,7 @@ export default function StudioEditorPage() {
         name: state.name.trim() || undefined,
         scheduled_for: markWorn ? getUserToday() : null,
         mark_worn: markWorn,
+        seasons: state.seasons,
       });
       clearDraft();
       toast.success(markWorn ? t('new.savedAndMarkedWorn') : t('new.savedToLookbook'));
@@ -421,6 +429,8 @@ export default function StudioEditorPage() {
                 items={state.items}
                 name={state.name}
                 occasion={state.occasion}
+                seasons={state.seasons}
+                onSeasonToggle={(season) => dispatch({ type: 'TOGGLE_SEASON', season })}
                 onNameChange={(n) => dispatch({ type: 'SET_NAME', name: n })}
                 onOccasionChange={(o) =>
                   dispatch({ type: 'SET_OCCASION', occasion: o })

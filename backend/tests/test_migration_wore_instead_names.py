@@ -1,11 +1,13 @@
 import os
 import subprocess
+from uuid import UUID, uuid4
 
 import pytest
+import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import User
-from app.models.outfit import Outfit, OutfitSource
+from app.models.outfit import Outfit, OutfitSource, OutfitStatus
 
 PREVIOUS = "921b8d3bc2b8"
 
@@ -21,36 +23,43 @@ async def test_clears_only_generated_wore_instead_names(db_session: AsyncSession
     await db_session.commit()
     _alembic("downgrade", PREVIOUS)
     try:
-        original = Outfit(user_id=user_id, occasion="casual", source=OutfitSource.manual)
-        db_session.add(original)
-        await db_session.flush()
-
-        def wore_instead(occasion: str, name: str) -> Outfit:
-            return Outfit(
-                user_id=user_id,
-                occasion=occasion,
-                source=OutfitSource.manual,
-                replaces_outfit_id=original.id,
-                name=name,
-            )
-
-        generated = wore_instead("casual", "Casual (wore instead)")
-        multiword = wore_instead("date_night", "Date_Night (wore instead)")
-        renamed = wore_instead("casual", "My favourite look")
-        kept = Outfit(
-            user_id=user_id,
-            occasion="casual",
-            source=OutfitSource.manual,
-            name="Casual (wore instead)",
+        # Rows are written as the outfits table stood at that revision, not through the model,
+        # whose later columns (such as seasons) the older table does not have yet.
+        old_outfits = sa.table(
+            "outfits",
+            sa.column("id"),
+            sa.column("user_id"),
+            sa.column("occasion"),
+            sa.column("source"),
+            sa.column("status"),
+            sa.column("replaces_outfit_id"),
+            sa.column("name"),
         )
-        db_session.add_all([generated, multiword, renamed, kept])
-        await db_session.commit()
-        ids = {
-            "generated": generated.id,
-            "multiword": multiword.id,
-            "renamed": renamed.id,
-            "kept": kept.id,
+        original_id = uuid4()
+
+        def outfit(occasion: str, name: str | None, replaces: UUID | None) -> dict:
+            return {
+                "id": uuid4(),
+                "user_id": user_id,
+                "occasion": occasion,
+                "source": OutfitSource.manual.value,
+                "status": OutfitStatus.pending.value,
+                "replaces_outfit_id": replaces,
+                "name": name,
+            }
+
+        rows = {
+            "generated": outfit("casual", "Casual (wore instead)", original_id),
+            "multiword": outfit("date_night", "Date_Night (wore instead)", original_id),
+            "renamed": outfit("casual", "My favourite look", original_id),
+            "kept": outfit("casual", "Casual (wore instead)", None),
         }
+        await db_session.execute(
+            sa.insert(old_outfits),
+            [{**outfit("casual", None, None), "id": original_id}, *rows.values()],
+        )
+        await db_session.commit()
+        ids = {key: row["id"] for key, row in rows.items()}
     finally:
         _alembic("upgrade", "head")
 

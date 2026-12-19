@@ -87,6 +87,7 @@
     "required": "required",
     "occasion": "Occasion",
     "pickOccasion": "Pick an occasion before saving.",
+    "season": "Season",
     "skippedItem": "Skipped {name}: that spot is already taken by {other}",
     "warnings": {
       "multipleBottoms": "Multiple bottoms selected.",
@@ -107,10 +108,12 @@
   "filters": {
     "ai": "AI",
     "all": "All",
+    "anySeason": "Any season",
     "lookbook": "Lookbook",
     "notWorn": "Not worn yet",
     "pairings": "Pairings",
     "replacements": "Replacements",
+    "season": "Season",
     "worn": "Worn"
   },
   "itemPicker": {

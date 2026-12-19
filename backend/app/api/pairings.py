@@ -102,7 +102,8 @@ class PairingResponse(BaseModel):
     source: str
     reasoning: str | None = None
     style_notes: str | None = None
-    season: str | None = None
+    seasons: list[str] = Field(default_factory=list)
+    season: str | None = Field(None, description="Deprecated: the first of seasons")
     formality: str | None = None
     palette: list[str] | None = None
     notes: str | None = None
@@ -207,6 +208,7 @@ def pairing_to_response(outfit: Outfit) -> PairingResponse:
         source=outfit.source.value,
         reasoning=outfit.reasoning,
         style_notes=outfit.style_notes,
+        seasons=outfit.seasons,
         season=outfit.season,
         formality=outfit.formality,
         palette=outfit.palette,
@@ -349,7 +351,7 @@ async def create_external_pairing(
             scheduled_for=request.scheduled_for,
             reasoning=request.reasoning,
             style_notes=request.style_notes,
-            season=request.season,
+            seasons=request.resolved_seasons(),
             formality=request.formality,
             palette=request.palette,
             notes=request.notes,
