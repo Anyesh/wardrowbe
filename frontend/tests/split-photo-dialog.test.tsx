@@ -98,7 +98,7 @@ describe('SplitPhotoDialog', () => {
     expect(await screen.findByTestId(`split-box-${total}`)).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByText('detecting')).not.toBeInTheDocument())
     expect(screen.queryByTestId(`split-box-${total + 1}`)).not.toBeInTheDocument()
-    expect(screen.getByTestId(`split-box-${drawn + 1}`).style.left).toBe('10%')
+    expect(parseFloat(screen.getByTestId(`split-box-${drawn + 1}`).style.left)).toBeCloseTo(7)
     expect(api.post).toHaveBeenCalledTimes(1)
     expect(api.post).toHaveBeenCalledWith('/items/item-1/detect-garments')
     expect(screen.getByRole('button', { name: 'create' })).toBeEnabled()
@@ -111,9 +111,10 @@ describe('SplitPhotoDialog', () => {
     renderDialog()
 
     const box = await screen.findByTestId('split-box-1')
-    expect(box.style.left).toBe('10%')
-    expect(box.style.top).toBe('20%')
-    expect(box.style.width).toBe('30%')
+    // The detected 30% box gets a tenth of its size as margin on each side.
+    expect(parseFloat(box.style.left)).toBeCloseTo(7)
+    expect(parseFloat(box.style.top)).toBeCloseTo(17)
+    expect(parseFloat(box.style.width)).toBeCloseTo(36)
   })
 
   it('removes a box', async () => {
@@ -152,9 +153,9 @@ describe('SplitPhotoDialog', () => {
     fireEvent.pointerUp(box, { pointerId: 1 })
 
     // 40px of 400 across, 60px of 600 down: a tenth each way
-    expect(parseFloat(box.style.left)).toBeCloseTo(20)
-    expect(parseFloat(box.style.top)).toBeCloseTo(20)
-    expect(parseFloat(box.style.width)).toBeCloseTo(30)
+    expect(parseFloat(box.style.left)).toBeCloseTo(17)
+    expect(parseFloat(box.style.top)).toBeCloseTo(17)
+    expect(parseFloat(box.style.width)).toBeCloseTo(36)
   })
 
   it('resizes a box from a corner without moving the opposite corner', async () => {
@@ -167,10 +168,10 @@ describe('SplitPhotoDialog', () => {
     fireEvent.pointerMove(handle, { clientX: 200, clientY: 300, pointerId: 1 })
     fireEvent.pointerUp(handle, { pointerId: 1 })
 
-    expect(parseFloat(box.style.left)).toBeCloseTo(10)
-    expect(parseFloat(box.style.top)).toBeCloseTo(10)
-    expect(parseFloat(box.style.width)).toBeCloseTo(40)
-    expect(parseFloat(box.style.height)).toBeCloseTo(40)
+    expect(parseFloat(box.style.left)).toBeCloseTo(7)
+    expect(parseFloat(box.style.top)).toBeCloseTo(7)
+    expect(parseFloat(box.style.width)).toBeCloseTo(46)
+    expect(parseFloat(box.style.height)).toBeCloseTo(46)
   })
 
   it('creates the items from the boxes as they are now, then closes', async () => {
@@ -186,8 +187,8 @@ describe('SplitPhotoDialog', () => {
     expect(onClose).toHaveBeenCalled()
     expect(api.post).toHaveBeenLastCalledWith('/items/item-1/split', {
       boxes: [
-        { left: 0.1, top: 0.1, width: 0.3, height: 0.3 },
-        { left: 0.5, top: 0.5, width: 0.3, height: 0.3 },
+        { left: 0.07, top: 0.07, width: 0.36, height: 0.36 },
+        { left: 0.47, top: 0.47, width: 0.36, height: 0.36 },
       ],
     })
     expect(toast.success).toHaveBeenCalled()
@@ -262,6 +263,6 @@ describe('SplitPhotoDialog', () => {
 
     expect(await screen.findByTestId('split-box-2')).toBeInTheDocument()
     expect(screen.getByTestId('split-box-1').style.left).toBe('30%')
-    expect(screen.getByTestId('split-box-2').style.left).toBe('50%')
+    expect(parseFloat(screen.getByTestId('split-box-2').style.left)).toBeCloseTo(47)
   })
 })

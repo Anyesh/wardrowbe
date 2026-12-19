@@ -26,6 +26,28 @@ export function clampBox(box: Box): Box {
   };
 }
 
+/** Margin added on each side of a detected box, as a share of the box's own width or height. */
+export const DETECTED_BOX_MARGIN = 0.1;
+
+const round = (value: number) => Math.round(value * 10000) / 10000;
+
+/**
+ * Widens a box the AI found by a margin on every side, stopping at the photo's edges. The model
+ * draws its boxes tight around the garment and sometimes cuts off a sleeve or a toe.
+ */
+export function padBox(box: Box, margin = DETECTED_BOX_MARGIN): Box {
+  const left = clamp(box.left - box.width * margin, 0, 1);
+  const top = clamp(box.top - box.height * margin, 0, 1);
+  const right = clamp(box.left + box.width * (1 + margin), 0, 1);
+  const bottom = clamp(box.top + box.height * (1 + margin), 0, 1);
+  return {
+    left: round(left),
+    top: round(top),
+    width: round(right - left),
+    height: round(bottom - top),
+  };
+}
+
 /** Moves a box by a fraction of the photo, stopping at the photo's edges. */
 export function moveBox(box: Box, dx: number, dy: number): Box {
   return clampBox({ ...box, left: box.left + dx, top: box.top + dy });

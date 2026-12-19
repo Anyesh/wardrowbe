@@ -124,7 +124,7 @@ export function ItemPicker({
                 type="button"
                 onClick={() => onToggle(item)}
                 className={cn(
-                  'relative aspect-square rounded-lg overflow-hidden border-2 bg-muted transition-all',
+                  'relative aspect-square rounded-lg overflow-hidden border-2 bg-white transition-all',
                   isSelected
                     ? 'border-primary ring-2 ring-primary/20'
                     : 'border-border hover:border-muted-foreground/50'

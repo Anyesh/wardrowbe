@@ -667,7 +667,7 @@ function UploadStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void
         <CardContent className="pt-6 space-y-4">
           {preview ? (
             <div className="space-y-4">
-              <div className="relative aspect-square rounded-lg overflow-hidden bg-muted">
+              <div className="relative aspect-square rounded-lg overflow-hidden bg-white">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={preview}

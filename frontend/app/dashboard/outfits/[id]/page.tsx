@@ -167,7 +167,7 @@ export default function OutfitDetailPage() {
                 href={`/dashboard/wardrobe?item=${item.id}`}
                 className="group"
               >
-                <div className="relative aspect-square rounded-lg overflow-hidden border bg-muted">
+                <div className="relative aspect-square rounded-lg overflow-hidden border bg-white">
                   {item.thumbnail_url || item.image_url ? (
                     <Image
                       src={(item.thumbnail_url || item.image_url)!}
@@ -177,7 +177,7 @@ export default function OutfitDetailPage() {
                       sizes="(max-width: 640px) 33vw, 20vw"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center">
+                    <div className="w-full h-full flex items-center justify-center bg-muted">
                       <span className="text-xs text-muted-foreground">
                         {typeLabel(item.type)}
                       </span>
