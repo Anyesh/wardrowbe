@@ -29,8 +29,16 @@
     }
   },
   "canvas": {
-    "empty": "Tap items below to start building your outfit",
-    "removeItem": "Remove {name}"
+    "boardLabel": "Outfit board",
+    "bringForward": "Bring {name} forward",
+    "empty": "Tap items in your wardrobe to start building your outfit",
+    "hint": "Drag a garment to move it, pull a corner to resize it",
+    "removeBackground": "Remove the background from {name}",
+    "removeBackgroundError": "Couldn't remove the background from {name}",
+    "removeBackgroundFailed": "Couldn't remove the background from {name}, so it was taken off the board. Its photo can be restored from the wardrobe.",
+    "removeItem": "Remove {name}",
+    "removingBackground": "Removing the background… the outfit can be saved once it is done",
+    "sendBackward": "Send {name} backward"
   },
   "cards": {
     "ai": "AI",
@@ -72,7 +80,9 @@
     "wornCount": "Worn {count, plural, one {# time} other {# times}}",
     "wornOnAnotherDay": "Worn on another day",
     "logWear": "Log wear",
-    "wearLogged": "Wear logged"
+    "wearLogged": "Wear logged",
+    "photoAlt": "Photo of {title}",
+    "photos": "Photos"
   },
   "details": {
     "addedItems": "Added {count, plural, one {# item} other {# items}} from AI",
@@ -121,7 +131,8 @@
     "noItems": "No items found",
     "noMatch": "No items match your search",
     "search": "Search wardrobe...",
-    "showingAll": "Showing all {count, plural, one {# item} other {# items}}"
+    "showingAll": "Showing all {count, plural, one {# item} other {# items}}",
+    "updatingPhoto": "Updating the photo…"
   },
   "lineage": {
     "fromLookbook": "From your {name} lookbook entry",
@@ -147,6 +158,7 @@
       "notFound": "Outfit not found",
       "notFoundDesc": "This outfit no longer exists. It may have been deleted from another tab or device."
     },
+    "itemCount": "{count, plural, one {# item in this outfit} other {# items in this outfit}}",
     "nameRequired": "Give your lookbook entry a name before saving",
     "outfitUpdated": "Outfit updated",
     "saveChanges": "Save Changes",
@@ -187,5 +199,31 @@
   "totalCount": "{count} total",
   "viewCalendar": "Calendar",
   "viewList": "List",
-  "viewToggle": "View toggle"
+  "viewToggle": "View toggle",
+  "photo": {
+    "add": "Add a photo of the outfit",
+    "addHint": "Tap a garment in the photo, then pick it from your wardrobe: it goes on the board in the same spot.",
+    "addLook": "Add a photo of the look laid out",
+    "addWorn": "Add a photo wearing it",
+    "alt": "Photo of the outfit",
+    "cancelPoint": "Cancel",
+    "cannotPreview": "This photo can't be shown here, but it will be saved with the outfit.",
+    "change": "Change photo",
+    "hint": "Tap a garment in the photo, then pick it from your wardrobe",
+    "look": "Laid out",
+    "pickNow": "Now pick that garment from your wardrobe",
+    "pinLabel": "{name} in the photo",
+    "pointLabel": "Spot picked in the photo",
+    "remove": "Remove photo",
+    "removeConfirm": "Remove this photo? This cannot be undone.",
+    "removeError": "Couldn't remove the photo",
+    "removeFailed": "The outfit was saved, but its photo couldn't be removed",
+    "removed": "Photo removed",
+    "saved": "Photo saved",
+    "title": "Photo",
+    "uploadError": "Couldn't upload the photo",
+    "uploadFailed": "The outfit was saved, but its photo couldn't be uploaded",
+    "worn": "Worn",
+    "wornAlt": "{title}, worn"
+  }
 }

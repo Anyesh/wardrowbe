@@ -29,8 +29,16 @@
     }
   },
   "canvas": {
-    "empty": "點選下方單品，開始搭配你的穿搭",
-    "removeItem": "移除 {name}"
+    "boardLabel": "穿搭畫板",
+    "bringForward": "將 {name} 上移一層",
+    "empty": "點選衣櫥中的單品，開始搭配你的穿搭",
+    "hint": "拖曳單品可移動位置，拖曳角落可調整大小",
+    "removeBackground": "移除{name}的背景",
+    "removeBackgroundError": "無法移除{name}的背景",
+    "removeBackgroundFailed": "無法移除{name}的背景，已將其從畫板上移除。可以在衣櫥中還原照片。",
+    "removeItem": "移除 {name}",
+    "removingBackground": "正在移除背景… 完成後即可儲存穿搭",
+    "sendBackward": "將 {name} 下移一層"
   },
   "cards": {
     "ai": "AI",
@@ -72,7 +80,9 @@
     "wornCount": "已穿過 {count, plural, one {# 次} other {# 次}}",
     "wornOnAnotherDay": "在其他日期穿過",
     "logWear": "記錄穿著",
-    "wearLogged": "已記錄穿著"
+    "wearLogged": "已記錄穿著",
+    "photoAlt": "{title}的照片",
+    "photos": "照片"
   },
   "details": {
     "addedItems": "已從 AI 新增 {count, plural, one {# 件單品} other {# 件單品}}",
@@ -121,7 +131,8 @@
     "noItems": "找不到單品",
     "noMatch": "沒有符合搜尋的單品",
     "search": "搜尋衣櫥...",
-    "showingAll": "顯示全部 {count, plural, one {# 件單品} other {# 件單品}}"
+    "showingAll": "顯示全部 {count, plural, one {# 件單品} other {# 件單品}}",
+    "updatingPhoto": "正在更新照片…"
   },
   "lineage": {
     "fromLookbook": "來自你的造型冊項目 {name}",
@@ -147,6 +158,7 @@
       "notFound": "找不到穿搭",
       "notFoundDesc": "這套穿搭已不存在，可能已在其他分頁或裝置上被刪除。"
     },
+    "itemCount": "{count, plural, one {此穿搭有 # 件單品} other {此穿搭有 # 件單品}}",
     "nameRequired": "儲存前請為造型冊項目命名",
     "outfitUpdated": "穿搭已更新",
     "saveChanges": "儲存變更",
@@ -187,5 +199,31 @@
   "totalCount": "共 {count} 個",
   "viewCalendar": "日曆",
   "viewList": "列表",
-  "viewToggle": "切換檢視"
+  "viewToggle": "切換檢視",
+  "photo": {
+    "add": "新增這套穿搭的照片",
+    "addHint": "點選照片中的單品，再從衣櫥中選取它：它會放到畫板上的同一位置。",
+    "addLook": "新增平鋪搭配的照片",
+    "addWorn": "新增上身照片",
+    "alt": "穿搭照片",
+    "cancelPoint": "取消",
+    "cannotPreview": "這張照片無法在此顯示，但會隨穿搭一起儲存。",
+    "change": "更換照片",
+    "hint": "點選照片中的單品，再從衣櫥中選取它",
+    "look": "平鋪",
+    "pickNow": "現在從衣櫥中選取這件單品",
+    "pinLabel": "照片中的{name}",
+    "pointLabel": "照片中選定的位置",
+    "remove": "移除照片",
+    "removeConfirm": "要移除這張照片嗎？此操作無法復原。",
+    "removeError": "無法移除照片",
+    "removeFailed": "穿搭已儲存，但照片未能移除",
+    "removed": "照片已移除",
+    "saved": "照片已儲存",
+    "title": "照片",
+    "uploadError": "無法上傳照片",
+    "uploadFailed": "穿搭已儲存，但照片未能上傳",
+    "worn": "上身",
+    "wornAlt": "{title}（上身）"
+  }
 }

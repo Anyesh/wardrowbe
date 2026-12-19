@@ -29,8 +29,16 @@
     }
   },
   "canvas": {
-    "empty": "아래 아이템을 탭해서 코디를 만들어 보세요",
-    "removeItem": "{name} 제거"
+    "boardLabel": "코디 보드",
+    "bringForward": "{name} 앞으로 가져오기",
+    "empty": "옷장의 아이템을 탭해서 코디를 만들어 보세요",
+    "hint": "아이템을 드래그해 옮기고, 모서리를 당겨 크기를 바꾸세요",
+    "removeBackground": "{name}의 배경 제거",
+    "removeBackgroundError": "{name}의 배경을 제거하지 못했어요",
+    "removeBackgroundFailed": "{name}의 배경을 제거하지 못해 보드에서 뺐어요. 사진은 옷장에서 되돌릴 수 있어요.",
+    "removeItem": "{name} 제거",
+    "removingBackground": "배경을 제거하는 중… 완료되면 코디를 저장할 수 있어요",
+    "sendBackward": "{name} 뒤로 보내기"
   },
   "cards": {
     "ai": "AI",
@@ -72,7 +80,9 @@
     "wornCount": "{count, plural, other {#회 착용}}",
     "wornOnAnotherDay": "다른 날 착용함",
     "logWear": "착용 기록",
-    "wearLogged": "착용이 기록되었습니다"
+    "wearLogged": "착용이 기록되었습니다",
+    "photoAlt": "{title} 사진",
+    "photos": "사진"
   },
   "details": {
     "addedItems": "AI가 {count, plural, other {아이템 #개}}를 추가했어요",
@@ -121,7 +131,8 @@
     "noItems": "아이템이 없어요",
     "noMatch": "검색 결과가 없어요",
     "search": "옷장 검색...",
-    "showingAll": "{count, plural, other {전체 아이템 #개 표시 중}}"
+    "showingAll": "{count, plural, other {전체 아이템 #개 표시 중}}",
+    "updatingPhoto": "사진을 업데이트하는 중…"
   },
   "lineage": {
     "fromLookbook": "{name} 룩북 항목에서 가져왔어요",
@@ -147,6 +158,7 @@
       "notFound": "코디를 찾을 수 없어요",
       "notFoundDesc": "이 코디는 더 이상 존재하지 않아요. 다른 탭이나 기기에서 삭제되었을 수 있어요."
     },
+    "itemCount": "{count, plural, other {이 코디의 아이템 #개}}",
     "nameRequired": "저장하기 전에 룩북 항목의 이름을 입력하세요",
     "outfitUpdated": "코디가 수정되었어요",
     "saveChanges": "변경사항 저장",
@@ -187,5 +199,31 @@
   "totalCount": "총 {count}개",
   "viewCalendar": "캘린더",
   "viewList": "목록",
-  "viewToggle": "보기 전환"
+  "viewToggle": "보기 전환",
+  "photo": {
+    "add": "코디 사진 추가",
+    "addHint": "사진에서 옷을 탭한 다음 옷장에서 고르면 보드의 같은 위치에 놓입니다.",
+    "addLook": "펼쳐 놓은 코디 사진 추가",
+    "addWorn": "입은 모습 사진 추가",
+    "alt": "코디 사진",
+    "cancelPoint": "취소",
+    "cannotPreview": "이 사진은 여기서 볼 수 없지만 코디와 함께 저장됩니다.",
+    "change": "사진 변경",
+    "hint": "사진에서 옷을 탭한 다음 옷장에서 고르세요",
+    "look": "펼쳐 놓은 모습",
+    "pickNow": "이제 옷장에서 그 옷을 고르세요",
+    "pinLabel": "사진 속 {name}",
+    "pointLabel": "사진에서 고른 위치",
+    "remove": "사진 삭제",
+    "removeConfirm": "이 사진을 삭제할까요? 되돌릴 수 없습니다.",
+    "removeError": "사진을 삭제하지 못했습니다",
+    "removeFailed": "코디는 저장되었지만 사진을 삭제하지 못했습니다",
+    "removed": "사진을 삭제했습니다",
+    "saved": "사진을 저장했습니다",
+    "title": "사진",
+    "uploadError": "사진을 업로드하지 못했습니다",
+    "uploadFailed": "코디는 저장되었지만 사진을 업로드하지 못했습니다",
+    "worn": "착용",
+    "wornAlt": "{title} 착용"
+  }
 }

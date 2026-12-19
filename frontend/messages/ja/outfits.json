@@ -29,8 +29,16 @@
     }
   },
   "canvas": {
-    "empty": "下のアイテムをタップしてコーデを作り始めましょう",
-    "removeItem": "{name}を外す"
+    "boardLabel": "コーデボード",
+    "bringForward": "{name}を前面へ",
+    "empty": "ワードローブのアイテムをタップしてコーデを作り始めましょう",
+    "hint": "アイテムをドラッグして移動、角を引っ張ってサイズを変更",
+    "removeBackground": "{name}の背景を削除",
+    "removeBackgroundError": "{name}の背景を削除できませんでした",
+    "removeBackgroundFailed": "{name}の背景を削除できなかったため、ボードから外しました。写真はワードローブで元に戻せます。",
+    "removeItem": "{name}を外す",
+    "removingBackground": "背景を削除しています… 完了するとコーデを保存できます",
+    "sendBackward": "{name}を背面へ"
   },
   "cards": {
     "ai": "AI",
@@ -72,7 +80,9 @@
     "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}",
     "wornOnAnotherDay": "別の日に着用",
     "logWear": "着用を記録",
-    "wearLogged": "着用を記録しました"
+    "wearLogged": "着用を記録しました",
+    "photoAlt": "{title}の写真",
+    "photos": "写真"
   },
   "details": {
     "addedItems": "AIが{count, plural, one {# 件のアイテム} other {# 件のアイテム}}を追加しました",
@@ -121,7 +131,8 @@
     "noItems": "アイテムが見つかりません",
     "noMatch": "検索に一致するアイテムがありません",
     "search": "ワードローブを検索...",
-    "showingAll": "{count, plural, one {# 件のアイテム} other {# 件のアイテム}}をすべて表示中"
+    "showingAll": "{count, plural, one {# 件のアイテム} other {# 件のアイテム}}をすべて表示中",
+    "updatingPhoto": "写真を更新しています…"
   },
   "lineage": {
     "fromLookbook": "ルックブックの「{name}」から作成",
@@ -147,6 +158,7 @@
       "notFound": "コーデが見つかりません",
       "notFoundDesc": "このコーデはすでに存在しません。別のタブやデバイスから削除された可能性があります。"
     },
+    "itemCount": "{count, plural, one {このコーデに# 件のアイテム} other {このコーデに# 件のアイテム}}",
     "nameRequired": "保存する前にルックブックの名前を入力してください",
     "outfitUpdated": "コーデを更新しました",
     "saveChanges": "変更を保存",
@@ -187,5 +199,31 @@
   "totalCount": "合計 {count}",
   "viewCalendar": "カレンダー",
   "viewList": "リスト",
-  "viewToggle": "表示切替"
+  "viewToggle": "表示切替",
+  "photo": {
+    "add": "コーディネートの写真を追加",
+    "addHint": "写真のアイテムをタップしてから、ワードローブで選ぶと、ボードの同じ位置に置かれます。",
+    "addLook": "平置きの写真を追加",
+    "addWorn": "着用した写真を追加",
+    "alt": "コーディネートの写真",
+    "cancelPoint": "キャンセル",
+    "cannotPreview": "この写真はここでは表示できませんが、コーディネートと一緒に保存されます。",
+    "change": "写真を変更",
+    "hint": "写真のアイテムをタップしてから、ワードローブで選んでください",
+    "look": "平置き",
+    "pickNow": "ワードローブからそのアイテムを選んでください",
+    "pinLabel": "写真の{name}",
+    "pointLabel": "写真で選んだ位置",
+    "remove": "写真を削除",
+    "removeConfirm": "この写真を削除しますか？元に戻せません。",
+    "removeError": "写真を削除できませんでした",
+    "removeFailed": "コーディネートは保存されましたが、写真を削除できませんでした",
+    "removed": "写真を削除しました",
+    "saved": "写真を保存しました",
+    "title": "写真",
+    "uploadError": "写真をアップロードできませんでした",
+    "uploadFailed": "コーディネートは保存されましたが、写真をアップロードできませんでした",
+    "worn": "着用",
+    "wornAlt": "{title}（着用）"
+  }
 }
