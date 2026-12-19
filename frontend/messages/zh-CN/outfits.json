@@ -95,6 +95,7 @@
     "required": "必填",
     "occasion": "场合",
     "pickOccasion": "保存前请选择一个场合。",
+    "season": "季节",
     "skippedItem": "已跳过 {name}：该位置已有 {other}",
     "warnings": {
       "multipleBottoms": "选择了多件下装。",
@@ -115,10 +116,12 @@
   "filters": {
     "ai": "AI",
     "all": "全部",
+    "anySeason": "任意季节",
     "lookbook": "造型册",
     "notWorn": "未穿过",
     "pairings": "搭配",
     "replacements": "替换",
+    "season": "季节",
     "worn": "已穿着"
   },
   "itemPicker": {

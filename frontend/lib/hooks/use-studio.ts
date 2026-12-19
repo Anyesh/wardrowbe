@@ -16,6 +16,7 @@ export interface StudioCreatePayload {
   mark_worn?: boolean;
   source_item_id?: string | null;
   layout?: BoardLayout;
+  seasons?: string[];
 }
 
 export function useCreateStudioOutfit() {
@@ -89,6 +90,7 @@ export interface PatchOutfitPayload {
   name?: string;
   items?: string[];
   layout?: BoardLayout;
+  seasons?: string[];
 }
 
 export function usePatchOutfit() {

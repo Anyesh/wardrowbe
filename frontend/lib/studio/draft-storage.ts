@@ -9,6 +9,8 @@ export interface StudioDraft {
   layout?: BoardLayout;
   name: string;
   occasion: string | null;
+  /** Absent in drafts saved before outfits had seasons. */
+  seasons?: string[];
   timestamp: number;
 }
 

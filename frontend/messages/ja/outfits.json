@@ -95,6 +95,7 @@
     "required": "必須",
     "occasion": "シーン",
     "pickOccasion": "保存する前にシーンを選んでください。",
+    "season": "季節",
     "skippedItem": "{name}をスキップ：その位置には既に{other}があります",
     "warnings": {
       "multipleBottoms": "ボトムスが複数選択されています。",
@@ -115,10 +116,12 @@
   "filters": {
     "ai": "AI",
     "all": "すべて",
+    "anySeason": "すべての季節",
     "lookbook": "ルックブック",
     "notWorn": "未着用",
     "pairings": "ペアリング",
     "replacements": "差し替え",
+    "season": "季節",
     "worn": "着用済み"
   },
   "itemPicker": {

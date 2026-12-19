@@ -12,6 +12,7 @@ import {
 
 import { BoardPreview } from '@/components/studio/board-preview';
 import { Badge } from '@/components/ui/badge';
+import { OutfitSeasons } from '@/components/studio/season-chips';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn, formatDate, formatRelativeDate } from '@/lib/utils';
@@ -182,10 +183,13 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
             {getTitle(outfit)}
           </h3>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <Badge variant="outline" className="capitalize">
-              {occasionLabel(outfit.occasion)}
-            </Badge>
-            <span>{getMetaLabel(outfit, t, locale, getUserToday())}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <Badge variant="outline" className="capitalize">
+                {occasionLabel(outfit.occasion)}
+              </Badge>
+              <OutfitSeasons seasons={outfit.seasons} variant="icons" />
+            </span>
+            <span className="shrink-0">{getMetaLabel(outfit, t, locale, getUserToday())}</span>
           </div>
         </div>
       </CardContent>

@@ -1,16 +1,16 @@
 # FastAPI and web framework
-fastapi>=0.165.0
-uvicorn[standard]>=0.55.0
+fastapi>=0.165.2
+uvicorn[standard]>=0.56.0
 python-multipart>=0.0.34
 
 # Database
-sqlalchemy[asyncio]>=2.1.9
+sqlalchemy[asyncio]>=2.1.10
 asyncpg>=0.32.0
 alembic>=1.20.1
 
 # Configuration and validation
 pydantic>=2.14.4
-pydantic-settings>=2.16.3
+pydantic-settings>=2.16.4
 email-validator>=2.4.0
 
 # Authentication

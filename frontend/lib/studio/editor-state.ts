@@ -6,6 +6,7 @@ import {
   type BoardPlacement,
 } from '@/lib/studio/board-layout';
 import { canonicalItemOrder } from '@/lib/studio/canonical-order';
+import { toggleSeason } from '@/lib/studio/seasons';
 
 export interface StudioItem {
   id: string;
@@ -28,6 +29,7 @@ export interface StudioEditorState {
   unfitted: string[];
   name: string;
   occasion: string | null;
+  seasons: string[];
   isDirty: boolean;
   lastModified: number;
 }
@@ -38,6 +40,7 @@ export const INITIAL_STUDIO_STATE: StudioEditorState = {
   unfitted: [],
   name: '',
   occasion: null,
+  seasons: [],
   isDirty: false,
   lastModified: 0,
 };
@@ -59,6 +62,7 @@ export type StudioAction =
   | { type: 'RESTACK_ITEM'; itemId: string; direction: 1 | -1 }
   | { type: 'SET_NAME'; name: string }
   | { type: 'SET_OCCASION'; occasion: string }
+  | { type: 'TOGGLE_SEASON'; season: string }
   | { type: 'REPLACE_CANVAS'; items: StudioItem[] }
   | { type: 'UPDATE_PHOTO'; item: StudioItem }
   | { type: 'LOAD'; state: Partial<StudioEditorState> }
@@ -143,6 +147,9 @@ export function studioReducer(
     case 'SET_OCCASION': {
       if (state.occasion === action.occasion) return state;
       return touch({ ...state, occasion: action.occasion });
+    }
+    case 'TOGGLE_SEASON': {
+      return touch({ ...state, seasons: toggleSeason(state.seasons, action.season) });
     }
     case 'REPLACE_CANVAS': {
       return touch(withItems(state, canonicalItemOrder(action.items)));

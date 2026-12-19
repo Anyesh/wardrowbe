@@ -143,7 +143,7 @@ export function ItemPicker({
                 aria-busy={updating || undefined}
                 title={updating ? t('updatingPhoto') : undefined}
                 className={cn(
-                  'relative aspect-square rounded-lg overflow-hidden border-2 bg-muted transition-all disabled:cursor-not-allowed',
+                  'relative aspect-square rounded-lg overflow-hidden border-2 bg-white transition-all disabled:cursor-not-allowed',
                   isSelected
                     ? 'border-primary ring-2 ring-primary/20'
                     : 'border-border hover:border-muted-foreground/50'

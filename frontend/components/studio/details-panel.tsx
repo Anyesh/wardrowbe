@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { OccasionChips } from '@/components/shared/occasion-chips';
+import { SeasonChips } from '@/components/studio/season-chips';
 import { api } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { mergeAiAssist } from '@/lib/studio/ai-assist-merge';
@@ -23,8 +24,10 @@ interface DetailsPanelProps {
   items: StudioItem[];
   name: string;
   occasion: string | null;
+  seasons: readonly string[];
   onNameChange: (name: string) => void;
   onOccasionChange: (occasion: string) => void;
+  onSeasonToggle: (season: string) => void;
   onAiMerge: (merged: StudioItem[]) => void;
 }
 
@@ -43,8 +46,10 @@ export function DetailsPanel({
   items,
   name,
   occasion,
+  seasons,
   onNameChange,
   onOccasionChange,
+  onSeasonToggle,
   onAiMerge,
 }: DetailsPanelProps) {
   const typeLabel = useTypeLabel();
@@ -121,6 +126,11 @@ export function DetailsPanel({
             {t('pickOccasion')}
           </p>
         )}
+      </div>
+
+      <div className="space-y-2">
+        <Label>{t('season')}</Label>
+        <SeasonChips selected={seasons} onToggle={onSeasonToggle} label={t('season')} />
       </div>
 
       {warnings.length > 0 && (

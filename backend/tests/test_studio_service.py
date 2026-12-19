@@ -96,7 +96,7 @@ async def test_create_from_scratch_with_authoring_attributes(
         scheduled_for=None,
         mark_worn=False,
         source_item_id=None,
-        season="summer",
+        seasons=["summer"],
         formality="smart-casual",
         palette=["blue", "white"],
         notes="Composed for the lake trip",
@@ -104,7 +104,7 @@ async def test_create_from_scratch_with_authoring_attributes(
     await db_session.commit()
 
     assert outfit.source == OutfitSource.manual
-    assert outfit.season == "summer"
+    assert outfit.seasons == ["summer"]
     assert outfit.formality == "smart-casual"
     assert outfit.palette == ["blue", "white"]
     assert outfit.notes == "Composed for the lake trip"
@@ -128,7 +128,7 @@ async def test_create_from_scratch_leaves_authoring_attributes_unset(
     )
     await db_session.commit()
 
-    assert outfit.season is None
+    assert outfit.seasons == []
     assert outfit.formality is None
     assert outfit.palette is None
     assert outfit.notes is None
