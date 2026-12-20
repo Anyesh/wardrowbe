@@ -35,6 +35,8 @@ from app.schemas.outfit import (
     MAX_AUTHORING_TEXT_LENGTH,
     Occasion,
     OutfitAttributeFields,
+    Season,
+    Seasons,
     stored_occasion_or_default,
 )
 from app.services.ai_service import AIDisabledError
@@ -183,7 +185,8 @@ class OutfitResponse(BaseModel):
     source: str
     reasoning: str | None = None
     style_notes: str | None = None
-    season: str | None = None
+    seasons: list[str] = Field(default_factory=list)
+    season: str | None = Field(None, description="Deprecated: the first of seasons")
     formality: str | None = None
     palette: list[str] | None = None
     notes: str | None = None
@@ -227,6 +230,7 @@ class BulkOutfitFilters(BaseModel):
     cloned_from_outfit_id: UUID | None = None
     item_id: UUID | None = None
     is_pairing: bool | None = None
+    season: Season | None = None
 
     @field_validator("status", "source")
     @classmethod
@@ -442,6 +446,7 @@ def outfit_to_response(
         source=outfit.source.value,
         reasoning=outfit.reasoning,
         style_notes=outfit.style_notes,
+        seasons=outfit.seasons,
         season=outfit.season,
         formality=outfit.formality,
         palette=outfit.palette,
@@ -584,7 +589,7 @@ async def create_external_suggestion(
             scheduled_for=request.scheduled_for,
             reasoning=request.reasoning,
             style_notes=request.style_notes,
-            season=request.season,
+            seasons=request.resolved_seasons(),
             formality=request.formality,
             palette=request.palette,
             notes=request.notes,
@@ -637,6 +642,9 @@ async def list_outfits(
     ),
     item_id: UUID | None = Query(None, description="Outfits that contain this item"),
     is_pairing: bool | None = Query(None, description="true for pairings only, false to omit them"),
+    season: Season | None = Query(
+        None, description="Outfits for this season, all-season ones included"
+    ),
     sort_by: OutfitSort | None = Query(
         None, description="Wear-based order; the default is newest first"
     ),
@@ -669,6 +677,7 @@ async def list_outfits(
         cloned_from_outfit_id=cloned_from_outfit_id,
         item_id=item_id,
         is_pairing=is_pairing,
+        season=season,
     )
 
     outfits, total = await service.list_with_filters(filters, pagination.page, pagination.page_size)
@@ -1205,6 +1214,7 @@ class PatchOutfitRequest(BaseModel):
 
     name: Annotated[str | None, Field(max_length=100)] = None
     items: Annotated[list[UUID] | None, Field(min_length=1, max_length=20)] = None
+    seasons: Seasons | None = None
 
 
 async def _run_learning_safely(db: AsyncSession, outfit_id: UUID, user_id: UUID) -> None:
@@ -1235,7 +1245,7 @@ async def create_studio_outfit(
             scheduled_for=request.scheduled_for,
             mark_worn=request.mark_worn,
             source_item_id=request.source_item_id,
-            season=request.season,
+            seasons=request.resolved_seasons(),
             formality=request.formality,
             palette=request.palette,
             notes=request.notes,
@@ -1381,7 +1391,7 @@ async def patch_outfit_endpoint(
         str(current_user.id), "patch_outfit", max_requests=30, window_seconds=60
     )
 
-    if request.name is None and request.items is None:
+    if request.name is None and request.items is None and request.seasons is None:
         raise CodedHTTPException(status.HTTP_400_BAD_REQUEST, "PATCH_EMPTY", "No fields provided")
 
     service = StudioService(db)
@@ -1391,6 +1401,7 @@ async def patch_outfit_endpoint(
             outfit_id=outfit_id,
             name=request.name,
             items=request.items,
+            seasons=request.seasons,
         )
     except LookupError:
         raise CodedHTTPException(

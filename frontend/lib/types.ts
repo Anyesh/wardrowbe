@@ -346,6 +346,8 @@ export interface Outfit {
   source: OutfitSource;
   reasoning: string | null;
   style_notes: string | null;
+  seasons?: string[];
+  /** Deprecated: the first of seasons. */
   season: string | null;
   formality: string | null;
   palette: string[] | null;

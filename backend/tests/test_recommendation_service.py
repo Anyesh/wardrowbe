@@ -11,7 +11,7 @@ from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus, Ti
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError
-from app.services.item_scorer import ScoredItem
+from app.services.item_scorer import ScoredItem, season_for_user
 from app.services.recommendation_service import (
     RECOMMENDATION_PROMPT,
     AIRecommendationError,
@@ -921,6 +921,7 @@ class TestHotDayLegwear:
         single_outfit=False,
         kinds=("tights", "skirt", "t-shirt", "sneakers"),
         ai_error=None,
+        scheduled_date=None,
     ):
         # Extras come first among the candidates and are numbered last, so that neither
         # candidate order nor prompt order can stand in for the fill ranking.
@@ -1004,6 +1005,7 @@ class TestHotDayLegwear:
                 time_of_day=TimeOfDay.afternoon,
                 count=count,
                 single_outfit=single_outfit,
+                scheduled_date=scheduled_date,
             )
         self.reasonings = [o.reasoning for o in outfits]
         self.pop = pop
@@ -1013,6 +1015,28 @@ class TestHotDayLegwear:
         )
         self.pushed = [od["items"] for od in push.call_args.args[2]] if push.call_args else []
         return items, [{oi.item_id for oi in o.items} for o in outfits]
+
+    @pytest.mark.asyncio
+    async def test_items_are_scored_for_the_season_of_the_outfit_day(self, db_session, test_user):
+        from app.services import recommendation_service
+
+        seasons = []
+        real_score_items = recommendation_service.score_items
+
+        def spy(**kwargs):
+            seasons.append(kwargs["current_season"])
+            return real_score_items(**kwargs)
+
+        # Six months ahead is always another season, wherever the user lives.
+        today = date.today()
+        day = today.replace(
+            year=today.year + (today.month > 6), month=(today.month + 5) % 12 + 1, day=1
+        )
+        with patch.object(recommendation_service, "score_items", side_effect=spy):
+            await self._hot_day_outfits(db_session, test_user, [[3, 2, 4]], scheduled_date=day)
+
+        assert seasons == [season_for_user(test_user, day)]
+        assert seasons != [season_for_user(test_user, today)]
 
     @pytest.mark.asyncio
     async def test_a_tights_only_option_is_skipped_not_fatal(self, db_session, test_user):

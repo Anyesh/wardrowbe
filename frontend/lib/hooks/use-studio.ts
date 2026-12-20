@@ -14,6 +14,7 @@ export interface StudioCreatePayload {
   scheduled_for?: string | null;
   mark_worn?: boolean;
   source_item_id?: string | null;
+  seasons?: string[];
 }
 
 export function useCreateStudioOutfit() {
@@ -84,6 +85,7 @@ export function useWearToday(templateId: string) {
 export interface PatchOutfitPayload {
   name?: string;
   items?: string[];
+  seasons?: string[];
 }
 
 export function usePatchOutfit() {

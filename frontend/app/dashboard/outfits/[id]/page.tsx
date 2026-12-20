@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SourceBadge } from '@/components/shared/source-badge';
+import { OutfitSeasons } from '@/components/studio/season-chips';
 import { LineageCard } from '@/components/shared/lineage-card';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { WornDateForm } from '@/components/shared/worn-date-form';
@@ -109,10 +110,11 @@ export default function OutfitDetailPage() {
 
       <div>
         <h1 className="text-2xl font-bold tracking-tight capitalize">{title}</h1>
-        <div className="flex items-center gap-2 mt-2">
+        <div className="flex flex-wrap items-center gap-2 mt-2">
           <Badge variant="outline" className="capitalize">
             {occasionLabel(outfit.occasion)}
           </Badge>
+          <OutfitSeasons seasons={outfit.seasons} />
           <SourceBadge source={outfit.source} />
           <span className="text-sm text-muted-foreground">
             {outfit.scheduled_for
@@ -167,7 +169,7 @@ export default function OutfitDetailPage() {
                 href={`/dashboard/wardrobe?item=${item.id}`}
                 className="group"
               >
-                <div className="relative aspect-square rounded-lg overflow-hidden border bg-muted">
+                <div className="relative aspect-square rounded-lg overflow-hidden border bg-white">
                   {item.thumbnail_url || item.image_url ? (
                     <Image
                       src={(item.thumbnail_url || item.image_url)!}
@@ -177,7 +179,7 @@ export default function OutfitDetailPage() {
                       sizes="(max-width: 640px) 33vw, 20vw"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center">
+                    <div className="w-full h-full flex items-center justify-center bg-muted">
                       <span className="text-xs text-muted-foreground">
                         {typeLabel(item.type)}
                       </span>
