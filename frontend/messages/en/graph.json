@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "resync": "Recalculate",
+    "resyncError": "Could not queue the recalculation",
+    "resynced": "{count} pieces queued for recalculation"
+  },
+  "archetypes": {
+    "beige-coat": "Beige coat",
+    "beige-pants": "Beige pants",
+    "brown-shoes": "Brown shoes",
+    "dark-jeans": "Dark jeans",
+    "gray-sweater": "Gray sweater",
+    "light-blue-shirt": "Light blue shirt",
+    "navy-blazer": "Navy blazer",
+    "navy-pants": "Navy pants",
+    "white-sneakers": "White sneakers",
+    "white-t-shirt": "White t-shirt"
+  },
+  "disabled": {
+    "description": "Ask the server administrator to set GRAPH_ENGINE_ENABLED=true to use this page.",
+    "title": "The graph engine is off"
+  },
+  "gaps": {
+    "loadError": "Could not load the gap report",
+    "orphans": {
+      "description": "These pieces form two looks or fewer. Pair them with something new or let them go.",
+      "looks": "{count, plural, one {# look} other {# looks}}",
+      "none": "Every piece has plenty of looks.",
+      "title": "Pieces that rarely match"
+    },
+    "suggestions": {
+      "description": "Basics that would unlock the most new looks.",
+      "newLooks": "+{count, plural, one {# look} other {# looks}}",
+      "none": "Nothing to suggest right now.",
+      "title": "What to add next"
+    },
+    "total": "{count} valid looks with your current pieces",
+    "totalAtLeast": "At least {count} valid looks with your current pieces"
+  },
+  "looks": {
+    "empty": {
+      "description": "Add more pieces, or wait for the analysis of new ones to finish, then recalculate.",
+      "title": "No looks yet"
+    },
+    "loadError": "Could not load the looks",
+    "score": "{score}% compatible"
+  },
+  "reasons": {
+    "color_analogous": "Neighbouring colours",
+    "color_clash": "Colours clash",
+    "color_complementary": "Contrasting colours",
+    "color_monochromatic": "Same colour family",
+    "color_neutral": "Neutral base",
+    "color_unknown": "Colour unknown",
+    "formality_close": "Close formality",
+    "formality_far": "Distant formality",
+    "formality_match": "Same formality",
+    "formality_unknown": "Formality unknown",
+    "pattern_clash": "Patterns clash",
+    "season_adjacent": "Adjacent season",
+    "season_match": "Season fits",
+    "season_unknown": "Season unknown"
+  },
+  "silhouettes": {
+    "one_piece": "One-piece and shoes",
+    "separates": "Top, bottom and shoes",
+    "suit": "Suit"
+  },
+  "status": {
+    "edges": "Compatible pairs",
+    "eligible": "Eligible pieces",
+    "profiled": "Analysed pieces"
+  },
+  "subtitle": "Outfits built from colour, formality and season rules. No AI involved.",
+  "tabs": {
+    "gaps": "Gaps",
+    "looks": "Looks"
+  },
+  "title": "Graph looks"
+}

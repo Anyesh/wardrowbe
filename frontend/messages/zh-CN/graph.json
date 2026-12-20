@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "resync": "重新计算",
+    "resyncError": "无法加入重新计算队列",
+    "resynced": "已将 {count} 件单品加入重新计算队列"
+  },
+  "archetypes": {
+    "beige-coat": "米色大衣",
+    "beige-pants": "米色长裤",
+    "brown-shoes": "棕色皮鞋",
+    "dark-jeans": "深色牛仔裤",
+    "gray-sweater": "灰色毛衣",
+    "light-blue-shirt": "浅蓝色衬衫",
+    "navy-blazer": "藏青色西装外套",
+    "navy-pants": "藏青色长裤",
+    "white-sneakers": "白色运动鞋",
+    "white-t-shirt": "白色T恤"
+  },
+  "disabled": {
+    "description": "请让服务器管理员设置 GRAPH_ENGINE_ENABLED=true 后再使用此页面。",
+    "title": "图谱引擎未启用"
+  },
+  "gaps": {
+    "loadError": "无法加载缺口报告",
+    "orphans": {
+      "description": "这些单品最多只能搭配出两套造型。可以搭配新单品，或考虑舍弃。",
+      "looks": "{count} 套",
+      "none": "每件单品都有足够多的搭配。",
+      "title": "很难搭配的单品"
+    },
+    "suggestions": {
+      "description": "能解锁最多新造型的基础单品。",
+      "newLooks": "+{count} 套",
+      "none": "暂时没有建议。",
+      "title": "接下来添置什么"
+    },
+    "total": "现有单品可搭配出 {count} 套有效造型",
+    "totalAtLeast": "现有单品至少可搭配出 {count} 套有效造型"
+  },
+  "looks": {
+    "empty": {
+      "description": "请添加更多单品，或等新单品分析完成后重新计算。",
+      "title": "暂无搭配"
+    },
+    "loadError": "无法加载搭配",
+    "score": "匹配度 {score}%"
+  },
+  "reasons": {
+    "color_analogous": "相邻色",
+    "color_clash": "颜色冲突",
+    "color_complementary": "对比色",
+    "color_monochromatic": "同色系",
+    "color_neutral": "中性色基底",
+    "color_unknown": "颜色未知",
+    "formality_close": "正式程度相近",
+    "formality_far": "正式程度相差较大",
+    "formality_match": "正式程度相同",
+    "formality_unknown": "正式程度未知",
+    "pattern_clash": "图案冲突",
+    "season_adjacent": "相邻季节",
+    "season_match": "适合季节",
+    "season_unknown": "季节未知"
+  },
+  "silhouettes": {
+    "one_piece": "连体装和鞋",
+    "separates": "上装、下装和鞋",
+    "suit": "西装"
+  },
+  "status": {
+    "edges": "相配的组合",
+    "eligible": "符合条件的单品",
+    "profiled": "已分析的单品"
+  },
+  "subtitle": "根据颜色、正式程度和季节规则搭配的造型，不使用 AI。",
+  "tabs": {
+    "gaps": "缺口",
+    "looks": "搭配"
+  },
+  "title": "图谱搭配"
+}

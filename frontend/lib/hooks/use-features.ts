@@ -13,6 +13,7 @@ interface Features {
   max_bulk_upload_count?: number;
   ai_ui_enabled?: boolean;
   scheduled_outfits?: boolean;
+  graph_engine?: boolean;
 }
 
 // An upload waits on this request before its first chunk, so a server that never answers
@@ -61,6 +62,13 @@ export function useScheduledOutfitsEnabled(): boolean | undefined {
   const { data, isError } = useFeatures();
   if (data) return data.scheduled_outfits !== false;
   return isError ? true : undefined;
+}
+
+// The graph engine needs no AI, so this flag is independent of ai_ui_enabled. Unknown and failed
+// answers read as off: unlike the AI UI, a page that is not there by default must not flash in.
+export function useGraphEngineEnabled(): boolean {
+  const { data } = useFeatures();
+  return data?.graph_engine === true;
 }
 
 // null means "unknown": callers fall back to learning the limit from the

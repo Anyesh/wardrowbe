@@ -15,16 +15,18 @@ import {
   Users,
   Bell,
   HeartHandshake,
+  Network,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAiRoute } from '@/lib/ai-routes';
-import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { useAiUiEnabled, useGraphEngineEnabled } from '@/lib/hooks/use-features';
 import { useTranslations } from 'next-intl';
 
 export function Sidebar() {
   const pathname = usePathname();
   const t = useTranslations('nav');
   const aiUiEnabled = useAiUiEnabled();
+  const graphEngineEnabled = useGraphEngineEnabled();
 
   const navigation = [
     { name: t('dashboard'), href: '/dashboard', icon: Home },
@@ -32,6 +34,7 @@ export function Sidebar() {
     { name: t('suggestOutfit'), href: '/dashboard/suggest', icon: Sparkles },
     { name: t('outfits'), href: '/dashboard/outfits', icon: LayoutGrid },
     { name: t('pairings'), href: '/dashboard/pairings', icon: Layers },
+    ...(graphEngineEnabled ? [{ name: t('graph'), href: '/dashboard/graph', icon: Network }] : []),
     { name: t('history'), href: '/dashboard/history', icon: History },
     { name: t('familyFeed'), href: '/dashboard/family/feed', icon: HeartHandshake },
     { name: t('analytics'), href: '/dashboard/analytics', icon: BarChart3 },

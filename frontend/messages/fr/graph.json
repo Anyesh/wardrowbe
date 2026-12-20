@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "resync": "Recalculer",
+    "resyncError": "Impossible de mettre le recalcul en file",
+    "resynced": "{count} pièces mises en file pour recalcul"
+  },
+  "archetypes": {
+    "beige-coat": "Manteau beige",
+    "beige-pants": "Pantalon beige",
+    "brown-shoes": "Chaussures marron",
+    "dark-jeans": "Jean foncé",
+    "gray-sweater": "Pull gris",
+    "light-blue-shirt": "Chemise bleu clair",
+    "navy-blazer": "Blazer bleu marine",
+    "navy-pants": "Pantalon bleu marine",
+    "white-sneakers": "Baskets blanches",
+    "white-t-shirt": "T-shirt blanc"
+  },
+  "disabled": {
+    "description": "Demandez à l'administrateur du serveur de définir GRAPH_ENGINE_ENABLED=true pour utiliser cette page.",
+    "title": "Le moteur de graphe est désactivé"
+  },
+  "gaps": {
+    "loadError": "Impossible de charger le rapport des manques",
+    "orphans": {
+      "description": "Ces pièces donnent deux looks au plus. Associez-les à quelque chose de neuf ou séparez-vous-en.",
+      "looks": "{count, plural, one {# look} other {# looks}}",
+      "none": "Chaque pièce a de nombreux looks.",
+      "title": "Pièces qui vont rarement avec le reste"
+    },
+    "suggestions": {
+      "description": "Les basiques qui débloqueraient le plus de nouveaux looks.",
+      "newLooks": "+{count, plural, one {# look} other {# looks}}",
+      "none": "Rien à suggérer pour l'instant.",
+      "title": "À ajouter ensuite"
+    },
+    "total": "{count} looks valides avec vos pièces actuelles",
+    "totalAtLeast": "Au moins {count} looks valides avec vos pièces actuelles"
+  },
+  "looks": {
+    "empty": {
+      "description": "Ajoutez des pièces ou attendez la fin de l'analyse des nouvelles, puis recalculez.",
+      "title": "Aucun look pour le moment"
+    },
+    "loadError": "Impossible de charger les looks",
+    "score": "{score} % compatible"
+  },
+  "reasons": {
+    "color_analogous": "Couleurs voisines",
+    "color_clash": "Couleurs qui jurent",
+    "color_complementary": "Couleurs contrastées",
+    "color_monochromatic": "Même famille de couleurs",
+    "color_neutral": "Base neutre",
+    "color_unknown": "Couleur inconnue",
+    "formality_close": "Formalité proche",
+    "formality_far": "Formalité éloignée",
+    "formality_match": "Même niveau de formalité",
+    "formality_unknown": "Formalité inconnue",
+    "pattern_clash": "Motifs qui jurent",
+    "season_adjacent": "Saison voisine",
+    "season_match": "Convient à la saison",
+    "season_unknown": "Saison inconnue"
+  },
+  "silhouettes": {
+    "one_piece": "Pièce unique et chaussures",
+    "separates": "Haut, bas et chaussures",
+    "suit": "Costume"
+  },
+  "status": {
+    "edges": "Paires compatibles",
+    "eligible": "Pièces éligibles",
+    "profiled": "Pièces analysées"
+  },
+  "subtitle": "Tenues construites à partir de règles de couleur, de formalité et de saison. Sans IA.",
+  "tabs": {
+    "gaps": "Manques",
+    "looks": "Looks"
+  },
+  "title": "Looks du graphe"
+}

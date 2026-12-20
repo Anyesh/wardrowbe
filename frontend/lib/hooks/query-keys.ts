@@ -14,6 +14,7 @@ const FAMILY_OUTFITS = ['familyOutfits'] as const;
 const ANALYTICS = ['analytics'] as const;
 const LEARNING = ['learning'] as const;
 const PAIRINGS = ['pairings'] as const;
+const GRAPH = ['graph'] as const;
 const ITEM = ['item'] as const;
 const OUTFIT = ['outfit'] as const;
 const WEAR_STATS = ['wear-stats'] as const;
@@ -83,6 +84,12 @@ export const queryKeys = {
     all: LEARNING,
     itemPairs: (itemId: string, limit: number) =>
       [...LEARNING, 'item-pairs', itemId, limit] as const,
+  },
+  graph: {
+    all: GRAPH,
+    status: [...GRAPH, 'status'] as const,
+    outfits: (topN: number) => [...GRAPH, 'outfits', topN] as const,
+    gaps: [...GRAPH, 'gaps'] as const,
   },
   pairings: {
     all: PAIRINGS,

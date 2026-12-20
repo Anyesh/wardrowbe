@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "resync": "Ricalcola",
+    "resyncError": "Impossibile mettere in coda il ricalcolo",
+    "resynced": "{count} capi in coda per il ricalcolo"
+  },
+  "archetypes": {
+    "beige-coat": "Cappotto beige",
+    "beige-pants": "Pantaloni beige",
+    "brown-shoes": "Scarpe marroni",
+    "dark-jeans": "Jeans scuri",
+    "gray-sweater": "Maglione grigio",
+    "light-blue-shirt": "Camicia azzurra",
+    "navy-blazer": "Blazer blu navy",
+    "navy-pants": "Pantaloni blu navy",
+    "white-sneakers": "Sneaker bianche",
+    "white-t-shirt": "T-shirt bianca"
+  },
+  "disabled": {
+    "description": "Chiedi all'amministratore del server di impostare GRAPH_ENGINE_ENABLED=true per usare questa pagina.",
+    "title": "Il motore a grafo è disattivato"
+  },
+  "gaps": {
+    "loadError": "Impossibile caricare il rapporto sulle lacune",
+    "orphans": {
+      "description": "Questi capi formano al massimo due look. Abbinali a qualcosa di nuovo o lasciali andare.",
+      "looks": "{count, plural, one {# look} other {# look}}",
+      "none": "Ogni capo ha molti look.",
+      "title": "Capi che si abbinano raramente"
+    },
+    "suggestions": {
+      "description": "I capi base che sbloccherebbero più look nuovi.",
+      "newLooks": "+{count, plural, one {# look} other {# look}}",
+      "none": "Nessun suggerimento al momento.",
+      "title": "Cosa aggiungere"
+    },
+    "total": "{count} look validi con i tuoi capi attuali",
+    "totalAtLeast": "Almeno {count} look validi con i tuoi capi attuali"
+  },
+  "looks": {
+    "empty": {
+      "description": "Aggiungi altri capi o attendi la fine dell'analisi di quelli nuovi, poi ricalcola.",
+      "title": "Ancora nessun look"
+    },
+    "loadError": "Impossibile caricare i look",
+    "score": "{score}% compatibile"
+  },
+  "reasons": {
+    "color_analogous": "Colori vicini",
+    "color_clash": "Colori in contrasto stonato",
+    "color_complementary": "Colori a contrasto",
+    "color_monochromatic": "Stessa famiglia di colore",
+    "color_neutral": "Base neutra",
+    "color_unknown": "Colore sconosciuto",
+    "formality_close": "Formalità simile",
+    "formality_far": "Formalità distante",
+    "formality_match": "Stessa formalità",
+    "formality_unknown": "Formalità sconosciuta",
+    "pattern_clash": "Fantasie in contrasto",
+    "season_adjacent": "Stagione adiacente",
+    "season_match": "Adatto alla stagione",
+    "season_unknown": "Stagione sconosciuta"
+  },
+  "silhouettes": {
+    "one_piece": "Abito intero e scarpe",
+    "separates": "Top, parte bassa e scarpe",
+    "suit": "Completo"
+  },
+  "status": {
+    "edges": "Coppie compatibili",
+    "eligible": "Capi idonei",
+    "profiled": "Capi analizzati"
+  },
+  "subtitle": "Outfit costruiti con regole di colore, formalità e stagione. Senza IA.",
+  "tabs": {
+    "gaps": "Lacune",
+    "looks": "Look"
+  },
+  "title": "Look dal grafo"
+}

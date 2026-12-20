@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "resync": "再計算",
+    "resyncError": "再計算を追加できませんでした",
+    "resynced": "{count} 件のアイテムを再計算に追加しました"
+  },
+  "archetypes": {
+    "beige-coat": "ベージュのコート",
+    "beige-pants": "ベージュのパンツ",
+    "brown-shoes": "茶色の革靴",
+    "dark-jeans": "ダークジーンズ",
+    "gray-sweater": "グレーのセーター",
+    "light-blue-shirt": "水色のシャツ",
+    "navy-blazer": "ネイビーのブレザー",
+    "navy-pants": "ネイビーのパンツ",
+    "white-sneakers": "白いスニーカー",
+    "white-t-shirt": "白Tシャツ"
+  },
+  "disabled": {
+    "description": "このページを使うには、サーバー管理者に GRAPH_ENGINE_ENABLED=true の設定を依頼してください。",
+    "title": "グラフエンジンはオフです"
+  },
+  "gaps": {
+    "loadError": "不足レポートを読み込めませんでした",
+    "orphans": {
+      "description": "これらのアイテムで作れるコーデは2通り以下です。新しいアイテムと組み合わせるか、手放しましょう。",
+      "looks": "{count} 通り",
+      "none": "すべてのアイテムが十分なコーデに使えます。",
+      "title": "合わせにくいアイテム"
+    },
+    "suggestions": {
+      "description": "新しいコーデが最も増える定番アイテムです。",
+      "newLooks": "+{count} 通り",
+      "none": "今のところ提案はありません。",
+      "title": "次に足したいもの"
+    },
+    "total": "現在のアイテムで作れるコーデ：{count} 通り",
+    "totalAtLeast": "現在のアイテムで少なくとも {count} 通りのコーデが作れます"
+  },
+  "looks": {
+    "empty": {
+      "description": "アイテムを追加するか、新しいアイテムの分析が終わるのを待ってから再計算してください。",
+      "title": "まだコーデがありません"
+    },
+    "loadError": "コーデを読み込めませんでした",
+    "score": "相性 {score}%"
+  },
+  "reasons": {
+    "color_analogous": "近い色",
+    "color_clash": "色がぶつかる",
+    "color_complementary": "補色",
+    "color_monochromatic": "同系色",
+    "color_neutral": "ニュートラルな色",
+    "color_unknown": "色が不明",
+    "formality_close": "フォーマル度が近い",
+    "formality_far": "フォーマル度が離れている",
+    "formality_match": "フォーマル度が同じ",
+    "formality_unknown": "フォーマル度が不明",
+    "pattern_clash": "柄がぶつかる",
+    "season_adjacent": "隣の季節",
+    "season_match": "季節に合う",
+    "season_unknown": "季節が不明"
+  },
+  "silhouettes": {
+    "one_piece": "ワンピースと靴",
+    "separates": "トップス・ボトムス・靴",
+    "suit": "スーツ"
+  },
+  "status": {
+    "edges": "相性の良いペア",
+    "eligible": "対象のアイテム",
+    "profiled": "分析済みのアイテム"
+  },
+  "subtitle": "色・フォーマル度・季節のルールで組み立てたコーデです。AIは使いません。",
+  "tabs": {
+    "gaps": "不足",
+    "looks": "コーデ"
+  },
+  "title": "グラフのコーデ"
+}

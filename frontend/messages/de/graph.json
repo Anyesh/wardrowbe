@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "resync": "Neu berechnen",
+    "resyncError": "Die Neuberechnung konnte nicht eingeplant werden",
+    "resynced": "{count} Teile zur Neuberechnung eingeplant"
+  },
+  "archetypes": {
+    "beige-coat": "Beiger Mantel",
+    "beige-pants": "Beige Hose",
+    "brown-shoes": "Braune Schuhe",
+    "dark-jeans": "Dunkle Jeans",
+    "gray-sweater": "Grauer Pullover",
+    "light-blue-shirt": "Hellblaues Hemd",
+    "navy-blazer": "Marineblauer Blazer",
+    "navy-pants": "Marineblaue Hose",
+    "white-sneakers": "Weiße Sneaker",
+    "white-t-shirt": "Weißes T-Shirt"
+  },
+  "disabled": {
+    "description": "Bitte den Server-Administrator, GRAPH_ENGINE_ENABLED=true zu setzen, um diese Seite zu nutzen.",
+    "title": "Die Graph-Engine ist ausgeschaltet"
+  },
+  "gaps": {
+    "loadError": "Der Lückenbericht konnte nicht geladen werden",
+    "orphans": {
+      "description": "Aus diesen Teilen entstehen höchstens zwei Looks. Kombiniere sie mit etwas Neuem oder gib sie ab.",
+      "looks": "{count, plural, one {# Look} other {# Looks}}",
+      "none": "Jedes Teil hat genug Looks.",
+      "title": "Teile, die selten passen"
+    },
+    "suggestions": {
+      "description": "Basics, mit denen die meisten neuen Looks möglich würden.",
+      "newLooks": "+{count, plural, one {# Look} other {# Looks}}",
+      "none": "Im Moment gibt es keinen Vorschlag.",
+      "title": "Was als Nächstes fehlt"
+    },
+    "total": "{count} gültige Looks mit deinen aktuellen Teilen",
+    "totalAtLeast": "Mindestens {count} gültige Looks mit deinen aktuellen Teilen"
+  },
+  "looks": {
+    "empty": {
+      "description": "Füge weitere Teile hinzu oder warte, bis die Analyse neuer Teile fertig ist, und berechne dann neu.",
+      "title": "Noch keine Looks"
+    },
+    "loadError": "Die Looks konnten nicht geladen werden",
+    "score": "{score} % passend"
+  },
+  "reasons": {
+    "color_analogous": "Benachbarte Farben",
+    "color_clash": "Farben beißen sich",
+    "color_complementary": "Kontrastfarben",
+    "color_monochromatic": "Gleiche Farbfamilie",
+    "color_neutral": "Neutrale Basis",
+    "color_unknown": "Farbe unbekannt",
+    "formality_close": "Ähnliche Formalität",
+    "formality_far": "Weit auseinanderliegende Formalität",
+    "formality_match": "Gleiche Formalität",
+    "formality_unknown": "Formalität unbekannt",
+    "pattern_clash": "Muster beißen sich",
+    "season_adjacent": "Angrenzende Jahreszeit",
+    "season_match": "Passt zur Jahreszeit",
+    "season_unknown": "Jahreszeit unbekannt"
+  },
+  "silhouettes": {
+    "one_piece": "Einteiler und Schuhe",
+    "separates": "Oberteil, Hose und Schuhe",
+    "suit": "Anzug"
+  },
+  "status": {
+    "edges": "Passende Paare",
+    "eligible": "Berücksichtigte Teile",
+    "profiled": "Analysierte Teile"
+  },
+  "subtitle": "Outfits aus Regeln zu Farbe, Formalität und Jahreszeit. Ohne KI.",
+  "tabs": {
+    "gaps": "Lücken",
+    "looks": "Looks"
+  },
+  "title": "Graph-Looks"
+}

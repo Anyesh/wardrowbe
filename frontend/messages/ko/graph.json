@@ -1,0 +1,80 @@
+{
+  "actions": {
+    "resync": "다시 계산",
+    "resyncError": "재계산을 대기열에 추가하지 못했습니다",
+    "resynced": "{count}개 아이템을 재계산 대기열에 추가했습니다"
+  },
+  "archetypes": {
+    "beige-coat": "베이지 코트",
+    "beige-pants": "베이지 바지",
+    "brown-shoes": "갈색 구두",
+    "dark-jeans": "다크 진",
+    "gray-sweater": "회색 스웨터",
+    "light-blue-shirt": "하늘색 셔츠",
+    "navy-blazer": "네이비 블레이저",
+    "navy-pants": "네이비 바지",
+    "white-sneakers": "흰색 스니커즈",
+    "white-t-shirt": "흰색 티셔츠"
+  },
+  "disabled": {
+    "description": "이 페이지를 사용하려면 서버 관리자에게 GRAPH_ENGINE_ENABLED=true 설정을 요청하세요.",
+    "title": "그래프 엔진이 꺼져 있습니다"
+  },
+  "gaps": {
+    "loadError": "부족한 부분 보고서를 불러오지 못했습니다",
+    "orphans": {
+      "description": "이 아이템으로 만들 수 있는 코디는 2개 이하입니다. 새 아이템과 맞추거나 정리해 보세요.",
+      "looks": "{count}개",
+      "none": "모든 아이템이 충분한 코디에 쓰입니다.",
+      "title": "잘 어울리지 않는 아이템"
+    },
+    "suggestions": {
+      "description": "새 코디를 가장 많이 만들어 주는 기본 아이템입니다.",
+      "newLooks": "+{count}개",
+      "none": "지금은 제안할 것이 없습니다.",
+      "title": "다음에 추가하면 좋은 것"
+    },
+    "total": "현재 아이템으로 만들 수 있는 코디: {count}개",
+    "totalAtLeast": "현재 아이템으로 최소 {count}개의 코디를 만들 수 있습니다"
+  },
+  "looks": {
+    "empty": {
+      "description": "아이템을 더 추가하거나 새 아이템의 분석이 끝난 뒤 다시 계산하세요.",
+      "title": "아직 코디가 없습니다"
+    },
+    "loadError": "코디를 불러오지 못했습니다",
+    "score": "궁합 {score}%"
+  },
+  "reasons": {
+    "color_analogous": "인접한 색",
+    "color_clash": "색이 충돌함",
+    "color_complementary": "대비되는 색",
+    "color_monochromatic": "같은 색 계열",
+    "color_neutral": "중립적인 기본색",
+    "color_unknown": "색상 알 수 없음",
+    "formality_close": "격식 수준이 비슷함",
+    "formality_far": "격식 수준 차이가 큼",
+    "formality_match": "격식 수준이 같음",
+    "formality_unknown": "격식 수준 알 수 없음",
+    "pattern_clash": "패턴이 충돌함",
+    "season_adjacent": "인접한 계절",
+    "season_match": "계절에 맞음",
+    "season_unknown": "계절 알 수 없음"
+  },
+  "silhouettes": {
+    "one_piece": "원피스와 신발",
+    "separates": "상의, 하의, 신발",
+    "suit": "정장"
+  },
+  "status": {
+    "edges": "어울리는 조합",
+    "eligible": "대상 아이템",
+    "profiled": "분석된 아이템"
+  },
+  "subtitle": "색상, 격식, 계절 규칙으로 만든 코디입니다. AI를 사용하지 않습니다.",
+  "tabs": {
+    "gaps": "부족한 부분",
+    "looks": "코디"
+  },
+  "title": "그래프 코디"
+}
