@@ -211,7 +211,7 @@ def rain_likely(weather: WeatherData) -> bool:
     return weather.precipitation_chance > RAIN_LIKELY_CHANCE
 
 
-def _weather_score(
+def weather_score(
     item: ClothingItem,
     weather: WeatherData,
     preferences: UserPreference | None,
@@ -252,7 +252,7 @@ def _weather_score(
     return score
 
 
-def _formality_score(item: ClothingItem, occasion: str) -> float:
+def formality_score(item: ClothingItem, occasion: str) -> float:
     item_formality = (item.formality or "casual").lower()
     allowed = OCCASION_FORMALITY.get(occasion.lower(), ("casual", "smart-casual"))
 
@@ -282,9 +282,9 @@ def _fit_factors(
     learned_prefs: dict | None,
 ) -> tuple[float, float, float, float]:
     return (
-        _weather_score(item, weather, preferences),
-        _formality_score(item, occasion),
-        _season_score(item, current_season, weather, preferences),
+        weather_score(item, weather, preferences),
+        formality_score(item, occasion),
+        season_score(item, current_season, weather, preferences),
         _preference_score(item, preferences, learned_prefs),
     )
 
@@ -309,7 +309,7 @@ def rank_by_fit(
     return [item.id for item in sorted(items, key=key)]
 
 
-def _season_score(
+def season_score(
     item: ClothingItem,
     current_season: str,
     weather: WeatherData | None = None,

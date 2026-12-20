@@ -178,7 +178,9 @@ class TestWorkerJobs:
         assert result["status"] == "synced"
 
     @pytest.mark.asyncio
-    async def test_cron_enqueues_stale(self, db_session, test_user, graph_on):
+    async def test_cron_enqueues_stale(self, db_session, test_user, graph_on, monkeypatch):
+        # O banco de teste acumula peças de outros testes; o lote não pode deixar as nossas de fora.
+        monkeypatch.setattr("app.workers.graph_sync.RESYNC_BATCH", 1_000_000)
         items = await _wardrobe(db_session, test_user.id)
         redis = AsyncMock()
         with patch("app.workers.graph_sync.get_db_session", return_value=db_session):

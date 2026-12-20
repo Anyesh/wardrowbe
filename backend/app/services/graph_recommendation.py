@@ -14,7 +14,7 @@ from app.models.item import ClothingItem
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.graph_service import GraphService
-from app.services.item_scorer import _formality_score, _season_score, _weather_score
+from app.services.item_scorer import formality_score, season_score, weather_score
 from app.services.wardrobe_graph import OutfitCandidate, generate_outfits
 from app.services.wardrobe_graph.graph_engine import VALID_OUTFIT_SCORE
 from app.services.weather_service import WeatherData
@@ -68,11 +68,11 @@ async def graph_candidates(
         if item_id in excluded and item_id not in include:
             continue
         if item_id not in include:
-            if _formality_score(item, occasion) < MIN_FORMALITY_FIT:
+            if formality_score(item, occasion) < MIN_FORMALITY_FIT:
                 continue
-            if _season_score(item, season, weather, preferences) < MIN_SEASON_FIT:
+            if season_score(item, season, weather, preferences) < MIN_SEASON_FIT:
                 continue
-            if weather is not None and _weather_score(item, weather, preferences) < MIN_WEATHER_FIT:
+            if weather is not None and weather_score(item, weather, preferences) < MIN_WEATHER_FIT:
                 continue
         keep.add(str(item_id))
 
