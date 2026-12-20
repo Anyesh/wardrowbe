@@ -10,6 +10,7 @@ from app.logging_config import configure_logging
 from app.models.item import ClothingItem, ItemStatus
 from app.services.ai_service import AIService
 from app.workers.db import close_db, get_db_session, init_db
+from app.workers.graph_sync import resync_stale_graph_profiles
 from app.workers.notifications import (
     check_scheduled_notifications,
     check_wash_reminders,
@@ -155,6 +156,7 @@ class WorkerSettings:
         cron(check_wash_reminders, minute=15, hour={0, 6, 12, 18}),
         cron(update_learning_profiles, minute=30, hour=None),
         cron(recover_stale_processing_items, minute={0, 15, 30, 45}),
+        cron(resync_stale_graph_profiles, minute={7, 22, 37, 52}),
     ]
 
     on_startup = startup

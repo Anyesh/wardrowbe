@@ -10,6 +10,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.config import get_settings
 from app.models.item import ClothingItem, ItemStatus
 from app.models.learning import ItemPairScore, UserLearningProfile
 from app.models.outfit import (
@@ -23,7 +24,13 @@ from app.models.outfit import (
 )
 from app.models.preference import UserPreference
 from app.models.user import User
-from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
+from app.services.ai_service import (
+    AIDisabledError,
+    AIResponseTruncatedError,
+    AIService,
+    require_internal_ai,
+)
+from app.services.graph_recommendation import explain, graph_candidates
 from app.services.item_scorer import (
     rain_likely,
     rank_by_fit,
@@ -705,7 +712,7 @@ class RecommendationService:
         item_ids: list[UUID],
         item_type_map: dict[UUID, str],
         user: User,
-        weather: WeatherData,
+        weather: WeatherData | None,
         occasion: str,
         source: OutfitSource,
         scheduled_date: date | None = None,
@@ -718,7 +725,7 @@ class RecommendationService:
         outfit = Outfit(
             user_id=user.id,
             occasion=occasion,
-            weather_data=weather.to_dict(),
+            weather_data=weather.to_dict() if weather else None,
             scheduled_for=day,
             seasons=[season_for_user(user, day)],
             reasoning=reasoning,
@@ -765,6 +772,138 @@ class RecommendationService:
         return outfit
 
     async def generate_recommendations(
+        self,
+        user: User,
+        occasion: str,
+        weather_override: WeatherData | None = None,
+        exclude_items: list[UUID] | None = None,
+        include_items: list[UUID] | None = None,
+        source: OutfitSource = OutfitSource.on_demand,
+        time_of_day: TimeOfDay | None = None,
+        count: int = 1,
+        single_outfit: bool = False,
+        scheduled_date: date | None = None,
+    ) -> list[Outfit]:
+        kwargs = {
+            "weather_override": weather_override,
+            "exclude_items": exclude_items,
+            "include_items": include_items,
+            "source": source,
+            "scheduled_date": scheduled_date,
+        }
+        try:
+            return await self._generate_with_ai(
+                user,
+                occasion,
+                time_of_day=time_of_day,
+                count=count,
+                single_outfit=single_outfit,
+                **kwargs,
+            )
+        except (AIDisabledError, AIRecommendationError):
+            # Com o motor de grafo ligado, IA desligada ou fora do ar não impede o look: o
+            # grafo monta um sem LLM. Sem candidato válido, vale o erro original.
+            if not get_settings().graph_engine_enabled:
+                raise
+            outfits = await self._generate_from_graph(user, occasion, count=count, **kwargs)
+            if not outfits:
+                raise
+            return outfits
+
+    async def _generate_from_graph(
+        self,
+        user: User,
+        occasion: str,
+        *,
+        weather_override: WeatherData | None,
+        exclude_items: list[UUID] | None,
+        include_items: list[UUID] | None,
+        source: OutfitSource,
+        scheduled_date: date | None,
+        count: int,
+    ) -> list[Outfit]:
+        """Looks montados só pelo grafo (sem LLM). O clima é opcional: sem ele, a escolha
+        ignora a temperatura."""
+        exclude = set(exclude_items or []) | await self._get_today_rejected_item_ids(user, occasion)
+        weather = weather_override
+        if weather is None and user.location_lat is not None and user.location_lon is not None:
+            try:
+                weather = await self.weather_service.get_current_weather(
+                    float(user.location_lat), float(user.location_lon)
+                )
+            except Exception as e:
+                logger.warning(f"Graph recommendation continues without weather: {e}")
+
+        avoid = await self._get_recently_worn_outfit_combinations(
+            user, days=7
+        ) | await self._get_recently_suggested_outfit_combinations(user, hours=12)
+        day = scheduled_date or get_user_today(user)
+        candidates, items = await graph_candidates(
+            self.db,
+            user,
+            occasion=occasion,
+            season=season_for_user(user, day),
+            weather=weather,
+            preferences=user.preferences,
+            exclude_ids=exclude,
+            include_ids=include_items or [],
+            avoid_combinations=avoid,
+            top_n=max(1, count),
+        )
+        type_map = {item_id: (item.type or "").lower() for item_id, item in items.items()}
+        return [
+            await self._save_outfit(
+                explain(c),
+                [UUID(i) for i in c.item_ids],
+                type_map,
+                user,
+                weather,
+                occasion,
+                source,
+                scheduled_date,
+            )
+            for c in candidates
+        ]
+
+    async def _graph_hint(
+        self,
+        user: User,
+        occasion: str,
+        weather: WeatherData,
+        number_map: dict[int, UUID],
+        include_items: list[UUID],
+        scheduled_date: date | None,
+    ) -> str:
+        """Combinações que o grafo já validou, em números do prompt, para o LLM só escolher
+        entre elas. Em qualquer falha devolve vazio: a dica nunca derruba a recomendação."""
+        try:
+            candidates, _ = await graph_candidates(
+                self.db,
+                user,
+                occasion=occasion,
+                season=season_for_user(user, scheduled_date or get_user_today(user)),
+                weather=weather,
+                preferences=user.preferences,
+                include_ids=include_items,
+                top_n=5,
+            )
+        except Exception as e:
+            logger.warning(f"Graph hint skipped: {e}")
+            return ""
+        number_of = {uid: n for n, uid in number_map.items()}
+        groups = [
+            "[" + ", ".join(str(number_of[UUID(i)]) for i in c.item_ids) + "]"
+            for c in candidates
+            if all(UUID(i) in number_of for i in c.item_ids)
+        ]
+        if not groups:
+            return ""
+        return (
+            "- Combinations already checked for colour, formality and season "
+            f"(build your outfits from these when they suit the occasion): {', '.join(groups)}"
+        )
+
+    async def _generate_with_ai(
         self,
         user: User,
         occasion: str,
@@ -973,6 +1112,17 @@ class RecommendationService:
             occasion=occasion,
             body_measurements=getattr(user, "body_measurements", None),
         )
+
+        if get_settings().graph_engine_enabled:
+            hint = await self._graph_hint(
+                user, occasion, weather, number_map, include_items, scheduled_date
+            )
+            if hint:
+                preferences_text = (
+                    f"{preferences_text}\n{hint}"
+                    if preferences_text
+                    else f"\nUSER PREFERENCES:\n{hint}"
+                )
 
         prompt = RECOMMENDATION_PROMPT.format(
             occasion=occasion,

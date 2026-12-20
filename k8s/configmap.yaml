@@ -84,3 +84,5 @@ data:
   BG_REMOVAL_PROVIDER: "rembg"
   BG_REMOVAL_MODEL: "u2net"
   BG_REMOVAL_URL: ""
+  GRAPH_ENGINE_ENABLED: "false"
+  GRAPH_CUTOUT_PROVIDER: "local"

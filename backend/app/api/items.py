@@ -78,6 +78,7 @@ from app.utils.timezone import (
     resolve_worn_date,
 )
 from app.utils.uploads import UploadTooLargeError, read_upload_within_limit
+from app.workers.graph_sync import enqueue_graph_sync
 from app.workers.queues import IMAGE_QUEUE, TAGGING_QUEUE, queue_for_kind
 from app.workers.settings import get_redis_settings
 
@@ -302,6 +303,7 @@ async def create_item(
             logger.error(f"Failed to queue AI tagging job: {e}")
     else:
         item = await item_service.mark_pending(item, set_ready=True)
+        await enqueue_graph_sync(item.id, defer_seconds=3)
 
     return ItemResponse.model_validate(item)
 
@@ -1343,6 +1345,7 @@ async def update_item(
         item = await item_service.update(item, item_data)
     except TagVocabularyError as e:
         raise http_error(status.HTTP_422_UNPROCESSABLE_ENTITY, e, "INVALID_TAG_VALUE") from e
+    await enqueue_graph_sync(item.id, defer_seconds=3)
     return ItemResponse.model_validate(item)
 
 
@@ -1385,6 +1388,7 @@ async def archive_item(
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
     item = await item_service.archive(item, request.reason)
+    await enqueue_graph_sync(item.id, defer_seconds=3)
     return ItemResponse.model_validate(item)
 
 
@@ -1401,6 +1405,7 @@ async def restore_item(
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
     item = await item_service.restore(item)
+    await enqueue_graph_sync(item.id, defer_seconds=3)
     return ItemResponse.model_validate(item)
 
 
@@ -1954,6 +1959,7 @@ async def replace_item_image(
     # Old files are removed only after the new paths are committed, so a failed
     # commit cannot leave the item pointing at deleted files
     image_service.delete_images(old_paths)
+    await enqueue_graph_sync(item.id)
 
     return ItemResponse.model_validate(item)
 

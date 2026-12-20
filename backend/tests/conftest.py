@@ -130,7 +130,10 @@ def _restore_app_logger():
 async def _clear_rate_limits():
     settings = get_settings()
     try:
-        redis = Redis.from_url(settings.redis_url)
+        # Timeout curto: sem Redis disponível a fixture não deve atrasar cada teste.
+        redis = Redis.from_url(
+            settings.redis_url, socket_connect_timeout=0.3, socket_timeout=0.3, retry_on_error=[]
+        )
         keys = await redis.keys("rate_limit:*")
         if keys:
             await redis.delete(*keys)

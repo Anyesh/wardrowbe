@@ -4,6 +4,7 @@ from app.config import get_settings
 from app.logging_config import configure_logging
 from app.workers.background_removal import remove_item_background_job
 from app.workers.db import close_db, init_db
+from app.workers.graph_sync import sync_item_graph
 from app.workers.queues import IMAGE_QUEUE
 from app.workers.rotation import rotate_item_image_job
 from app.workers.settings import get_redis_settings
@@ -34,6 +35,7 @@ class ImageWorkerSettings:
     functions = [
         rotate_item_image_job,
         remove_item_background_job,
+        sync_item_graph,
     ]
 
     on_startup = startup

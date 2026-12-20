@@ -23,6 +23,7 @@ from app.services.item_service import status_unless_archived
 from app.utils.errors import Coded
 from app.utils.locale import DEFAULT_LOCALE
 from app.workers.db import get_db_session
+from app.workers.graph_sync import enqueue_graph_sync
 from app.workers.queues import WORKER_MAX_TRIES
 
 logger = logging.getLogger(__name__)
@@ -435,6 +436,7 @@ async def tag_item_image(
 
             await db.commit()
             logger.info(f"Updated item {item_id} with AI tags (status=ready)")
+            await enqueue_graph_sync(item_id, redis=ctx.get("redis"))
 
             return {
                 "status": "success",

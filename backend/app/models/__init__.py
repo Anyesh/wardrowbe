@@ -1,4 +1,5 @@
 from app.models.family import Family, FamilyInvite
+from app.models.graph import ItemGraphEdge, ItemGraphProfile
 from app.models.identity import UserIdentity
 from app.models.item import ClothingItem, ItemHistory, ItemImage, WashHistory
 from app.models.learning import (
@@ -21,6 +22,8 @@ __all__ = [
     "UserPreference",
     "UserLearningProfile",
     "ItemPairScore",
+    "ItemGraphProfile",
+    "ItemGraphEdge",
     "OutfitPerformance",
     "StyleInsight",
     "NotificationSettings",

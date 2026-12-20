@@ -174,6 +174,14 @@ class Settings(BaseSettings):
     bg_removal_url: str | None = Field(default=None)  # URL for http provider (e.g. withoutbg)
     bg_removal_api_key: str | None = Field(default=None)  # API key for http provider
 
+    # Motor determinístico de grafo (cor CIELAB, compatibilidade entre peças, Gap Analyzer).
+    # Desligado por padrão: ligado, o grafo também recomenda quando a IA de texto está fora do ar.
+    graph_engine_enabled: bool = Field(default=False)
+    # De onde vem a máscara que isola a peça do fundo antes de extrair a cor:
+    # "local" só usa o rembg do próprio servidor, "any" aceita também o provedor HTTP (a foto
+    # sai do servidor), "off" nunca recorta e usa o corte central da foto.
+    graph_cutout_provider: Literal["local", "any", "off"] = Field(default="local")
+
     @property
     def effective_ai_vision_enabled(self) -> bool:
         """Whether internal vision (auto-tagging) is active.

@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.api.analytics import router as analytics_router
 from app.api.auth import router as auth_router
 from app.api.families import router as families_router
+from app.api.graph import router as graph_router
 from app.api.health import router as health_router
 from app.api.images import router as images_router
 from app.api.items import router as items_router
@@ -34,3 +35,4 @@ api_router.include_router(pairings_router)
 api_router.include_router(notifications_router, prefix="/notifications", tags=["notifications"])
 api_router.include_router(analytics_router)
 api_router.include_router(learning_router)
+api_router.include_router(graph_router)

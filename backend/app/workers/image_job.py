@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.item import ClothingItem, ItemStatus
 from app.services.image_service import ImageService
 from app.services.item_service import IMAGE_PATH_COLUMNS, status_unless_archived
+from app.workers.graph_sync import enqueue_graph_sync
 
 logger = logging.getLogger(__name__)
 
@@ -124,6 +125,8 @@ async def run_image_job(
         else:
             logger.info(f"Dropping {label} result for item {item_id}: its photo changed meanwhile")
             ImageService().delete_superseded(written, started)
+        # A foto mudou, e com ela a cor que o grafo extrai dela.
+        await enqueue_graph_sync(item_uuid, redis=ctx.get("redis"))
         return {"status": "success", "item_id": item_id}
     finally:
         await db.close()
