@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -57,8 +57,16 @@ const item = {
   effective_wash_interval: 3,
 } as unknown as Item
 
-function addPhoto(aiUiEnabled = true) {
-  const { container } = render(<ItemDetailDialog item={item} open onOpenChange={() => {}} />, {
+const newPhoto = { id: 'img1', image_url: 'https://example.test/back.jpg', position: 0 }
+const withPhoto = { ...item, additional_images: [newPhoto] } as unknown as Item
+
+function dialog(shown: Item) {
+  return <ItemDetailDialog item={shown} open onOpenChange={() => {}} />
+}
+
+/** Adds a photo to the item, then shows the item as it comes back from the server. */
+async function addPhoto({ aiUiEnabled = true, after = withPhoto }: { aiUiEnabled?: boolean; after?: Item } = {}) {
+  const view = render(dialog(item), {
     wrapper: ({ children }) => <Wrapper aiUiEnabled={aiUiEnabled}>{children}</Wrapper>,
   })
   fireEvent.click(screen.getByTitle(itemDetail.actions.editItem))
@@ -67,8 +75,13 @@ function addPhoto(aiUiEnabled = true) {
   const addInput = inputs[inputs.length - 1]
   const back = new File(['back'], 'back.jpg', { type: 'image/jpeg' })
   fireEvent.change(addInput, { target: { files: [back] } })
-  return container
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+  await act(() => new Promise((settle) => setTimeout(settle, 0)))
+  view.rerender(dialog(after))
+  return view
 }
+
+const offer = () => screen.queryByRole('button', { name: itemDetail.actions.reanalyze })
 
 describe('adding an extra photo', () => {
   beforeEach(() => {
@@ -76,11 +89,10 @@ describe('adding an extra photo', () => {
     vi.mocked(api.get).mockImplementation(emptyApiGet)
     vi.mocked(api.post).mockReset()
     vi.mocked(api.post).mockResolvedValue({ status: 'queued', job_id: 'j1' })
-    vi.mocked(toast.success).mockClear()
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ id: 'img1', image_url: 'https://example.test/back.jpg', position: 0 }), {
+        new Response(JSON.stringify(newPhoto), {
           status: 201,
           headers: { 'Content-Type': 'application/json' },
         }),
@@ -92,37 +104,63 @@ describe('adding an extra photo', () => {
     vi.unstubAllGlobals()
   })
 
-  it('offers to re-analyze so the AI sees the new photo', async () => {
-    addPhoto()
+  it('offers, inside the dialog, to re-analyze so the AI sees the new photo', async () => {
+    await addPhoto()
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1))
-    const [message, options] = vi.mocked(toast.success).mock.calls[0]
-    expect(message).toBe(itemDetail.actions.imageAdded)
-    expect(options?.description).toBe(itemDetail.actions.imageAddedHint)
-    expect(options?.action).toMatchObject({ label: itemDetail.actions.reanalyze })
+    // A modal dialog blocks clicks on everything outside it, a toast included.
+    const itemDialog = within(screen.getByRole('dialog'))
+    expect(itemDialog.getByText(itemDetail.actions.imageAddedHint)).toBeInTheDocument()
+    expect(itemDialog.getByRole('button', { name: itemDetail.actions.reanalyze })).toBeEnabled()
   })
 
-  it('asks before replacing the earlier AI tags', async () => {
-    addPhoto()
-    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1))
-    // sonner types the action as a button or any ReactNode; this test only needs its click.
-    const action = vi.mocked(toast.success).mock.calls[0][1]?.action as unknown as {
-      onClick: (event: unknown) => void
-    }
+  it('asks before replacing the earlier AI tags, then stops offering', async () => {
+    await addPhoto()
 
-    action.onClick({})
+    fireEvent.click(offer()!)
 
     expect(await screen.findByText(itemDetail.replaceAnalysis.title)).toBeInTheDocument()
     expect(api.post).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: itemDetail.replaceAnalysis.confirm }))
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/items/i1/analyze?replace=true'))
+    await waitFor(() => expect(screen.queryByText(itemDetail.actions.imageAddedHint)).toBeNull())
+  })
+
+  it('asks to wait while the item is processed, and offers it once that is done', async () => {
+    const { rerender } = await addPhoto({ after: { ...withPhoto, status: 'processing' } })
+
+    expect(screen.getByText(itemDetail.actions.imageAddedBusyHint)).toBeInTheDocument()
+    expect(offer()).toBeNull()
+
+    rerender(dialog(withPhoto))
+
+    expect(screen.queryByText(itemDetail.actions.imageAddedBusyHint)).toBeNull()
+    expect(offer()).toBeEnabled()
+  })
+
+  it('keeps offering when the server refuses because the item is busy', async () => {
+    vi.mocked(api.post).mockResolvedValue({ status: 'already_queued', job_id: 'j0' })
+    await addPhoto()
+
+    fireEvent.click(offer()!)
+    fireEvent.click(await screen.findByRole('button', { name: itemDetail.replaceAnalysis.confirm }))
+
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith(itemDetail.replaceAnalysis.alreadyQueued))
+    expect(screen.getByText(itemDetail.actions.imageAddedHint)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['another item', { ...item, id: 'i2', additional_images: [{ ...newPhoto, id: 'img2' }] } as unknown as Item],
+    ['the item without the photo', item],
+  ])('does not show the offer on %s', async (_, after) => {
+    await addPhoto({ after })
+
+    expect(offer()).toBeNull()
   })
 
   it('says nothing about the AI when the AI is turned off', async () => {
-    addPhoto(false)
+    await addPhoto({ aiUiEnabled: false })
 
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
-    await new Promise((settle) => setTimeout(settle, 0))
-    expect(toast.success).not.toHaveBeenCalled()
+    expect(screen.queryByText(itemDetail.actions.imageAddedHint)).toBeNull()
+    expect(offer()).toBeNull()
   })
 })

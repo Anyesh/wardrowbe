@@ -171,6 +171,9 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const [isEditing, setIsEditing] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
+  // The AI reads an item's photos only when it analyzes the item, so a photo added since then
+  // counts once the item is analyzed again.
+  const [newPhotoId, setNewPhotoId] = useState<string | null>(null);
   const [showPairingsDialog, setShowPairingsDialog] = useState(false);
   const [editForm, setEditForm] = useState<EditForm>({
     name: '',
@@ -349,16 +352,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     }
   };
 
-  // The AI reads every photo of an item, but only when it analyzes the item, so a new photo
-  // counts once the item is analyzed again. Replacing lets it correct its earlier guesses.
-  const handleImageAdded = () => {
-    if (!aiUiEnabled) return;
-    toast.success(t('actions.imageAdded'), {
-      description: t('actions.imageAddedHint'),
-      action: { label: t('actions.reanalyze'), onClick: () => setShowReplaceConfirm(true) },
-    });
-  };
-
   const handleReanalyze = async (replace = false) => {
     try {
       const result = await reanalyzeItem.mutateAsync({ id: item.id, replace });
@@ -366,6 +359,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
         toast.info(tw('ai.retryCooldown', { seconds: result.retry_after_seconds }));
       } else if (replace && result.status === 'already_queued') {
         toast.info(t('replaceAnalysis.alreadyQueued'));
+      } else if (result.status === 'queued') {
+        setNewPhotoId(null);
       }
       // Otherwise status will update to 'processing' and UI will reflect it
     } catch (error) {
@@ -417,6 +412,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   };
 
   const isAnalyzing = reanalyzeItem.isPending || item.status === 'processing';
+  const hasNewPhoto =
+    aiUiEnabled && (item.additional_images ?? []).some((image) => image.id === newPhotoId);
   const processingLabel = item.status === 'processing' ? tagProcessingLabel(item) : null;
 
   // Use signed URL from backend for better quality in detail view
@@ -775,12 +772,37 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (file) {
-                            addImage.mutate({ itemId: item.id, file }, { onSuccess: handleImageAdded });
+                            addImage.mutate(
+                              { itemId: item.id, file },
+                              { onSuccess: (image) => setNewPhotoId(image.id) },
+                            );
                           }
                           e.target.value = '';
                         }}
                       />
                     </label>
+                  )}
+                </div>
+              )}
+              {/* Not a toast: this modal blocks clicks on anything outside it. */}
+              {hasNewPhoto && (
+                <div className="flex items-center justify-between gap-3 rounded-md bg-muted/50 p-2">
+                  <p role="status" className="text-xs text-muted-foreground">
+                    {item.status === 'processing'
+                      ? t('actions.imageAddedBusyHint')
+                      : t('actions.imageAddedHint')}
+                  </p>
+                  {/* The server refuses a re-analysis of an item that is still being processed. */}
+                  {item.status !== 'processing' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-shrink-0"
+                      disabled={isAnalyzing}
+                      onClick={() => setShowReplaceConfirm(true)}
+                    >
+                      {t('actions.reanalyze')}
+                    </Button>
                   )}
                 </div>
               )}
