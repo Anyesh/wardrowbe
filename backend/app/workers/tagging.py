@@ -8,13 +8,12 @@ from uuid import UUID
 import httpx
 from arq import Retry
 from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from app.config import get_settings
 from app.models.item import (
     TAG_COLUMNS,
     ClothingItem,
-    ItemImage,
     ItemStatus,
     TaggedBy,
     TaggingStatus,
@@ -81,20 +80,16 @@ def _tagging_call_budget(ai_service: AIService) -> float:
     )
 
 
-async def _extra_photo_paths(db: AsyncSession, item_id: UUID) -> list[Path]:
+def _extra_photo_paths(item: ClothingItem) -> list[Path]:
     """The item's extra photos (back, fabric, label) in their gallery order, skipping any
     whose file is gone, since a missing extra photo must not fail the analysis."""
     storage = Path(get_settings().storage_path)
-    result = await db.execute(
-        select(ItemImage.image_path)
-        .where(ItemImage.item_id == item_id)
-        .order_by(ItemImage.position, ItemImage.created_at)
-    )
-    paths = [storage / image_path for image_path in result.scalars()]
+    images = sorted(item.additional_images, key=lambda image: (image.position, image.created_at))
+    paths = [storage / image.image_path for image in images]
     present = [path for path in paths if path.exists()]
     if len(present) < len(paths):
         logger.warning(
-            f"{len(paths) - len(present)} extra photo(s) of item {item_id} missing from storage"
+            f"{len(paths) - len(present)} extra photo(s) of item {item.id} missing from storage"
         )
     return present
 
@@ -296,9 +291,14 @@ async def tag_item_image(
         extra_paths: list[Path] = []
         db = get_db_session(ctx)
         try:
-            # Get the item to find user_id
-            result = await db.execute(select(ClothingItem).where(ClothingItem.id == UUID(item_id)))
-            item = result.scalar_one_or_none()
+            # Joined, not a second query: choosing another main photo swaps it with an extra
+            # one, and a swap between two reads would send one photo twice and drop the other.
+            result = await db.execute(
+                select(ClothingItem)
+                .options(joinedload(ClothingItem.additional_images))
+                .where(ClothingItem.id == UUID(item_id))
+            )
+            item = result.unique().scalar_one_or_none()
             if item is None:
                 raise ItemVanishedError(f"Item {item_id} not visible to worker")
 
@@ -314,7 +314,7 @@ async def tag_item_image(
                 await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
                 return {"status": "error", "error": "Image not found"}
 
-            extra_paths = await _extra_photo_paths(db, item.id)
+            extra_paths = _extra_photo_paths(item)
 
             locale_result = await db.execute(select(User.locale).where(User.id == item.user_id))
             locale = locale_result.scalar_one_or_none() or DEFAULT_LOCALE
