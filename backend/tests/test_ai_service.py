@@ -1,9 +1,14 @@
+import base64
+import io
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from PIL import Image
 
 from app.services.ai_service import (
+    MULTI_VIEW_PROMPT,
     AIResponseTruncatedError,
     AIService,
     AIUnusableResponseError,
@@ -117,6 +122,305 @@ class TestLocalizedDescription:
             tags = await service.analyze_image("unused.jpg", locale="en")
 
         assert tags.description == expected
+
+
+def _sent_images(messages: list) -> list[str]:
+    return [
+        part["image_url"]["url"].removeprefix("data:image/jpeg;base64,")
+        for part in messages[1]["content"]
+        if part["type"] == "image_url"
+    ]
+
+
+def _photo_data(path, max_size=None) -> str:
+    return f"data-{Path(path).name}"
+
+
+class TestMultiViewAnalysis:
+    """A flat front photo hides the back, the fabric and the care label, so the extra photos
+    of an item go to the model with the main one."""
+
+    async def _analyze(self, extra_image_paths, preprocess=_photo_data) -> AsyncMock:
+        service = AIService()
+        call = AsyncMock(side_effect=[('{"type": "shirt"}', None, None), ("A shirt", None, None)])
+        with (
+            patch.object(service, "_preprocess_image", side_effect=preprocess),
+            patch.object(service, "_call_with_fallback", call),
+        ):
+            await service.analyze_image(
+                "front.jpg", locale="en", extra_image_paths=extra_image_paths
+            )
+        return call
+
+    @pytest.mark.asyncio
+    async def test_both_passes_see_every_photo_in_order(self):
+        call = await self._analyze(["back.jpg", "label.jpg"])
+
+        assert call.call_count == 2
+        for sent in call.call_args_list:
+            messages = sent.args[0]
+            assert _sent_images(messages) == ["data-front.jpg", "data-back.jpg", "data-label.jpg"]
+            assert MULTI_VIEW_PROMPT in messages[0]["content"]
+
+    @pytest.mark.asyncio
+    async def test_each_pass_carries_a_main_photo_only_fallback(self):
+        call = await self._analyze(["back.jpg"])
+
+        for sent in call.call_args_list:
+            full, single = sent.args[0], sent.kwargs["single_image_messages"]
+            assert _sent_images(single) == ["data-front.jpg"]
+            assert MULTI_VIEW_PROMPT not in single[0]["content"]
+            # Same instructions as the full request, minus the note about several photos.
+            assert full[0]["content"].startswith(single[0]["content"])
+
+    @pytest.mark.asyncio
+    async def test_a_single_photo_is_sent_as_before(self):
+        call = await self._analyze([])
+
+        for sent in call.call_args_list:
+            messages = sent.args[0]
+            assert _sent_images(messages) == ["data-front.jpg"]
+            assert MULTI_VIEW_PROMPT not in messages[0]["content"]
+            assert sent.kwargs.get("single_image_messages") is None
+
+    @pytest.mark.asyncio
+    async def test_an_unreadable_extra_photo_is_left_out(self):
+        def preprocess(path, max_size=None):
+            if Path(path).name == "broken.jpg":
+                raise OSError("cannot identify image file")
+            return _photo_data(path)
+
+        call = await self._analyze(["broken.jpg", "label.jpg"], preprocess)
+
+        for sent in call.call_args_list:
+            assert _sent_images(sent.args[0]) == ["data-front.jpg", "data-label.jpg"]
+
+    @pytest.mark.asyncio
+    async def test_only_unreadable_extras_means_a_single_photo_request(self):
+        def preprocess(path, max_size=None):
+            if Path(path).name == "broken.jpg":
+                raise OSError("cannot identify image file")
+            return _photo_data(path)
+
+        call = await self._analyze(["broken.jpg"], preprocess)
+
+        for sent in call.call_args_list:
+            assert _sent_images(sent.args[0]) == ["data-front.jpg"]
+            assert MULTI_VIEW_PROMPT not in sent.args[0][0]["content"]
+            assert sent.kwargs.get("single_image_messages") is None
+
+    @pytest.mark.asyncio
+    async def test_extra_photos_keep_enough_detail_to_read_a_care_label(self, tmp_path):
+        """At the main photo's 512px the small print of a care label is a blur, and the model
+        guessed the lining's fibre for the garment's."""
+        for name in ("front.jpg", "label.jpg"):
+            Image.new("RGB", (1800, 2400), "white").save(tmp_path / name)
+        service = AIService()
+        call = AsyncMock(side_effect=[('{"type": "pants"}', None, None), ("Pants", None, None)])
+
+        with patch.object(service, "_call_with_fallback", call):
+            await service.analyze_image(
+                tmp_path / "front.jpg", locale="en", extra_image_paths=[tmp_path / "label.jpg"]
+            )
+
+        for sent in call.call_args_list:
+            sizes = [
+                Image.open(io.BytesIO(base64.b64decode(data))).size
+                for data in _sent_images(sent.args[0])
+            ]
+            assert sizes == [(384, 512), (1536, 2048)]
+
+    def test_the_note_takes_the_material_from_the_main_fabric_not_the_lining(self):
+        assert "main (outer, shell) fabric" in MULTI_VIEW_PROMPT
+        assert "never the lining" in MULTI_VIEW_PROMPT
+
+    @pytest.mark.asyncio
+    async def test_an_unreadable_main_photo_still_fails(self):
+        def preprocess(path, max_size=None):
+            if Path(path).name == "front.jpg":
+                raise OSError("cannot identify image file")
+            return _photo_data(path)
+
+        with pytest.raises(OSError, match="cannot identify"):
+            await self._analyze(["back.jpg"], preprocess)
+
+
+class TestMultipleImagesRejection:
+    """Some vision models take one image per request (Ollama's llama3.2-vision, many vLLM
+    deployments). Those endpoints get the main photo alone instead of failing the item."""
+
+    _ALL_PHOTOS = [{"role": "user", "content": "three photos"}]
+    _MAIN_PHOTO = [{"role": "user", "content": "one photo"}]
+
+    @staticmethod
+    def _success_response() -> httpx.Response:
+        return _mock_response({"model": "m", "choices": [{"message": {"content": "ok"}}]})
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("status_code", "message"),
+        [
+            (500, "vision model only supports a single image per message"),
+            (400, "At most 1 image(s) may be provided in one request."),
+            (400, "Too many images provided. This model supports up to 1 images"),
+            (400, "This model does not support multiple images"),
+            (400, "Only 1 image allowed per request"),
+            (400, "Maximum of 1 image per prompt"),
+            (400, "limit of 1 image per message exceeded"),
+            (200, "this model only supports one image"),
+        ],
+        ids=[
+            "ollama",
+            "vllm",
+            "too-many",
+            "multiple",
+            "only-1",
+            "maximum-of-1",
+            "limit-of-1",
+            "200-error-envelope",
+        ],
+    )
+    async def test_retries_the_same_endpoint_with_the_main_photo_only(self, status_code, message):
+        service = AIService()
+        # One attempt: the switch to one photo must not spend it.
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        responses = [
+            _mock_response({"error": {"message": message}}, status_code=status_code),
+            self._success_response(),
+        ]
+
+        with patch("httpx.AsyncClient.post", side_effect=responses) as mock_post:
+            content, err, _ = await service._call_with_fallback(
+                self._ALL_PHOTOS, "tags", single_image_messages=self._MAIN_PHOTO
+            )
+
+        assert err is None
+        assert content == "ok"
+        assert mock_post.call_count == 2
+        assert mock_post.call_args_list[0].kwargs["json"]["messages"] == self._ALL_PHOTOS
+        assert mock_post.call_args_list[1].kwargs["json"]["messages"] == self._MAIN_PHOTO
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "message", ["Invalid API key", "image too large", "invalid image format"]
+    )
+    async def test_other_errors_keep_every_photo(self, message):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 2})
+        responses = [
+            _mock_response({"error": {"message": message}}, status_code=400),
+            self._success_response(),
+        ]
+
+        with (
+            patch("httpx.AsyncClient.post", side_effect=responses) as mock_post,
+            patch("app.services.ai_service.asyncio.sleep"),
+        ):
+            content, err, _ = await service._call_with_fallback(
+                self._ALL_PHOTOS, "tags", single_image_messages=self._MAIN_PHOTO
+            )
+
+        assert content == "ok"
+        for sent in mock_post.call_args_list:
+            assert sent.kwargs["json"]["messages"] == self._ALL_PHOTOS
+
+    @pytest.mark.asyncio
+    async def test_without_a_fallback_the_rejection_is_an_ordinary_error(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        rejection = _mock_response(
+            {"error": {"message": "vision model only supports a single image per message"}},
+            status_code=500,
+        )
+
+        with patch("httpx.AsyncClient.post", side_effect=[rejection]) as mock_post:
+            content, err, _ = await service._call_with_fallback(self._ALL_PHOTOS, "tags")
+
+        assert content is None
+        assert isinstance(err, httpx.HTTPStatusError)
+        assert mock_post.call_count == 1
+
+    @pytest.mark.asyncio
+    async def test_the_main_photo_fallback_and_the_logprobs_fallback_combine(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        responses = [
+            _mock_response(
+                {"error": {"message": "vision model only supports a single image per message"}},
+                status_code=500,
+            ),
+            _mock_response(
+                {"error": {"message": 'Unknown name "logprobs": Cannot find field.'}},
+                status_code=400,
+            ),
+            self._success_response(),
+        ]
+
+        with patch("httpx.AsyncClient.post", side_effect=responses) as mock_post:
+            content, err, _ = await service._call_with_fallback(
+                self._ALL_PHOTOS,
+                "tags",
+                request_logprobs=True,
+                single_image_messages=self._MAIN_PHOTO,
+            )
+
+        assert content == "ok"
+        last_body = mock_post.call_args_list[-1].kwargs["json"]
+        assert last_body["messages"] == self._MAIN_PHOTO
+        assert "logprobs" not in last_body
+
+    @pytest.mark.asyncio
+    async def test_the_description_pass_remembers_an_endpoint_takes_one_photo(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        responses = [
+            _mock_response(
+                {"error": {"message": "vision model only supports a single image per message"}},
+                status_code=500,
+            ),
+            _mock_response(
+                {"model": "m", "choices": [{"message": {"content": '{"type": "shirt"}'}}]}
+            ),
+            _mock_response({"model": "m", "choices": [{"message": {"content": "A navy shirt"}}]}),
+        ]
+
+        with (
+            patch("httpx.AsyncClient.post", side_effect=responses) as mock_post,
+            patch.object(service, "_preprocess_image", side_effect=_photo_data),
+        ):
+            tags = await service.analyze_image(
+                "front.jpg", locale="en", extra_image_paths=["back.jpg"]
+            )
+
+        assert tags.description == "A navy shirt"
+        sent = [_sent_images(call.kwargs["json"]["messages"]) for call in mock_post.call_args_list]
+        assert sent == [
+            ["data-front.jpg", "data-back.jpg"],
+            ["data-front.jpg"],
+            ["data-front.jpg"],
+        ]
+
+    @pytest.mark.asyncio
+    async def test_the_next_endpoint_gets_every_photo_again(self):
+        service = AIService(endpoints=[{"url": "http://single-image.test", "name": "local"}])
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        responses = [
+            _mock_response(
+                {"error": {"message": "vision model only supports a single image per message"}},
+                status_code=500,
+            ),
+            _mock_response({"error": {"message": "upstream down"}}, status_code=503),
+            self._success_response(),
+        ]
+
+        with patch("httpx.AsyncClient.post", side_effect=responses) as mock_post:
+            content, err, _ = await service._call_with_fallback(
+                self._ALL_PHOTOS, "tags", single_image_messages=self._MAIN_PHOTO
+            )
+
+        assert content == "ok"
+        sent = [call.kwargs["json"]["messages"] for call in mock_post.call_args_list]
+        assert sent == [self._ALL_PHOTOS, self._MAIN_PHOTO, self._ALL_PHOTOS]
 
 
 class TestTagParsing:

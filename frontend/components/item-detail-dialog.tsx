@@ -349,6 +349,16 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     }
   };
 
+  // The AI reads every photo of an item, but only when it analyzes the item, so a new photo
+  // counts once the item is analyzed again. Replacing lets it correct its earlier guesses.
+  const handleImageAdded = () => {
+    if (!aiUiEnabled) return;
+    toast.success(t('actions.imageAdded'), {
+      description: t('actions.imageAddedHint'),
+      action: { label: t('actions.reanalyze'), onClick: () => setShowReplaceConfirm(true) },
+    });
+  };
+
   const handleReanalyze = async (replace = false) => {
     try {
       const result = await reanalyzeItem.mutateAsync({ id: item.id, replace });
@@ -765,7 +775,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (file) {
-                            addImage.mutate({ itemId: item.id, file });
+                            addImage.mutate({ itemId: item.id, file }, { onSuccess: handleImageAdded });
                           }
                           e.target.value = '';
                         }}

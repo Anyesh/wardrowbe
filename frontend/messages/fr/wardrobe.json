@@ -232,6 +232,9 @@
       "imageReplaced": "Image remplacée",
       "imageRotateError": "Échec de la rotation de l'image",
       "imageRotated": "Image pivotée",
+      "imageAdded": "Photo ajoutée",
+      "imageAddedHint": "Réanalysez pour que l'IA tienne aussi compte de cette photo.",
+      "reanalyze": "Réanalyser",
       "markWashed": "Marquer comme lavé",
       "originalRestoreError": "Échec de la restauration de l'image originale",
       "originalRestored": "Image originale restaurée",
@@ -263,7 +266,7 @@
     "replaceAnalysis": {
       "alreadyQueued": "Cet article est déjà en cours d'analyse, rien n'a donc été remplacé. Réessayez une fois l'analyse terminée.",
       "confirm": "Réanalyser et remplacer",
-      "description": "L'IA examine à nouveau la photo et remplace ses estimations précédentes. Les tags que vous avez modifiés vous-même sont conservés. Certaines modifications faites avec d'anciennes versions n'ont pas été enregistrées et peuvent donc aussi être remplacées.",
+      "description": "L'IA examine à nouveau les photos et remplace ses estimations précédentes. Les tags que vous avez modifiés vous-même sont conservés. Certaines modifications faites avec d'anciennes versions n'ont pas été enregistrées et peuvent donc aussi être remplacées.",
       "title": "Réanalyser et remplacer les tags IA ?"
     },
     "subtype": "Sous-type",

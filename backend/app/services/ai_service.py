@@ -5,6 +5,7 @@ import json
 import logging
 import math
 import re
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
 
@@ -33,6 +34,11 @@ from app.utils.prompts import load_prompt
 logger = logging.getLogger(__name__)
 
 AI_RETRY_MAX_BACKOFF_S = 30
+
+# Longest side of the photos sent to the model. The main photo only has to show the garment;
+# an extra one can be a care label, whose small print is unreadable at the main photo's size.
+MAIN_PHOTO_MAX_PX = 512
+EXTRA_PHOTO_MAX_PX = 2048
 
 
 class _AIProviderResponseError(Coded, RuntimeError):
@@ -87,6 +93,8 @@ class ClothingTags(BaseModel):
 
 TAGGING_PROMPT = render_tagging_prompt(load_prompt("clothing_analysis"))
 DESCRIPTION_PROMPT = load_prompt("clothing_description")
+# Appended to both analysis prompts when an item has extra photos (back, fabric, label).
+MULTI_VIEW_PROMPT = load_prompt("multi_view")
 DETECTION_PROMPT = render_tagging_prompt(load_prompt("garment_detection")).replace(
     "<<EXAMPLE>>", json.dumps(DETECTION_EXAMPLE)
 )
@@ -132,6 +140,48 @@ def _message_rejects_logprobs(message: str) -> bool:
 
 def _response_rejects_logprobs(response: httpx.Response) -> bool:
     return response.status_code == 400 and _message_rejects_logprobs(response.text)
+
+
+# Servers that take one image per request word the refusal differently: Ollama answers
+# "vision model only supports a single image per message" (with a 500), vLLM "At most 1
+# image(s) may be provided in one request." An error about an image itself (too large, bad
+# format) says nothing about how many were sent, so it keeps every photo in the retries.
+_MULTIPLE_IMAGES_REJECTION = re.compile(
+    r"single image|one image|at most \d+ image|too many images|more than (?:one|\d+) image"
+    r"|multiple images|up to \d+ images|(?:only|max(?:imum)?(?: of)?|limit(?: of)?) 1 image",
+    re.IGNORECASE,
+)
+
+
+def _message_rejects_multiple_images(message: str) -> bool:
+    return _MULTIPLE_IMAGES_REJECTION.search(message) is not None
+
+
+def _image_part(image_base64: str) -> dict:
+    return {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_base64}"}}
+
+
+def _analysis_messages(
+    prompt: str, main_image: str, extra_images: list[str]
+) -> tuple[list, list | None]:
+    """The request with every photo, and the main photo alone for an endpoint that takes one
+    image per request (None when the main photo is all there is)."""
+    # System/user separation for injection protection
+    main_only = [
+        {"role": "system", "content": prompt},
+        {"role": "user", "content": [_image_part(main_image)]},
+    ]
+    if not extra_images:
+        return main_only, None
+    every_photo = [
+        {"role": "system", "content": f"{prompt}\n\n{MULTI_VIEW_PROMPT}"},
+        {"role": "user", "content": [_image_part(image) for image in (main_image, *extra_images)]},
+    ]
+    return every_photo, main_only
+
+
+def _can_drop_to_one_image(sent: list, single_image_messages: list | None) -> bool:
+    return single_image_messages is not None and sent is not single_image_messages
 
 
 def _response_body(response: httpx.Response) -> object:
@@ -316,6 +366,9 @@ class AIService:
             )
         )
 
+        # Endpoints (url, model) that refused several images in one request.
+        self._single_image_endpoints: set[tuple[str, str]] = set()
+
         # Legacy properties for backwards compatibility
         self.base_url = self._endpoints[0].url
         self.vision_model = self._endpoints[0].vision_model
@@ -328,7 +381,7 @@ class AIService:
             headers["Authorization"] = f"Bearer {self.api_key}"
         return headers
 
-    def _preprocess_image(self, image_path: str | Path) -> str:
+    def _preprocess_image(self, image_path: str | Path, max_size: int = MAIN_PHOTO_MAX_PX) -> str:
         """
         Preprocess image for AI analysis.
         Returns base64-encoded JPEG string.
@@ -341,8 +394,7 @@ class AIService:
             # Auto-orient based on EXIF
             img = ImageOps.exif_transpose(img)
 
-            # Resize to max 512x512 for faster AI processing
-            max_size = 512
+            # Downsize for faster AI processing
             img.thumbnail((max_size, max_size), Image.Resampling.LANCZOS)
 
             # Convert to JPEG bytes
@@ -446,7 +498,10 @@ class AIService:
         task_name: str,
         use_vision_model: bool = True,
         request_logprobs: bool = False,
+        single_image_messages: list | None = None,
     ) -> tuple[str | None, Exception | None, list | None]:
+        """single_image_messages: the same request with the main photo alone, sent instead
+        to an endpoint that refuses several images in one request."""
         last_error = None
         every_endpoint_repeats = True
 
@@ -456,6 +511,15 @@ class AIService:
             use_logprobs = request_logprobs
             use_reasoning_effort = bool(self.settings.ai_reasoning_effort)
             current_reasoning_effort = self.settings.ai_reasoning_effort
+            # Per endpoint: the next one may well take every photo, while one that refused
+            # several in the tags pass gets the main photo straight away in the description pass.
+            endpoint_key = (endpoint.url, model)
+            current_messages = (
+                single_image_messages
+                if single_image_messages is not None
+                and endpoint_key in self._single_image_endpoints
+                else messages
+            )
 
             async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True) as client:
                 attempt = 0
@@ -463,7 +527,7 @@ class AIService:
                     try:
                         request_body = {
                             "model": model,
-                            "messages": messages,
+                            "messages": current_messages,
                             "stream": False,
                             "max_tokens": self.settings.ai_max_tokens,
                         }
@@ -483,6 +547,17 @@ class AIService:
                         data = _response_body(response)
                         provider_error = _provider_error_message(data)
                         if provider_error is not None:
+                            if _can_drop_to_one_image(
+                                current_messages, single_image_messages
+                            ) and _message_rejects_multiple_images(provider_error):
+                                logger.warning(
+                                    f"{endpoint.name} takes one image per request for "
+                                    f"{task_name}, retrying with the main photo only: "
+                                    f"{provider_error}"
+                                )
+                                self._single_image_endpoints.add(endpoint_key)
+                                current_messages = single_image_messages
+                                continue
                             if use_logprobs and _message_rejects_logprobs(provider_error):
                                 logger.warning(
                                     f"{endpoint.name} rejected logprobs for {task_name}, "
@@ -543,7 +618,18 @@ class AIService:
                         # Retry the same attempt without it instead of burning the retry
                         # budget or losing the tags entirely - this doesn't count against
                         # ai_max_retries since it's a capability mismatch, not a transient
-                        # failure.
+                        # failure. The same holds for an endpoint that takes one image per
+                        # request, which then gets the main photo alone.
+                        if _can_drop_to_one_image(
+                            current_messages, single_image_messages
+                        ) and _message_rejects_multiple_images(e.response.text):
+                            logger.warning(
+                                f"{endpoint.name} takes one image per request for "
+                                f"{task_name}, retrying with the main photo only: {e}"
+                            )
+                            self._single_image_endpoints.add(endpoint_key)
+                            current_messages = single_image_messages
+                            continue
                         if use_logprobs and _response_rejects_logprobs(e.response):
                             logger.warning(
                                 f"{endpoint.name} rejected logprobs for {task_name}, "
@@ -580,46 +666,44 @@ class AIService:
             last_error.retryable = True
         return None, last_error, None
 
-    async def analyze_image(self, image_path: str | Path, *, locale: str) -> ClothingTags:
+    def _preprocess_extra_images(self, image_paths: Sequence[str | Path]) -> list[str]:
+        images = []
+        for path in image_paths:
+            try:
+                images.append(self._preprocess_image(path, EXTRA_PHOTO_MAX_PX))
+            except Exception as e:
+                # The extra photos only add detail, so one that cannot be read must not
+                # cost the item its analysis.
+                logger.warning(f"Leaving out an unreadable extra photo {path}: {e}")
+        return images
+
+    async def analyze_image(
+        self,
+        image_path: str | Path,
+        *,
+        locale: str,
+        extra_image_paths: Sequence[str | Path] = (),
+    ) -> ClothingTags:
         # PIL preprocessing is CPU-bound and synchronous; run off the event loop so
         # concurrent tagging jobs don't stall each other's in-flight HTTP reads.
-        image_base64 = await asyncio.to_thread(self._preprocess_image, image_path)
+        main_image = await asyncio.to_thread(self._preprocess_image, image_path)
+        extra_images = await asyncio.to_thread(self._preprocess_extra_images, extra_image_paths)
 
-        # System/user separation for injection protection
-        messages_tags = [
-            {"role": "system", "content": TAGGING_PROMPT},
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "image_url",
-                        "image_url": {"url": f"data:image/jpeg;base64,{image_base64}"},
-                    },
-                ],
-            },
-        ]
-
-        messages_desc = [
-            {
-                "role": "system",
-                "content": DESCRIPTION_PROMPT.format(language=language_name(locale)),
-            },
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "image_url",
-                        "image_url": {"url": f"data:image/jpeg;base64,{image_base64}"},
-                    },
-                ],
-            },
-        ]
+        messages_tags, single_image_tags = _analysis_messages(
+            TAGGING_PROMPT, main_image, extra_images
+        )
+        messages_desc, single_image_desc = _analysis_messages(
+            DESCRIPTION_PROMPT.format(language=language_name(locale)), main_image, extra_images
+        )
 
         tags = ClothingTags()
 
         # First pass: structured tags with logprobs for real confidence
         tags_content, tags_error, logprobs_content = await self._call_with_fallback(
-            messages_tags, "tags", request_logprobs=True
+            messages_tags,
+            "tags",
+            request_logprobs=True,
+            single_image_messages=single_image_tags,
         )
         if tags_content:
             tags = self._parse_tags_from_response(tags_content)
@@ -629,7 +713,7 @@ class AIService:
 
         # Second pass: human-readable description
         description, description_error, _ = await self._call_with_fallback(
-            messages_desc, "description"
+            messages_desc, "description", single_image_messages=single_image_desc
         )
         if description:
             description = description.strip()

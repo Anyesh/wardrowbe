@@ -4,16 +4,20 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.item import ClothingItem, ItemStatus
+from app.config import get_settings
+from app.models.item import ClothingItem, ItemImage, ItemStatus
 from app.services.ai_service import (
     AIDisabledError,
     AIResponseTruncatedError,
     AIUnusableResponseError,
+    ClothingTags,
     _AIProviderResponseError,
 )
+from app.workers import tagging
 from app.workers.tagging import analysis_failure, tag_item_image, update_item_status_to_error
 from tests.test_error_codes import ERRORS_EN, icu_arguments
 
@@ -171,3 +175,60 @@ class TestMissingPhoto:
             "error_code": "IMAGE_FILE_MISSING",
             "error_params": {},
         }
+
+
+class TestExtraPhotos:
+    @pytest.mark.asyncio
+    async def test_extra_photos_reach_the_ai_in_their_order(
+        self, db_session: AsyncSession, test_user, tmp_path, monkeypatch
+    ):
+        # Stored paths are relative to the storage root, as the upload endpoints write them.
+        storage = tmp_path / "storage"
+        (storage / "u").mkdir(parents=True)
+        for name in ("front.jpg", "back.jpg", "label.jpg"):
+            Image.new("RGB", (8, 8), "navy").save(storage / "u" / name)
+        settings = get_settings().model_copy(update={"storage_path": str(storage)})
+        monkeypatch.setattr(tagging, "get_settings", lambda: settings)
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="shirt",
+            image_path="u/front.jpg",
+            status=ItemStatus.processing,
+        )
+        db_session.add(item)
+        await db_session.flush()
+        db_session.add_all(
+            [
+                ItemImage(item_id=item.id, image_path="u/label.jpg", position=1),
+                ItemImage(item_id=item.id, image_path="u/back.jpg", position=0),
+                # A file lost from storage is skipped rather than failing the analysis.
+                ItemImage(item_id=item.id, image_path="u/gone.jpg", position=2),
+            ]
+        )
+        await db_session.commit()
+
+        seen: dict = {}
+
+        class _RecordingAI:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def analyze_image(self, path, *, locale, extra_image_paths=()):
+                seen["main"] = Path(path)
+                seen["extra"] = [Path(p) for p in extra_image_paths]
+                return ClothingTags(type="shirt", primary_color="navy")
+
+        monkeypatch.setattr(tagging, "AIService", _RecordingAI)
+        monkeypatch.setattr(tagging, "_tagging_call_budget", lambda _svc: 30)
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            await tag_item_image({"job_try": 1}, str(item.id), str(storage / "u" / "front.jpg"))
+
+        assert seen == {
+            "main": storage / "u" / "front.jpg",
+            "extra": [storage / "u" / "back.jpg", storage / "u" / "label.jpg"],
+        }
+        refreshed = await _get_item(db_session, item.id)
+        assert refreshed.primary_color == "navy"

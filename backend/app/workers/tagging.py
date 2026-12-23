@@ -8,9 +8,17 @@ from uuid import UUID
 import httpx
 from arq import Retry
 from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.models.item import TAG_COLUMNS, ClothingItem, ItemStatus, TaggedBy, TaggingStatus
+from app.models.item import (
+    TAG_COLUMNS,
+    ClothingItem,
+    ItemImage,
+    ItemStatus,
+    TaggedBy,
+    TaggingStatus,
+)
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import (
@@ -71,6 +79,24 @@ def _tagging_call_budget(ai_service: AIService) -> float:
         MIN_CALL_BUDGET_SECONDS,
         min(raw, worker_job_timeout_seconds() - CALL_BUDGET_MARGIN_SECONDS),
     )
+
+
+async def _extra_photo_paths(db: AsyncSession, item_id: UUID) -> list[Path]:
+    """The item's extra photos (back, fabric, label) in their gallery order, skipping any
+    whose file is gone, since a missing extra photo must not fail the analysis."""
+    storage = Path(get_settings().storage_path)
+    result = await db.execute(
+        select(ItemImage.image_path)
+        .where(ItemImage.item_id == item_id)
+        .order_by(ItemImage.position, ItemImage.created_at)
+    )
+    paths = [storage / image_path for image_path in result.scalars()]
+    present = [path for path in paths if path.exists()]
+    if len(present) < len(paths):
+        logger.warning(
+            f"{len(paths) - len(present)} extra photo(s) of item {item_id} missing from storage"
+        )
+    return present
 
 
 async def _clear_ai_started_at(ctx: dict, item_id: str) -> None:
@@ -267,6 +293,7 @@ async def tag_item_image(
         # Get user's AI endpoints from preferences, and mark this attempt as started
         ai_endpoints = None
         locale = DEFAULT_LOCALE
+        extra_paths: list[Path] = []
         db = get_db_session(ctx)
         try:
             # Get the item to find user_id
@@ -286,6 +313,8 @@ async def tag_item_image(
                 logger.error(f"Image not found for item {item_id}: {path}")
                 await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
                 return {"status": "error", "error": "Image not found"}
+
+            extra_paths = await _extra_photo_paths(db, item.id)
 
             locale_result = await db.execute(select(User.locale).where(User.id == item.user_id))
             locale = locale_result.scalar_one_or_none() or DEFAULT_LOCALE
@@ -315,7 +344,8 @@ async def tag_item_image(
         # Analyze with AI (uses custom endpoints if available)
         ai_service = AIService(endpoints=ai_endpoints)
         tags = await asyncio.wait_for(
-            ai_service.analyze_image(path, locale=locale), timeout=_tagging_call_budget(ai_service)
+            ai_service.analyze_image(path, locale=locale, extra_image_paths=extra_paths),
+            timeout=_tagging_call_budget(ai_service),
         )
 
         logger.info(

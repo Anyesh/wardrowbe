@@ -232,6 +232,9 @@
       "imageReplaced": "Image replaced",
       "imageRotateError": "Failed to rotate image",
       "imageRotated": "Image rotated",
+      "imageAdded": "Photo added",
+      "imageAddedHint": "Re-analyze so the AI takes this photo into account too.",
+      "reanalyze": "Re-analyze",
       "markWashed": "Mark Washed",
       "originalRestoreError": "Failed to restore original image",
       "originalRestored": "Original image restored",
@@ -263,7 +266,7 @@
     "replaceAnalysis": {
       "alreadyQueued": "This item is already being analyzed, so nothing was replaced. Try again when it finishes.",
       "confirm": "Re-analyze and replace",
-      "description": "The AI looks at the photo again and replaces its earlier guesses. Tags you edited yourself are kept. Some edits from older versions were not recorded, so they can be replaced too.",
+      "description": "The AI looks at the item's photos again and replaces its earlier guesses. Tags you edited yourself are kept. Some edits from older versions were not recorded, so they can be replaced too.",
       "title": "Re-analyze and replace AI tags?"
     },
     "subtype": "Subtype",
