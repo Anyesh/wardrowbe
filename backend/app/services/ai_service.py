@@ -178,11 +178,8 @@ def _provider_error_message(data: object) -> str | None:
     return "provider returned an error response"
 
 
-_REASONING_EFFORT_REJECTION_MARKERS = (
-    "reasoning_effort",
-    "reasoning effort",
-    "think value",
-)
+# "reasoning model" is skipped because errors about other parameters mention it.
+_REASONING_EFFORT_REJECTION = re.compile(r"reasoning(?!\s+models?\b)|think value", re.IGNORECASE)
 _REASONING_EFFORT_PARAMS = ("reasoning_effort", "reasoning", "think")
 
 
@@ -202,9 +199,9 @@ def _message_rejects_reasoning_effort(message: str) -> bool:
     # "none" effort level answer `invalid think value: "none" (must be "high", "medium",
     # "low", true, or false)` and never mention reasoning_effort at all. Matching only the
     # OpenAI wording would leave those Ollama users with every request failing, because the
-    # default effort is sent on every call and the strip-and-retry would never fire.
-    text = message.lower()
-    return any(marker in text for marker in _REASONING_EFFORT_REJECTION_MARKERS)
+    # default effort is sent on every call and the strip-and-retry would never fire. xAI
+    # spells the field "reasoningEffort" whatever the request called it.
+    return _REASONING_EFFORT_REJECTION.search(message) is not None
 
 
 def _provider_error_rejects_reasoning_effort(data: object, message: str) -> bool:

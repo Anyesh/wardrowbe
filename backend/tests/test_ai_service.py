@@ -1036,6 +1036,32 @@ class TestReasoningEffort:
         assert mock_post.call_args.kwargs["json"]["reasoning_effort"] == "none"
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["text", "vision"])
+    @pytest.mark.parametrize(
+        "message",
+        [
+            "Model grok-4-1-fast does not support parameter reasoningEffort.",
+            "This model does not support reasoning.",
+        ],
+    )
+    async def test_strips_reasoning_effort_whatever_the_provider_calls_it(self, path, message):
+        service = AIService()
+        service.settings = service.settings.model_copy(
+            update={"ai_max_retries": 1, "ai_reasoning_effort": "none"}
+        )
+        rejected = _mock_response(
+            {"code": "Client specified an invalid argument", "error": message}, status_code=400
+        )
+
+        with patch(
+            "httpx.AsyncClient.post", side_effect=[rejected, self._success_response()]
+        ) as mock_post:
+            await _complete(service, path)
+
+        assert mock_post.call_count == 2
+        assert "reasoning_effort" not in mock_post.call_args.kwargs["json"]
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize("include_param", [True, False])
     async def test_unrelated_param_mentioning_reasoning_model_does_not_strip_reasoning_effort(
         self, include_param
