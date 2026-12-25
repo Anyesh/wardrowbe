@@ -180,7 +180,7 @@ def _provider_error_message(data: object) -> str | None:
 
 _REASONING_EFFORT_REJECTION_MARKERS = (
     "reasoning_effort",
-    "reasoning",
+    "reasoning effort",
     "think value",
 )
 _REASONING_EFFORT_PARAMS = ("reasoning_effort", "reasoning", "think")

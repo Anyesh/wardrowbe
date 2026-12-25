@@ -1036,21 +1036,21 @@ class TestReasoningEffort:
         assert mock_post.call_args.kwargs["json"]["reasoning_effort"] == "none"
 
     @pytest.mark.asyncio
-    async def test_unrelated_param_mentioning_reasoning_model_does_not_strip_reasoning_effort(self):
+    @pytest.mark.parametrize("include_param", [True, False])
+    async def test_unrelated_param_mentioning_reasoning_model_does_not_strip_reasoning_effort(
+        self, include_param
+    ):
         service = AIService()
         service.settings = service.settings.model_copy(
             update={"ai_max_retries": 1, "ai_reasoning_effort": "none"}
         )
-        rejected = _mock_response(
-            {
-                "error": {
-                    "message": "Unsupported value: 'temperature' does not support 0.4 with this reasoning model.",
-                    "param": "temperature",
-                    "code": "unsupported_value",
-                }
-            },
-            status_code=400,
-        )
+        error_payload = {
+            "message": "Unsupported value: 'temperature' does not support 0.4 with this reasoning model.",
+            "code": "unsupported_value",
+        }
+        if include_param:
+            error_payload["param"] = "temperature"
+        rejected = _mock_response({"error": error_payload}, status_code=400)
 
         with patch("httpx.AsyncClient.post", return_value=rejected) as mock_post:
             with pytest.raises(httpx.HTTPStatusError):
