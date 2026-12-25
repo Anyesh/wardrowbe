@@ -607,6 +607,11 @@ class AIService:
                             current_reasoning_effort = "none"
                             continue
                         if action == "next_endpoint":
+                            # Large extra photos can fill the context and cut the answer off.
+                            if _can_drop_to_one_image(current_messages, single_image_messages):
+                                self._single_image_endpoints.add(endpoint_key)
+                                current_messages = single_image_messages
+                                continue
                             break
 
                     except _AIProviderResponseError as e:
@@ -651,6 +656,17 @@ class AIService:
                         logger.warning(f"Request error from {endpoint.name}: {e}")
 
                     attempt += 1
+                    # A small model can time out or overflow its context on several photos, and
+                    # extra photos must not cost the item its analysis.
+                    if attempt == self.settings.ai_max_retries - 1 and _can_drop_to_one_image(
+                        current_messages, single_image_messages
+                    ):
+                        logger.warning(
+                            f"Last attempt for {task_name} via {endpoint.name}: "
+                            "sending the main photo only"
+                        )
+                        self._single_image_endpoints.add(endpoint_key)
+                        current_messages = single_image_messages
                     if attempt < self.settings.ai_max_retries:
                         # Without this the retries fire back to back in milliseconds,
                         # so a rate-limited or restarting endpoint is hit three times

@@ -306,7 +306,7 @@ class TestMultipleImagesRejection:
     )
     async def test_other_errors_keep_every_photo(self, message):
         service = AIService()
-        service.settings = service.settings.model_copy(update={"ai_max_retries": 2})
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 3})
         responses = [
             _mock_response({"error": {"message": message}}, status_code=400),
             self._success_response(),
@@ -323,6 +323,56 @@ class TestMultipleImagesRejection:
         assert content == "ok"
         for sent in mock_post.call_args_list:
             assert sent.kwargs["json"]["messages"] == self._ALL_PHOTOS
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "failure",
+        [
+            _mock_response(
+                {"error": {"message": "input length exceeds the context length"}}, status_code=400
+            ),
+            httpx.ReadTimeout("timed out"),
+        ],
+        ids=["context-overflow", "timeout"],
+    )
+    async def test_the_last_attempt_sends_the_main_photo_only(self, failure):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 3})
+
+        with (
+            patch(
+                "httpx.AsyncClient.post", side_effect=[failure, failure, self._success_response()]
+            ) as mock_post,
+            patch("app.services.ai_service.asyncio.sleep"),
+        ):
+            content, err, _ = await service._call_with_fallback(
+                self._ALL_PHOTOS, "tags", single_image_messages=self._MAIN_PHOTO
+            )
+
+        assert err is None
+        assert content == "ok"
+        sent = [call.kwargs["json"]["messages"] for call in mock_post.call_args_list]
+        assert sent == [self._ALL_PHOTOS, self._ALL_PHOTOS, self._MAIN_PHOTO]
+
+    @pytest.mark.asyncio
+    async def test_an_answer_cut_off_by_the_photos_is_retried_with_the_main_photo_only(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        cut_off = _mock_response(
+            {"model": "m", "choices": [{"message": {"content": ""}, "finish_reason": "length"}]}
+        )
+
+        with patch(
+            "httpx.AsyncClient.post", side_effect=[cut_off, self._success_response()]
+        ) as mock_post:
+            content, err, _ = await service._call_with_fallback(
+                self._ALL_PHOTOS, "tags", single_image_messages=self._MAIN_PHOTO
+            )
+
+        assert err is None
+        assert content == "ok"
+        sent = [call.kwargs["json"]["messages"] for call in mock_post.call_args_list]
+        assert sent == [self._ALL_PHOTOS, self._MAIN_PHOTO]
 
     @pytest.mark.asyncio
     async def test_without_a_fallback_the_rejection_is_an_ordinary_error(self):
