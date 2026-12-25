@@ -182,8 +182,18 @@ _REASONING_EFFORT_REJECTION_MARKERS = (
     "reasoning_effort",
     "reasoning",
     "think value",
-    "unsupported parameter",
 )
+_REASONING_EFFORT_PARAMS = ("reasoning_effort", "reasoning", "think")
+
+
+def _error_param(data: object) -> str | None:
+    if not isinstance(data, dict):
+        return None
+    error = data.get("error")
+    if not isinstance(error, dict):
+        return None
+    param = error.get("param")
+    return param.strip().lower() if isinstance(param, str) and param.strip() else None
 
 
 def _message_rejects_reasoning_effort(message: str) -> bool:
@@ -197,8 +207,24 @@ def _message_rejects_reasoning_effort(message: str) -> bool:
     return any(marker in text for marker in _REASONING_EFFORT_REJECTION_MARKERS)
 
 
+def _provider_error_rejects_reasoning_effort(data: object, message: str) -> bool:
+    param = _error_param(data)
+    if param is not None:
+        return param in _REASONING_EFFORT_PARAMS
+    return _message_rejects_reasoning_effort(message)
+
+
 def _response_rejects_reasoning_effort(response: httpx.Response) -> bool:
-    return response.status_code == 400 and _message_rejects_reasoning_effort(response.text)
+    if response.status_code != 400:
+        return False
+    try:
+        data = response.json()
+    except ValueError:
+        data = None
+    param = _error_param(data)
+    if param is not None:
+        return param in _REASONING_EFFORT_PARAMS
+    return _message_rejects_reasoning_effort(response.text)
 
 
 _CONFIDENCE_FIELDS = {"type", "primary_color", "pattern", "material", "formality"}
@@ -512,8 +538,8 @@ class AIService:
                                 )
                                 token_limit_param = "max_completion_tokens"
                                 continue
-                            if use_reasoning_effort and _message_rejects_reasoning_effort(
-                                provider_error
+                            if use_reasoning_effort and _provider_error_rejects_reasoning_effort(
+                                data, provider_error
                             ):
                                 logger.warning(
                                     f"{endpoint.name} rejected reasoning_effort for {task_name}, "
@@ -573,8 +599,6 @@ class AIService:
                             )
                             use_logprobs = False
                             continue
-                        # Checked before reasoning_effort, whose markers also match OpenAI's
-                        # generic "Unsupported parameter" wording.
                         if token_limit_param == "max_tokens" and _response_rejects_max_tokens(
                             e.response
                         ):
@@ -841,8 +865,8 @@ class AIService:
                                 )
                                 token_limit_param = "max_completion_tokens"
                                 continue
-                            if use_reasoning_effort and _message_rejects_reasoning_effort(
-                                provider_error
+                            if use_reasoning_effort and _provider_error_rejects_reasoning_effort(
+                                data, provider_error
                             ):
                                 logger.warning(
                                     f"{endpoint.name} rejected reasoning_effort, "
@@ -871,6 +895,7 @@ class AIService:
                                     "reasoning_effort='none' to prevent truncation"
                                 )
                                 current_reasoning_effort = "none"
+                                attempt += 1
                                 continue
                             if action == "next_endpoint":
                                 break

@@ -982,6 +982,82 @@ class TestReasoningEffort:
 
         assert mock_post.call_count == 1
 
+    @pytest.mark.asyncio
+    async def test_generate_text_lower_reasoning_respects_retry_limit(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(
+            update={"ai_max_retries": 1, "ai_reasoning_effort": "high"}
+        )
+        truncated = _mock_response(
+            {
+                "model": "gemma4:12b",
+                "choices": [
+                    {
+                        "message": {"content": "", "reasoning": "still thinking"},
+                        "finish_reason": "length",
+                    }
+                ],
+            }
+        )
+
+        with patch("httpx.AsyncClient.post", return_value=truncated) as mock_post:
+            with pytest.raises(AIResponseTruncatedError):
+                await service.generate_text("suggest an outfit")
+
+        assert mock_post.call_count == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["text", "vision"])
+    @pytest.mark.parametrize("status_code", [400, 200])
+    async def test_unrelated_unsupported_parameter_does_not_strip_reasoning_effort(
+        self, path, status_code
+    ):
+        service = AIService()
+        service.settings = service.settings.model_copy(
+            update={"ai_max_retries": 1, "ai_reasoning_effort": "none"}
+        )
+        rejected = _mock_response(
+            {
+                "error": {
+                    "message": "Unsupported parameter: 'seed' is not supported with this model.",
+                    "type": "invalid_request_error",
+                    "code": "unsupported_parameter",
+                }
+            },
+            status_code=status_code,
+        )
+        expected_error = httpx.HTTPStatusError if status_code == 400 else RuntimeError
+
+        with patch("httpx.AsyncClient.post", return_value=rejected) as mock_post:
+            with pytest.raises(expected_error):
+                await _complete(service, path)
+
+        assert mock_post.call_count == 1
+        assert mock_post.call_args.kwargs["json"]["reasoning_effort"] == "none"
+
+    @pytest.mark.asyncio
+    async def test_unrelated_param_mentioning_reasoning_model_does_not_strip_reasoning_effort(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(
+            update={"ai_max_retries": 1, "ai_reasoning_effort": "none"}
+        )
+        rejected = _mock_response(
+            {
+                "error": {
+                    "message": "Unsupported value: 'temperature' does not support 0.4 with this reasoning model.",
+                    "param": "temperature",
+                    "code": "unsupported_value",
+                }
+            },
+            status_code=400,
+        )
+
+        with patch("httpx.AsyncClient.post", return_value=rejected) as mock_post:
+            with pytest.raises(httpx.HTTPStatusError):
+                await service.generate_text("suggest an outfit")
+
+        assert mock_post.call_count == 1
+
 
 class TestMaxTokensRejection:
     """Issue #369: newer OpenAI models only accept max_completion_tokens."""
@@ -1017,7 +1093,9 @@ class TestMaxTokensRejection:
     async def test_retries_with_max_completion_tokens(self, path, status_code):
         service = AIService()
         # A single attempt proves the parameter swap does not consume the retry budget.
-        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        service.settings = service.settings.model_copy(
+            update={"ai_max_retries": 1, "ai_reasoning_effort": "none"}
+        )
 
         with patch(
             "httpx.AsyncClient.post", side_effect=[self._rejected(status_code), self._success()]
@@ -1036,7 +1114,9 @@ class TestMaxTokensRejection:
     @pytest.mark.parametrize("path", ["text", "vision"])
     async def test_recovers_when_reasoning_effort_is_rejected_too(self, path):
         service = AIService()
-        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        service.settings = service.settings.model_copy(
+            update={"ai_max_retries": 1, "ai_reasoning_effort": "none"}
+        )
         effort_rejected = _mock_response(
             {"error": {"message": "Unsupported value: 'reasoning_effort' does not support 'none'"}},
             status_code=400,
@@ -1079,10 +1159,12 @@ class TestMaxTokensRejection:
         bodies = [call.kwargs["json"] for call in mock_post.call_args_list]
         assert len(bodies) == service.settings.ai_max_retries
         assert all("max_tokens" in body for body in bodies)
+        assert all("max_completion_tokens" not in body for body in bodies)
 
     @pytest.mark.asyncio
     async def test_tagging_recovers_from_logprobs_403_then_max_tokens_400(self):
         service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_reasoning_effort": "none"})
         logprobs_rejected = _mock_response(
             {
                 "error": {
