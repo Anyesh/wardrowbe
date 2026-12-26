@@ -7,8 +7,8 @@
     "brandInputPlaceholder": "例如：UNIQLO",
     "brandPlaceholder": "品牌",
     "bulk": {
-      "allFailed": "全部 {count, plural, one {# 件單品} other {# 件單品}} 上傳失敗",
-      "allSuccess": "{count, plural, one {# 件單品上傳成功} other {# 件單品上傳成功}}",
+      "allFailed": "全部 {count, plural, one {# 張照片} other {# 張照片}} 上傳失敗",
+      "allSuccess": "{count, plural, one {# 張照片上傳成功} other {# 張照片上傳成功}}",
       "clearAll": "清除全部",
       "discardConfirm": {
         "discard": "捨棄",
@@ -17,13 +17,27 @@
         "singleImage": "已選擇 1 張圖片，關閉此對話方塊將會遺失。",
         "title": "捨棄已選取的圖片？"
       },
+      "groups": {
+        "summary": "{photos, plural, other {# 張照片}} · {items, plural, other {# 件單品}}",
+        "suggest": "AI 分組",
+        "suggesting": "正在比較照片...",
+        "hint": "點選同一件衣服的照片，再合併。第一張會作為主圖。",
+        "grouped": "已分成 {count, plural, other {# 件單品}}，上傳前請檢查一下分組。",
+        "noneFound": "沒有發現屬於同一件衣服的照片，你仍可以自己合併。",
+        "itemLabel": "第 {number} 件，{count, plural, other {# 張照片}}",
+        "mainPhoto": "主圖",
+        "selected": "{count, plural, other {已選 # 張}}",
+        "merge": "合併為一件",
+        "separate": "拆開",
+        "setMain": "設為主圖",
+        "remove": "移除",
+        "tooMany": "每件單品最多 {limit} 張照片。"
+      },
       "hint": "所有單品將由 AI 自動標記。你可以稍後編輯詳情。",
-      "imageCount": "{count, plural, one {已選擇 # 張圖片} other {已選擇 # 張圖片}}",
-      "partial": "{success} 件上傳成功，{failed} 件失敗",
+      "partial": "{success} 張上傳成功，{failed} 張失敗",
       "queued": "{count, plural, one {# 張照片已排入佇列等待上傳} other {# 張照片已排入佇列等待上傳}}",
-      "removeImage": "移除 {name}",
-      "resultFailed": "{count, plural, one {# 件單品上傳失敗} other {# 件單品上傳失敗}}",
-      "resultSuccess": "{total} 件中 {success} 件上傳成功",
+      "resultFailed": "{count, plural, one {# 張照片上傳失敗} other {# 張照片上傳失敗}}",
+      "resultSuccess": "{total} 張中 {success} 張上傳成功",
       "skipAi": "略過 AI 分析（以預留值新增，稍後編輯詳情）",
       "uploadButton": "{count, plural, one {上傳 # 件單品} other {上傳 # 件單品}}",
       "uploadError": "上傳單品失敗，請重試。",
@@ -398,6 +412,7 @@
       "tooLargeForServer": "{name} 太大，伺服器無法接收",
       "unsupportedFormat": "{name} 的格式不受支援（支援 JPEG、PNG、WebP、HEIC）",
       "duplicate": "{name} 已在你的衣櫥中",
+      "mainPhotoDuplicate": "{name} 沒有上傳，因為這件單品的主圖已在你的衣櫥中",
       "generic": "{name} 無法上傳"
     }
   },

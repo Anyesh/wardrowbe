@@ -3,13 +3,14 @@ import { API_BASE_PATH, getAccessToken } from '@/lib/api';
 import {
   getPendingUploads,
   markUploading,
-  markDone,
   markRetryable,
   markTerminal,
   markPendingForRetry,
   getStoragePersisted,
   purgeAbandoned,
   dismiss as dismissRecord,
+  queuedUnits,
+  settleUploads,
   type QueuedUpload,
 } from '@/lib/upload-queue';
 import {
@@ -20,6 +21,7 @@ import {
 } from '@/lib/hooks/use-items';
 import { invalidateItemListCaches } from '@/lib/hooks/cache-invalidation';
 import { fetchBulkUploadLimit } from '@/lib/hooks/use-features';
+import { packUnits } from '@/lib/upload-units';
 
 // A flat file-count chunk (previously 20) doesn't account for file size: 20
 // modern phone photos routinely exceed nginx's default 50MB
@@ -51,6 +53,7 @@ const PERMANENT_ERROR_CODES: ReadonlySet<BulkUploadErrorCode> = new Set<BulkUplo
   'too_large',
   'unsupported_format',
   'duplicate',
+  'main_photo_duplicate',
   'invalid_image',
 ]);
 
@@ -150,6 +153,9 @@ async function uploadChunk(chunk: QueuedUpload[]): Promise<BulkUploadResponse> {
   chunk.forEach((record) => formData.append('images', record.file, record.filename));
   formData.append('skip_ai', String(chunk[0]?.skipAi ?? false));
   chunk.forEach((record) => formData.append('upload_keys', record.id));
+  if (chunk.some((record) => record.groupKey)) {
+    chunk.forEach((record) => formData.append('group_keys', record.groupKey ?? ''));
+  }
 
   const token = getAccessToken();
   const response = await fetch(`${API_BASE_PATH}/items/bulk`, {
@@ -179,11 +185,16 @@ async function uploadChunkWithinServerLimit(chunk: QueuedUpload[]): Promise<Bulk
   try {
     return await uploadChunk(chunk);
   } catch (error) {
-    if (error instanceof BulkLimitExceededError && error.limit > 0 && error.limit < chunk.length) {
+    if (
+      error instanceof BulkLimitExceededError &&
+      error.limit > 0 &&
+      error.limit < chunk.length &&
+      queuedUnits(chunk).length > 1
+    ) {
       effectiveChunkSize = Math.min(effectiveChunkSize, error.limit);
       const responses: BulkUploadResponse[] = [];
-      for (let i = 0; i < chunk.length; i += error.limit) {
-        responses.push(await uploadChunkWithinServerLimit(chunk.slice(i, i + error.limit)));
+      for (const part of packUnits(queuedUnits(chunk), { maxFiles: error.limit })) {
+        responses.push(await uploadChunkWithinServerLimit(part));
       }
       return mergeBulkUploadResponses(responses);
     }
@@ -200,21 +211,24 @@ async function withFileInMemory(record: QueuedUpload): Promise<QueuedUpload> {
   return { ...record, file: new Blob([bytes], { type: record.file.type }) };
 }
 
+function idsOf(records: { id: string }[]): string[] {
+  return records.map((record) => record.id);
+}
+
 async function failChunk(chunk: QueuedUpload[], error: unknown): Promise<void> {
   const message = errorMessage(error);
-  // A 413 for a chunk of one file means that file alone is over the proxy's
+  // A 413 for a chunk of one item means that item alone is over the proxy's
   // body limit, so resending it can never succeed.
-  if (error instanceof PayloadTooLargeError && chunk.length === 1) {
-    await markTerminal(chunk[0].id, message, 'too_large');
+  const units = queuedUnits(chunk);
+  if (error instanceof PayloadTooLargeError && units.length === 1) {
+    await markTerminal(idsOf(chunk), message, 'too_large');
     return;
   }
-  await Promise.all(
-    chunk.map((record) =>
-      record.attempts + 1 >= MAX_ATTEMPTS
-        ? markTerminal(record.id, message)
-        : markRetryable(record.id, message)
-    )
-  );
+  // Decided per item, so its photos are given up or tried again together.
+  const isExhausted = (unit: QueuedUpload[]) =>
+    Math.max(...unit.map((record) => record.attempts)) + 1 >= MAX_ATTEMPTS;
+  await markTerminal(idsOf(units.filter(isExhausted).flat()), message);
+  await markRetryable(idsOf(units.filter((unit) => !isExhausted(unit)).flat()), message);
 }
 
 async function drainOnce(): Promise<boolean> {
@@ -229,30 +243,28 @@ async function drainOnce(): Promise<boolean> {
   // in a single tight loop within one startDrain() call - each attempt
   // needs its own drain pass, not just its own loop iteration.
   const now = Date.now();
-  const actionable = records.filter((r) => {
-    if (r.status === 'uploading') return true;
-    if (r.status !== 'pending') return false;
-    if (r.attempts === 0) return true;
-    return now - r.updatedAt >= r.attempts * RETRY_BACKOFF_BASE_MS;
-  });
+  const isReady = (r: QueuedUpload) =>
+    r.status === 'uploading' ||
+    r.attempts === 0 ||
+    now - r.updatedAt >= r.attempts * RETRY_BACKOFF_BASE_MS;
+  // The photos of one item wait for each other, because sending some of them
+  // would make an item without the rest.
+  const actionable = queuedUnits(records.filter((r) => r.status !== 'failed')).filter((unit) =>
+    unit.every(isReady)
+  );
   if (actionable.length === 0) return false;
 
   // A chunk request carries one skip_ai value - keep chunks homogeneous
   // rather than threading a per-file flag through the endpoint.
-  const skipAi = actionable[0].skipAi;
-  const matching = actionable.filter((r) => r.skipAi === skipAi);
+  const skipAi = actionable[0][0].skipAi;
+  const matching = actionable.filter((unit) => unit[0].skipAi === skipAi);
   const serverLimit = queryClient ? await fetchBulkUploadLimit(queryClient) : null;
   const maxFiles = Math.min(effectiveChunkSize, serverLimit ?? effectiveChunkSize);
-  const chunk: QueuedUpload[] = [];
-  let chunkBytes = 0;
-  for (const record of matching) {
-    if (chunk.length >= maxFiles) break;
-    // Always take at least one file, even if it alone exceeds the budget -
-    // a single oversized file must still make progress, not stall forever.
-    if (chunk.length > 0 && chunkBytes + record.size > BULK_UPLOAD_MAX_BYTES) break;
-    chunk.push(record);
-    chunkBytes += record.size;
-  }
+  const [chunk] = packUnits(matching, {
+    maxFiles,
+    maxBytes: BULK_UPLOAD_MAX_BYTES,
+    sizeOf: (record) => record.size,
+  });
 
   // Firefox stops reading a Blob from IndexedDB once its record is written again
   // (Mozilla bug 1541864) and Safari can send one as an empty body, so the bytes
@@ -266,23 +278,19 @@ async function drainOnce(): Promise<boolean> {
     return true;
   }
 
-  for (const record of chunk) {
-    await markUploading(record.id);
-  }
+  await markUploading(idsOf(chunk));
   await emit();
 
   try {
     const response = await uploadChunkWithinServerLimit(sendable);
-    await Promise.all(
-      response.results.map(async (result, idx) => {
-        const record = chunk[idx];
-        if (!record) return;
-        if (result.success || result.duplicate) {
-          await markDone(record.id);
-        } else {
-          await markTerminal(record.id, result.error ?? 'Upload failed', result.error_code ?? null);
-        }
-      })
+    await settleUploads(
+      response.results.slice(0, chunk.length).map((result, idx) => ({
+        id: chunk[idx].id,
+        failure:
+          result.success || result.duplicate
+            ? undefined
+            : { error: result.error ?? 'Upload failed', errorCode: result.error_code ?? null },
+      }))
     );
   } catch (error) {
     await failChunk(chunk, error);
@@ -352,15 +360,19 @@ export async function startDrain(): Promise<void> {
 }
 
 export async function retry(id: string): Promise<void> {
-  await markPendingForRetry(id);
+  const records = await getPendingUploads();
+  const groupKey = records.find((r) => r.id === id)?.groupKey;
+  // Retrying one photo of an item retries the item, or it would come back in pieces.
+  const siblings = records.filter(
+    (r) => groupKey && r.groupKey === groupKey && r.terminal && isRetryable(r.errorCode ?? null)
+  );
+  await markPendingForRetry([id, ...idsOf(siblings)]);
   void startDrain();
 }
 
 export async function retryAll(): Promise<void> {
   const { terminalRecords } = await computeState();
-  await Promise.all(
-    terminalRecords.filter((r) => r.retryable).map((r) => markPendingForRetry(r.id))
-  );
+  await markPendingForRetry(idsOf(terminalRecords.filter((r) => r.retryable)));
   void startDrain();
 }
 
@@ -371,7 +383,7 @@ export async function dismiss(id: string): Promise<void> {
 
 export async function dismissAll(): Promise<void> {
   const { terminalRecords } = await computeState();
-  await Promise.all(terminalRecords.map((r) => dismissRecord(r.id)));
+  await dismissRecord(idsOf(terminalRecords));
   await emit();
 }
 
@@ -382,6 +394,6 @@ export async function cancelAll(): Promise<void> {
   // becomes terminal on its own.
   clearReschedule();
   const records = await getPendingUploads();
-  await Promise.all(records.map((r) => dismissRecord(r.id)));
+  await dismissRecord(idsOf(records));
   await emit();
 }

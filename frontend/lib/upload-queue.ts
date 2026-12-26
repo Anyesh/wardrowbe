@@ -1,4 +1,5 @@
 import type { BulkUploadErrorCode } from '@/lib/hooks/use-items';
+import { toUnits } from '@/lib/upload-units';
 
 const DB_NAME = 'wardrobe_upload_queue';
 const DB_VERSION = 1;
@@ -23,6 +24,9 @@ export interface QueuedUpload {
   // Optional because records queued before error codes existed are still in IndexedDB.
   errorCode?: BulkUploadErrorCode | null;
   terminal: boolean;
+  // Set on the photos of one item: they share the key, and the index puts the main photo first.
+  groupKey?: string;
+  groupIndex?: number;
 }
 
 function hasIndexedDb(): boolean {
@@ -87,16 +91,53 @@ async function putRecord(record: QueuedUpload): Promise<void> {
   await withStore('readwrite', STORE_NAME, (store) => store.put(record));
 }
 
-async function getRecord(id: string): Promise<QueuedUpload | undefined> {
-  return withStore('readonly', STORE_NAME, (store) => store.get(id));
-}
-
-async function deleteRecord(id: string): Promise<void> {
-  await withStore('readwrite', STORE_NAME, (store) => store.delete(id));
-}
-
 async function getAllRecords(): Promise<QueuedUpload[]> {
   return withStore('readonly', STORE_NAME, (store) => store.getAll());
+}
+
+// One transaction for the whole change, so a drain in this or another tab, or one resumed after
+// the tab was closed, never finds only some photos of an item changed.
+async function changeRecords(
+  change: (records: QueuedUpload[], store: IDBObjectStore) => void
+): Promise<void> {
+  await withStore(
+    'readwrite',
+    STORE_NAME,
+    (store) =>
+      new Promise<void>((resolve, reject) => {
+        const all: IDBRequest<QueuedUpload[]> = store.getAll();
+        all.onerror = () => reject(all.error);
+        all.onsuccess = () => {
+          try {
+            change(all.result, store);
+            resolve();
+          } catch (error) {
+            reject(error);
+            store.transaction.abort();
+          }
+        };
+      })
+  );
+}
+
+type Ids = string | readonly string[];
+
+async function updateRecords(
+  ids: Ids,
+  update: (record: QueuedUpload) => Partial<QueuedUpload>
+): Promise<void> {
+  const wanted = new Set(typeof ids === 'string' ? [ids] : ids);
+  const updatedAt = Date.now();
+  await changeRecords((records, store) =>
+    records
+      .filter((record) => wanted.has(record.id))
+      .forEach((record) => store.put({ ...record, ...update(record), updatedAt }))
+  );
+}
+
+async function deleteRecords(ids: Ids): Promise<void> {
+  const unwanted = typeof ids === 'string' ? [ids] : ids;
+  await changeRecords((_, store) => unwanted.forEach((id) => store.delete(id)));
 }
 
 async function getMeta(key: string): Promise<unknown> {
@@ -146,22 +187,89 @@ export async function estimateQuota(): Promise<{ quota: number; usage: number } 
   }
 }
 
-async function findReusableRecord(
-  file: File
-): Promise<QueuedUpload | undefined> {
-  const records = await getAllRecords();
-  return records.find(
-    (r) =>
-      !r.terminal &&
-      r.filename === file.name &&
-      r.size === file.size &&
-      r.lastModified === file.lastModified
+// crypto.randomUUID only exists on HTTPS and localhost, and a self-hosted wardrobe is often
+// opened over plain HTTP on the home network.
+function newUploadId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function isSameFile(record: QueuedUpload, file: File): boolean {
+  return (
+    !record.terminal &&
+    record.filename === file.name &&
+    record.size === file.size &&
+    record.lastModified === file.lastModified
   );
+}
+
+async function findReusableRecord(file: File): Promise<QueuedUpload | undefined> {
+  const records = await getAllRecords();
+  return records.find((r) => !r.groupKey && isSameFile(r, file));
+}
+
+function newRecord(file: File, skipAi: boolean, now: number = Date.now()): QueuedUpload {
+  return {
+    id: newUploadId(),
+    file,
+    filename: file.name,
+    size: file.size,
+    lastModified: file.lastModified,
+    skipAi,
+    addedAt: now,
+    updatedAt: now,
+    status: 'pending',
+    attempts: 0,
+    lastError: null,
+    errorCode: null,
+    terminal: false,
+  };
+}
+
+// The items a list of records will become, each with its main photo first.
+export function queuedUnits(records: readonly QueuedUpload[]): QueuedUpload[][] {
+  return toUnits(records, (r) => r.groupKey).map((unit) =>
+    [...unit].sort((a, b) => (a.groupIndex ?? 0) - (b.groupIndex ?? 0))
+  );
+}
+
+async function stageGroup(files: File[], skipAi: boolean, groupKey: string): Promise<string[]> {
+  const now = Date.now();
+  const records = files.map((file, groupIndex) => ({
+    ...newRecord(file, skipAi, now),
+    groupKey,
+    groupIndex,
+  }));
+  let staged: QueuedUpload[] = records;
+  await changeRecords((queued, store) => {
+    const covered = queuedUnits(queued).filter((unit) =>
+      unit.every((record) => files.some((file) => isSameFile(record, file)))
+    );
+    const same = covered.find(
+      (unit) =>
+        unit.length === files.length && unit.every((record, i) => isSameFile(record, files[i]))
+    );
+    if (same) {
+      staged = same;
+      return;
+    }
+    // Still waiting in another arrangement: this one replaces it, or its main photo would
+    // be uploaded first and this item refused as a duplicate.
+    covered
+      .filter((unit) => unit.every((record) => record.status === 'pending'))
+      .flat()
+      .forEach((record) => store.delete(record.id));
+    records.forEach((record) => store.put(record));
+  });
+  return staged.map((record) => record.id);
 }
 
 export async function enqueueFiles(
   files: File[],
-  skipAi: boolean
+  skipAi: boolean,
+  // Same order as files. Files sharing a key are photos of one item, main photo first.
+  groupKeys: (string | undefined)[] = []
 ): Promise<{ staged: string[]; unprotected: File[] }> {
   if (!hasIndexedDb()) {
     return { staged: [], unprotected: files };
@@ -174,38 +282,30 @@ export async function enqueueFiles(
   const staged: string[] = [];
   const unprotected: File[] = [];
 
-  for (const file of files) {
+  const entries = files.map((file, index) => ({ file, groupKey: groupKeys[index] }));
+  for (const unit of toUnits(entries, (entry) => entry.groupKey)) {
+    const [{ file, groupKey }] = unit;
+    const unitFiles = unit.map((entry) => entry.file);
     try {
+      if (groupKey && unit.length > 1) {
+        staged.push(...(await stageGroup(unitFiles, skipAi, groupKey)));
+        continue;
+      }
+
       const reusable = await findReusableRecord(file);
       if (reusable) {
         staged.push(reusable.id);
         continue;
       }
 
-      const now = Date.now();
-      const id = crypto.randomUUID();
-      const record: QueuedUpload = {
-        id,
-        file,
-        filename: file.name,
-        size: file.size,
-        lastModified: file.lastModified,
-        skipAi,
-        addedAt: now,
-        updatedAt: now,
-        status: 'pending',
-        attempts: 0,
-        lastError: null,
-        errorCode: null,
-        terminal: false,
-      };
+      const record = newRecord(file, skipAi);
       await putRecord(record);
-      staged.push(id);
+      staged.push(record.id);
     } catch {
       // QuotaExceededError or any other staging failure - this file can't be
       // made durable, so it falls through to the caller's non-durable path
       // instead of losing it silently.
-      unprotected.push(file);
+      unprotected.push(...unitFiles);
     }
   }
 
@@ -218,70 +318,79 @@ export async function getPendingUploads(): Promise<QueuedUpload[]> {
   return records.filter((r) => r.status !== 'done');
 }
 
-export async function markUploading(id: string): Promise<void> {
-  const record = await getRecord(id);
-  if (!record) return;
-  record.status = 'uploading';
-  record.updatedAt = Date.now();
-  await putRecord(record);
+// Every function below takes the records of one or several items and changes them all or none.
+
+export async function markUploading(ids: Ids): Promise<void> {
+  await updateRecords(ids, () => ({ status: 'uploading' }));
 }
 
-export async function markDone(id: string): Promise<void> {
-  await deleteRecord(id);
+export interface UploadOutcome {
+  id: string;
+  // Absent once the server has the photo; its record, and the blob in it, is then deleted.
+  failure?: { error: string; errorCode: BulkUploadErrorCode | null };
 }
 
-export async function markRetryable(id: string, error: string): Promise<void> {
-  const record = await getRecord(id);
-  if (!record) return;
-  record.status = 'pending';
-  record.terminal = false;
-  record.attempts += 1;
-  record.lastError = error;
-  record.errorCode = null;
-  record.updatedAt = Date.now();
-  await putRecord(record);
+function terminalFailure(error: string, errorCode: BulkUploadErrorCode | null) {
+  return { status: 'failed', terminal: true, lastError: error, errorCode } as const;
 }
 
-export async function markPendingForRetry(id: string): Promise<void> {
-  const record = await getRecord(id);
-  if (!record) return;
+export async function settleUploads(outcomes: readonly UploadOutcome[]): Promise<void> {
+  const byId = new Map(outcomes.map((outcome) => [outcome.id, outcome]));
+  const updatedAt = Date.now();
+  await changeRecords((records, store) =>
+    records.forEach((record) => {
+      const outcome = byId.get(record.id);
+      if (!outcome) return;
+      if (!outcome.failure) {
+        store.delete(record.id);
+        return;
+      }
+      const { error, errorCode } = outcome.failure;
+      store.put({ ...record, ...terminalFailure(error, errorCode), updatedAt });
+    })
+  );
+}
+
+export async function markRetryable(ids: Ids, error: string): Promise<void> {
+  await updateRecords(ids, (record) => ({
+    status: 'pending',
+    terminal: false,
+    attempts: record.attempts + 1,
+    lastError: error,
+    errorCode: null,
+  }));
+}
+
+export async function markPendingForRetry(ids: Ids): Promise<void> {
   // A user clicking "retry" on one specific failed file is an explicit,
   // deliberate action - it must run on the next drain pass, not wait out
   // the same backoff that throttles automatic network-failure retries, so
   // this resets attempts rather than incrementing it like markRetryable.
-  record.status = 'pending';
-  record.terminal = false;
-  record.attempts = 0;
-  record.lastError = null;
-  record.errorCode = null;
-  record.updatedAt = Date.now();
-  await putRecord(record);
+  await updateRecords(ids, () => ({
+    status: 'pending',
+    terminal: false,
+    attempts: 0,
+    lastError: null,
+    errorCode: null,
+  }));
 }
 
 export async function markTerminal(
-  id: string,
+  ids: Ids,
   error: string,
   errorCode: BulkUploadErrorCode | null = null
 ): Promise<void> {
-  const record = await getRecord(id);
-  if (!record) return;
-  record.status = 'failed';
-  record.terminal = true;
-  record.lastError = error;
-  record.errorCode = errorCode;
-  record.updatedAt = Date.now();
-  await putRecord(record);
+  await updateRecords(ids, () => terminalFailure(error, errorCode));
 }
 
-export async function dismiss(id: string): Promise<void> {
-  await deleteRecord(id);
+export async function dismiss(ids: Ids): Promise<void> {
+  await deleteRecords(ids);
 }
 
 export async function purgeAbandoned(maxAgeMs: number = ABANDONED_TTL_MS): Promise<void> {
   if (!hasIndexedDb()) return;
   const cutoff = Date.now() - maxAgeMs;
-  const records = await getAllRecords();
-  await Promise.all(
-    records.filter((r) => r.updatedAt < cutoff).map((r) => deleteRecord(r.id))
+  await changeRecords((records, store) =>
+    records.filter((r) => r.updatedAt < cutoff).forEach((r) => store.delete(r.id))
   );
 }

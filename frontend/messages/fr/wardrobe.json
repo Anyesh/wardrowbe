@@ -7,8 +7,8 @@
     "brandInputPlaceholder": "ex. J.Crew",
     "brandPlaceholder": "Marque",
     "bulk": {
-      "allFailed": "{count, plural, one {Échec de l’import de # article} other {Échec de l’import des # articles}}",
-      "allSuccess": "{count, plural, one {# article importé avec succès} other {# articles importés avec succès}}",
+      "allFailed": "{count, plural, one {Échec de l’import de # photo} other {Échec de l’import des # photos}}",
+      "allSuccess": "{count, plural, one {# photo importée avec succès} other {# photos importées avec succès}}",
       "clearAll": "Tout effacer",
       "discardConfirm": {
         "discard": "Abandonner",
@@ -17,13 +17,27 @@
         "singleImage": "1 image sélectionnée qui sera perdue si vous fermez cette boîte de dialogue.",
         "title": "Ignorer les images sélectionnées ?"
       },
+      "groups": {
+        "summary": "{photos, plural, one {# photo} other {# photos}} · {items, plural, one {# article} other {# articles}}",
+        "suggest": "Regrouper avec l’IA",
+        "suggesting": "Comparaison des photos...",
+        "hint": "Sélectionnez les photos d’un même article, puis regroupez-les. La première devient la photo principale.",
+        "grouped": "Photos réparties en {count, plural, one {# article} other {# articles}}. Vérifiez les groupes avant l’import.",
+        "noneFound": "Aucune photo d’un même article trouvée. Vous pouvez toujours les regrouper vous-même.",
+        "itemLabel": "Article {number}, {count, plural, one {# photo} other {# photos}}",
+        "mainPhoto": "Principale",
+        "selected": "{count, plural, one {# photo sélectionnée} other {# photos sélectionnées}}",
+        "merge": "Même article",
+        "separate": "Séparer",
+        "setMain": "Définir comme principale",
+        "remove": "Retirer",
+        "tooMany": "Un article peut contenir jusqu’à {limit} photos."
+      },
       "hint": "Tous les articles seront automatiquement tagués par l'IA. Vous pourrez modifier les détails plus tard.",
-      "imageCount": "{count, plural, one {# image sélectionnée} other {# images sélectionnées}}",
-      "partial": "{success} importés, {failed} en échec",
+      "partial": "{success} importées, {failed} en échec",
       "queued": "{count, plural, one {# photo en attente d’import} other {# photos en attente d’import}}",
-      "removeImage": "Retirer {name}",
-      "resultFailed": "{count, plural, one {# article en échec} other {# articles en échec}}",
-      "resultSuccess": "{success} sur {total} téléchargés avec succès",
+      "resultFailed": "{count, plural, one {# photo en échec} other {# photos en échec}}",
+      "resultSuccess": "{success} sur {total} importées avec succès",
       "skipAi": "Ignorer l'analyse IA (ajouter avec des valeurs provisoires, modifier les détails plus tard)",
       "uploadButton": "{count, plural, one {Télécharger # article} other {Télécharger # articles}}",
       "uploadError": "Échec de l'import des articles. Veuillez réessayer.",
@@ -398,6 +412,7 @@
       "tooLargeForServer": "{name} est trop volumineux pour être accepté par le serveur",
       "unsupportedFormat": "{name} n'est pas dans un format pris en charge (JPEG, PNG, WebP ou HEIC)",
       "duplicate": "{name} est déjà dans votre garde-robe",
+      "mainPhotoDuplicate": "{name} n’a pas été importée, car la photo principale de son article est déjà dans votre garde-robe",
       "generic": "{name} n'a pas pu être importé"
     }
   },

@@ -7,8 +7,8 @@
     "brandInputPlaceholder": "예: 유니클로",
     "brandPlaceholder": "브랜드",
     "bulk": {
-      "allFailed": "{count, plural, other {아이템 #개 모두 업로드에 실패했어요}}",
-      "allSuccess": "{count, plural, other {아이템 #개를 업로드했어요}}",
+      "allFailed": "{count, plural, other {사진 #장 모두 업로드에 실패했어요}}",
+      "allSuccess": "{count, plural, other {사진 #장을 업로드했어요}}",
       "clearAll": "전체 삭제",
       "discardConfirm": {
         "discard": "버리기",
@@ -17,13 +17,27 @@
         "singleImage": "이 대화상자를 닫으면 선택한 이미지 1개가 사라져요.",
         "title": "선택한 이미지를 버리시겠어요?"
       },
+      "groups": {
+        "summary": "{photos, plural, other {사진 #장}} · {items, plural, other {아이템 #개}}",
+        "suggest": "AI로 묶기",
+        "suggesting": "사진 비교 중...",
+        "hint": "같은 아이템의 사진을 선택한 뒤 합쳐 주세요. 첫 번째 사진이 대표 사진이 돼요.",
+        "grouped": "{count, plural, other {아이템 #개}}로 나눴어요. 업로드하기 전에 확인해 주세요.",
+        "noneFound": "같은 아이템의 사진을 찾지 못했어요. 직접 합칠 수도 있어요.",
+        "itemLabel": "아이템 {number}, {count, plural, other {사진 #장}}",
+        "mainPhoto": "대표",
+        "selected": "{count, plural, other {사진 #장 선택됨}}",
+        "merge": "하나로 합치기",
+        "separate": "나누기",
+        "setMain": "대표로 지정",
+        "remove": "제거",
+        "tooMany": "아이템 하나에 사진은 최대 {limit}장까지 넣을 수 있어요."
+      },
       "hint": "모든 아이템은 AI가 자동으로 태그해요. 나중에 수정할 수 있어요.",
-      "imageCount": "{count, plural, other {이미지 #개 선택됨}}",
-      "partial": "{success}개 업로드, {failed}개 실패",
+      "partial": "{success}장 업로드, {failed}장 실패",
       "queued": "{count, plural, other {사진 #장이 업로드 대기 중이에요}}",
-      "removeImage": "{name} 제거",
-      "resultFailed": "{count, plural, other {아이템 #개 실패}}",
-      "resultSuccess": "{total}개 중 {success}개 업로드 완료",
+      "resultFailed": "{count, plural, other {사진 #장 실패}}",
+      "resultSuccess": "{total}장 중 {success}장 업로드 완료",
       "skipAi": "AI 분석 건너뛰기 (임시 값으로 추가하고 나중에 세부 정보 수정)",
       "uploadButton": "{count, plural, other {아이템 #개 업로드}}",
       "uploadError": "아이템 업로드에 실패했어요. 다시 시도해 주세요.",
@@ -398,6 +412,7 @@
       "tooLargeForServer": "{name}은(는) 서버에서 받기에 너무 큽니다",
       "unsupportedFormat": "{name}은(는) 지원되지 않는 형식입니다(JPEG, PNG, WebP, HEIC 지원)",
       "duplicate": "{name}은(는) 이미 옷장에 있습니다",
+      "mainPhotoDuplicate": "{name}은(는) 아이템의 대표 사진이 이미 옷장에 있어서 업로드되지 않았습니다",
       "generic": "{name}을(를) 업로드하지 못했습니다"
     }
   },

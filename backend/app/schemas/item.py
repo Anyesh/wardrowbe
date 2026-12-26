@@ -266,7 +266,13 @@ class ArchiveRequest(BaseModel):
 
 
 BulkUploadErrorCode = Literal[
-    "too_large", "unsupported_format", "duplicate", "invalid_image", "processing_failed"
+    "too_large",
+    "unsupported_format",
+    "duplicate",
+    # An extra photo of a group whose main photo is the duplicate, so the item was not added again.
+    "main_photo_duplicate",
+    "invalid_image",
+    "processing_failed",
 ]
 
 

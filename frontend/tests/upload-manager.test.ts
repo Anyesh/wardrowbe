@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { QueryClient } from '@tanstack/react-query'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { enqueueFiles, getPendingUploads, markUploading } from '@/lib/upload-queue'
+import { enqueueFiles, getPendingUploads, markRetryable, markUploading } from '@/lib/upload-queue'
 import * as manager from '@/lib/upload-manager'
 import { queryKeys } from '@/lib/hooks/query-keys'
 
@@ -388,6 +388,167 @@ describe('startDrain', () => {
 
     expect(spy).toHaveBeenCalledWith({ queryKey: ['items'] })
     expect(spy).toHaveBeenCalledWith({ queryKey: ['analytics'] })
+  })
+})
+
+describe('photos of one item', () => {
+  // Restoring the spy keeps its calls, and these tests count them.
+  beforeEach(() => {
+    vi.mocked(fetch).mockClear()
+  })
+
+  const names = (call: unknown[]) =>
+    ((call[1] as RequestInit).body as FormData).getAll('images').map((f) => (f as File).name)
+  const keys = (call: unknown[]) => ((call[1] as RequestInit).body as FormData).getAll('group_keys')
+
+  function answerWith(result: (name: string) => object) {
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      const files = ((init as RequestInit).body as FormData).getAll('images') as File[]
+      const results = files.map((f) => ({ filename: f.name, ...result(f.name) }))
+      return jsonResponse({ total: files.length, successful: 0, failed: 0, results })
+    })
+  }
+
+  it('go out together, main photo first, with an empty key for lone files', async () => {
+    answerWith(() => ({ success: true }))
+    await enqueueFiles(['main', 'back', 'label', 'other'].map(makeFile), false, ['g', 'g', 'g', undefined])
+
+    await manager.startDrain()
+
+    const [call, ...rest] = vi.mocked(fetch).mock.calls
+    expect(rest).toEqual([])
+    expect(names(call).filter((n) => n !== 'other')).toEqual(['main', 'back', 'label'])
+    expect(keys(call).filter(Boolean)).toEqual(['g', 'g', 'g'])
+    expect(keys(call)[names(call).indexOf('other')]).toBe('')
+    expect(await getPendingUploads()).toEqual([])
+  })
+
+  it('leave group_keys out of a request without any', async () => {
+    answerWith(() => ({ success: true }))
+    await enqueueFiles([makeFile('a')], false)
+
+    await manager.startDrain()
+
+    expect(keys(vi.mocked(fetch).mock.calls[0])).toEqual([])
+  })
+
+  it('are never split to fit the size budget or the reported limit', async () => {
+    manager.init(clientWithFeatures({ max_bulk_upload_count: 2 }))
+    answerWith(() => ({ success: true }))
+    const files = ['a', 'b', 'c'].map((n) => makeSizedFile(n, 6 * 1024 * 1024))
+    await enqueueFiles([...files, makeFile('x'), makeFile('y')], false, ['g', 'g', 'g'])
+
+    await manager.startDrain()
+
+    const requests = vi.mocked(fetch).mock.calls.map((call) => names(call).sort())
+    // The queue has no fixed order, so x and y go together or one on each side of the item.
+    expect(requests).toContainEqual(['a', 'b', 'c'])
+    expect(requests.flat().sort()).toEqual(['a', 'b', 'c', 'x', 'y'])
+  })
+
+  it('stay together when the server reports its limit only by refusing', async () => {
+    const sent: string[][] = []
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      const body = (init as RequestInit).body as FormData
+      const files = (body.getAll('images') as File[]).map((f) => f.name)
+      const units = new Set(body.getAll('group_keys').map((k, i) => k || i)).size
+      if (files.length > 2 && units > 1) {
+        return jsonResponse({ error_code: 'BULK_LIMIT_EXCEEDED', params: { limit: 2 } }, false, 400)
+      }
+      sent.push([...files].sort())
+      const results = files.map((filename) => ({ filename, success: true }))
+      return jsonResponse({ total: files.length, successful: files.length, failed: 0, results })
+    })
+    await enqueueFiles(['a', 'b', 'c', 'x'].map(makeFile), false, ['g', 'g', 'g'])
+
+    await manager.startDrain()
+
+    expect(sent).toHaveLength(2)
+    expect(sent).toContainEqual(['a', 'b', 'c'])
+    expect(await getPendingUploads()).toEqual([])
+  })
+
+  it('are all retried when the user retries one of them, except a file that can never work', async () => {
+    answerWith((name) =>
+      name === 'bad'
+        ? { success: false, error_code: 'unsupported_format' }
+        : { success: false, error_code: 'processing_failed' }
+    )
+    await enqueueFiles(['main', 'bad', 'back'].map(makeFile), false, ['g', 'g', 'g'])
+    await manager.startDrain()
+    const back = (await getPendingUploads()).find((r) => r.filename === 'back')!
+    vi.mocked(fetch).mockClear()
+    answerWith(() => ({ success: true }))
+
+    await manager.retry(back.id)
+
+    await vi.waitFor(async () => expect((await getPendingUploads()).map((r) => r.filename)).toEqual(['bad']))
+    expect(vi.mocked(fetch).mock.calls.map(names)).toEqual([['main', 'back']])
+  })
+
+  it('are settled together, so a closed tab cannot leave the extra photos behind', async () => {
+    answerWith(() => ({ success: true }))
+    await enqueueFiles(['a', 'b', 'c'].map(makeFile), false, ['g', 'g', 'g'])
+    const sizes = new Set<number>()
+    let isDraining = true
+    const watch = (async () => {
+      while (isDraining) sizes.add((await getPendingUploads()).length)
+    })()
+
+    await manager.startDrain()
+    isDraining = false
+    await watch
+
+    sizes.forEach((size) => expect([0, 3]).toContain(size))
+  })
+
+  it('are given up together, even when they were tried a different number of times', async () => {
+    vi.mocked(fetch).mockRejectedValue(new Error('offline'))
+    const { staged } = await enqueueFiles(['a', 'b'].map(makeFile), false, ['g', 'g'])
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      for (let i = 0; i < 4; i++) await markRetryable(staged[0], 'offline')
+      vi.setSystemTime(Date.now() + 60 * 60 * 1000)
+
+      await manager.startDrain()
+
+      const records = await getPendingUploads()
+      expect(records.map((r) => r.terminal)).toEqual([true, true])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('wait for each other when only some are past their retry delay', async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new Error('offline'))
+    await enqueueFiles(['a', 'b'].map(makeFile), false, ['g', 'g'])
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      await manager.startDrain()
+      const [first] = await getPendingUploads()
+      vi.setSystemTime(Date.now() + 1000)
+      await markUploading(first.id)
+      vi.mocked(fetch).mockClear()
+
+      await manager.startDrain()
+
+      expect(fetch).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('are all reported too large when the item alone is refused with a 413', async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({}, false, 413))
+    await enqueueFiles(['a', 'b'].map(makeFile), false, ['g', 'g'])
+
+    await manager.startDrain()
+
+    const { terminalRecords } = await manager.getState()
+    expect(terminalRecords.map((r) => [r.errorCode, r.retryable])).toEqual([
+      ['too_large', false],
+      ['too_large', false],
+    ])
   })
 })
 

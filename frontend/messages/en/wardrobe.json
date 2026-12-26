@@ -7,8 +7,8 @@
     "brandInputPlaceholder": "e.g., J.Crew",
     "brandPlaceholder": "Brand",
     "bulk": {
-      "allFailed": "Failed to upload all {count, plural, one {# item} other {# items}}",
-      "allSuccess": "{count, plural, one {# item uploaded successfully} other {# items uploaded successfully}}",
+      "allFailed": "Failed to upload all {count, plural, one {# photo} other {# photos}}",
+      "allSuccess": "{count, plural, one {# photo uploaded successfully} other {# photos uploaded successfully}}",
       "clearAll": "Clear All",
       "discardConfirm": {
         "discard": "Discard",
@@ -17,12 +17,26 @@
         "singleImage": "1 image selected that will be lost if you close this dialog.",
         "title": "Discard selected images?"
       },
+      "groups": {
+        "summary": "{photos, plural, one {# photo} other {# photos}} · {items, plural, one {# item} other {# items}}",
+        "suggest": "Group with AI",
+        "suggesting": "Comparing photos...",
+        "hint": "Tap the photos of the same item, then merge them. The first photo becomes the main one.",
+        "grouped": "Sorted into {count, plural, one {# item} other {# items}}. Check the groups before uploading.",
+        "noneFound": "No photos of the same item were found. You can still merge them yourself.",
+        "itemLabel": "Item {number}, {count, plural, one {# photo} other {# photos}}",
+        "mainPhoto": "Main",
+        "selected": "{count, plural, one {# photo selected} other {# photos selected}}",
+        "merge": "Same item",
+        "separate": "Separate",
+        "setMain": "Make main",
+        "remove": "Remove",
+        "tooMany": "An item can hold up to {limit} photos."
+      },
       "hint": "All items will be auto-tagged by AI. You can edit details later.",
-      "imageCount": "{count, plural, one {# image selected} other {# images selected}}",
       "partial": "{success} uploaded, {failed} failed",
       "queued": "{count, plural, one {# photo queued for upload} other {# photos queued for upload}}",
-      "removeImage": "Remove {name}",
-      "resultFailed": "{count, plural, one {# item failed} other {# items failed}}",
+      "resultFailed": "{count, plural, one {# photo failed} other {# photos failed}}",
       "resultSuccess": "{success} of {total} uploaded successfully",
       "skipAi": "Skip AI analysis (add with placeholder values, edit details later)",
       "uploadButton": "Upload {count, plural, one {# Item} other {# Items}}",
@@ -398,6 +412,7 @@
       "tooLargeForServer": "{name} is too large for the server to accept",
       "unsupportedFormat": "{name} is not a supported format (JPEG, PNG, WebP or HEIC)",
       "duplicate": "{name} is already in your wardrobe",
+      "mainPhotoDuplicate": "{name} was not uploaded because the main photo of its item is already in your wardrobe",
       "generic": "{name} could not be uploaded"
     }
   },

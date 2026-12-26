@@ -248,15 +248,18 @@ class ItemService:
         image_hash: str,
         threshold: int = 8,
     ) -> ClothingItem | None:
-        # For exact duplicate detection (same hash)
+        # For exact duplicate detection (same hash). An archived copy that is restored can leave
+        # two items with the hash, and either one answers the question.
         result = await self.db.execute(
-            select(ClothingItem).where(
+            select(ClothingItem)
+            .where(
                 and_(
                     ClothingItem.user_id == user_id,
                     ClothingItem.image_hash == image_hash,
                     ClothingItem.is_archived.is_(False),
                 )
             )
+            .limit(1)
         )
         return result.scalar_one_or_none()
 

@@ -7,8 +7,8 @@
     "brandInputPlaceholder": "例：ユニクロ",
     "brandPlaceholder": "ブランド",
     "bulk": {
-      "allFailed": "{count, plural, one {# 件のアイテム} other {# 件のアイテム}}すべてのアップロードに失敗しました",
-      "allSuccess": "{count, plural, one {# 件のアイテムをアップロードしました} other {# 件のアイテムをアップロードしました}}",
+      "allFailed": "{count, plural, one {# 枚の写真} other {# 枚の写真}}すべてのアップロードに失敗しました",
+      "allSuccess": "{count, plural, one {# 枚の写真をアップロードしました} other {# 枚の写真をアップロードしました}}",
       "clearAll": "すべてクリア",
       "discardConfirm": {
         "discard": "破棄",
@@ -17,13 +17,27 @@
         "singleImage": "1枚の画像を選択中です。このダイアログを閉じると失われます。",
         "title": "選択した画像を破棄しますか？"
       },
+      "groups": {
+        "summary": "{photos, plural, other {写真 # 枚}} · {items, plural, other {アイテム # 件}}",
+        "suggest": "AIでまとめる",
+        "suggesting": "写真を比較中...",
+        "hint": "同じアイテムの写真を選んでまとめてください。最初の写真がメインになります。",
+        "grouped": "{count, plural, other {# 件のアイテム}}に分けました。アップロード前に確認してください。",
+        "noneFound": "同じアイテムの写真は見つかりませんでした。手動でまとめることもできます。",
+        "itemLabel": "アイテム {number}、{count, plural, other {写真 # 枚}}",
+        "mainPhoto": "メイン",
+        "selected": "{count, plural, other {# 枚を選択中}}",
+        "merge": "1件にまとめる",
+        "separate": "分ける",
+        "setMain": "メインにする",
+        "remove": "削除",
+        "tooMany": "1件のアイテムに登録できる写真は{limit}枚までです。"
+      },
       "hint": "すべてのアイテムはAIで自動タグ付けされます。詳細は後から編集できます。",
-      "imageCount": "{count, plural, one {# 枚の画像を選択中} other {# 枚の画像を選択中}}",
-      "partial": "{success}件成功、{failed}件失敗",
+      "partial": "{success}枚成功、{failed}枚失敗",
       "queued": "{count, plural, one {# 枚の写真をアップロード待ちにしました} other {# 枚の写真をアップロード待ちにしました}}",
-      "removeImage": "{name} を削除",
-      "resultFailed": "{count, plural, one {# 件のアイテムが失敗} other {# 件のアイテムが失敗}}",
-      "resultSuccess": "{total}件中{success}件のアップロードに成功しました",
+      "resultFailed": "{count, plural, one {# 枚の写真が失敗} other {# 枚の写真が失敗}}",
+      "resultSuccess": "{total}枚中{success}枚のアップロードに成功しました",
       "skipAi": "AI解析をスキップ（仮の値で追加し、詳細は後から編集）",
       "uploadButton": "{count, plural, one {# 件} other {# 件}}をアップロード",
       "uploadError": "アイテムのアップロードに失敗しました。もう一度お試しください。",
@@ -398,6 +412,7 @@
       "tooLargeForServer": "{name} はサーバーが受け付けるには大きすぎます",
       "unsupportedFormat": "{name} はサポートされていない形式です（JPEG、PNG、WebP、HEIC に対応）",
       "duplicate": "{name} はすでにワードローブにあります",
+      "mainPhotoDuplicate": "{name} は、アイテムのメイン写真がすでにワードローブにあるためアップロードされませんでした",
       "generic": "{name} をアップロードできませんでした"
     }
   },

@@ -7,8 +7,8 @@
     "brandInputPlaceholder": "z. B. Hugo Boss",
     "brandPlaceholder": "Marke",
     "bulk": {
-      "allFailed": "{count, plural, one {# Stück konnte nicht hochgeladen werden} other {Alle # Stücke konnten nicht hochgeladen werden}}",
-      "allSuccess": "{count, plural, one {# Stück erfolgreich hochgeladen} other {# Stücke erfolgreich hochgeladen}}",
+      "allFailed": "{count, plural, one {# Foto konnte nicht hochgeladen werden} other {Alle # Fotos konnten nicht hochgeladen werden}}",
+      "allSuccess": "{count, plural, one {# Foto erfolgreich hochgeladen} other {# Fotos erfolgreich hochgeladen}}",
       "clearAll": "Alle löschen",
       "discardConfirm": {
         "discard": "Verwerfen",
@@ -17,12 +17,26 @@
         "singleImage": "1 ausgewähltes Bild geht verloren, wenn du diesen Dialog schließt.",
         "title": "Ausgewählte Bilder verwerfen?"
       },
+      "groups": {
+        "summary": "{photos, plural, one {# Foto} other {# Fotos}} · {items, plural, one {# Stück} other {# Stücke}}",
+        "suggest": "Mit KI gruppieren",
+        "suggesting": "Fotos werden verglichen...",
+        "hint": "Tippe die Fotos desselben Stücks an und fasse sie zusammen. Das erste wird das Hauptfoto.",
+        "grouped": "Auf {count, plural, one {# Stück} other {# Stücke}} aufgeteilt. Prüfe die Gruppen vor dem Hochladen.",
+        "noneFound": "Keine Fotos desselben Stücks gefunden. Du kannst sie trotzdem selbst zusammenfassen.",
+        "itemLabel": "Stück {number}, {count, plural, one {# Foto} other {# Fotos}}",
+        "mainPhoto": "Haupt",
+        "selected": "{count, plural, one {# Foto ausgewählt} other {# Fotos ausgewählt}}",
+        "merge": "Zusammenfassen",
+        "separate": "Trennen",
+        "setMain": "Als Hauptfoto",
+        "remove": "Entfernen",
+        "tooMany": "Ein Stück kann bis zu {limit} Fotos haben."
+      },
       "hint": "Alle Stücke werden automatisch von der KI getaggt. Details kannst du später bearbeiten.",
-      "imageCount": "{count, plural, one {# Bild ausgewählt} other {# Bilder ausgewählt}}",
       "partial": "{success} hochgeladen, {failed} fehlgeschlagen",
       "queued": "{count, plural, one {# Foto zum Hochladen eingereiht} other {# Fotos zum Hochladen eingereiht}}",
-      "removeImage": "{name} entfernen",
-      "resultFailed": "{count, plural, one {# Stück fehlgeschlagen} other {# Stücke fehlgeschlagen}}",
+      "resultFailed": "{count, plural, one {# Foto fehlgeschlagen} other {# Fotos fehlgeschlagen}}",
       "resultSuccess": "{success} von {total} erfolgreich hochgeladen",
       "skipAi": "KI-Analyse überspringen (mit Platzhalterwerten hinzufügen, Details später bearbeiten)",
       "uploadButton": "{count, plural, one {# Stück hochladen} other {# Stücke hochladen}}",
@@ -398,6 +412,7 @@
       "tooLargeForServer": "{name} ist zu groß, um vom Server angenommen zu werden",
       "unsupportedFormat": "{name} hat kein unterstütztes Format (JPEG, PNG, WebP oder HEIC)",
       "duplicate": "{name} ist bereits in deiner Garderobe",
+      "mainPhotoDuplicate": "{name} wurde nicht hochgeladen, weil das Hauptfoto des Stücks bereits in deiner Garderobe ist",
       "generic": "{name} konnte nicht hochgeladen werden"
     }
   },

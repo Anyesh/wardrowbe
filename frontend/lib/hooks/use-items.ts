@@ -41,6 +41,7 @@ import { processingPollInterval } from '@/lib/hooks/query-timing';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import { BulkBatchResponse, drainCursor, mergeBulkBatches } from '@/lib/bulk-batches';
 import { fetchBulkUploadLimit } from '@/lib/hooks/use-features';
+import { packUnits, toUnits } from '@/lib/upload-units';
 
 // Capped at the server's max_bulk_upload_count from /health/features, because a
 // chunk over that limit fails as a whole with a 400.
@@ -647,6 +648,7 @@ export type BulkUploadErrorCode =
   | 'too_large'
   | 'unsupported_format'
   | 'duplicate'
+  | 'main_photo_duplicate'
   | 'invalid_image'
   | 'processing_failed';
 
@@ -1044,13 +1046,17 @@ function uploadBulkItemsChunk(
   files: File[],
   skipAi: boolean,
   token: string | null | undefined,
-  onProgress: (percent: number) => void
+  onProgress: (percent: number) => void,
+  groupKeys: (string | undefined)[]
 ): Promise<BulkUploadResponse> {
   const formData = new FormData();
   files.forEach((file) => {
     formData.append('images', file);
   });
   formData.append('skip_ai', String(skipAi));
+  if (groupKeys.some(Boolean)) {
+    files.forEach((_, index) => formData.append('group_keys', groupKeys[index] ?? ''));
+  }
 
   return new Promise<BulkUploadResponse>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -1100,6 +1106,11 @@ export function bulkUploadLimitFromBody(body: unknown): number | null {
   return limitParam(params as Record<string, unknown>);
 }
 
+function uploadUnits(files: File[], groupKeys: (string | undefined)[]) {
+  const entries = files.map((file, index) => ({ file, groupKey: groupKeys[index] }));
+  return toUnits(entries, (entry) => entry.groupKey);
+}
+
 // Same server-side cap upload-manager.ts's durable path works around: a
 // chunk sized for the default 20 gets the whole request rejected (not just
 // the excess files) on an instance where an admin lowered
@@ -1109,20 +1120,29 @@ export async function uploadFilesWithinServerLimit(
   files: File[],
   skipAi: boolean,
   token: string | null | undefined,
-  onProgress: (percent: number) => void
+  onProgress: (percent: number) => void,
+  // Same order as files. Files sharing a key are photos of one item, and stay in one request.
+  groupKeys: (string | undefined)[] = []
 ): Promise<BulkUploadResponse> {
   try {
-    return await uploadBulkItemsChunk(files, skipAi, token, onProgress);
+    return await uploadBulkItemsChunk(files, skipAi, token, onProgress, groupKeys);
   } catch (error) {
     const limit =
       error instanceof ApiError && error.code === 'BULK_LIMIT_EXCEEDED'
         ? limitParam(error.params)
         : null;
-    if (limit && limit > 0 && limit < files.length) {
+    const units = uploadUnits(files, groupKeys);
+    if (limit && limit > 0 && limit < files.length && units.length > 1) {
       const responses: BulkUploadResponse[] = [];
-      for (let i = 0; i < files.length; i += limit) {
+      for (const part of packUnits(units, { maxFiles: limit })) {
         responses.push(
-          await uploadFilesWithinServerLimit(files.slice(i, i + limit), skipAi, token, onProgress)
+          await uploadFilesWithinServerLimit(
+            part.map((entry) => entry.file),
+            skipAi,
+            token,
+            onProgress,
+            part.map((entry) => entry.groupKey)
+          )
         );
       }
       return mergeBulkUploadResponses(responses);
@@ -1240,11 +1260,18 @@ export function useBulkCreateItems() {
     mutationFn: async ({
       files,
       skipAi = false,
+      groupKeys = [],
     }: {
       files: File[];
       skipAi?: boolean;
+      // Same order as files. Files sharing a key are photos of one item, main photo first.
+      groupKeys?: (string | undefined)[];
     }): Promise<BulkStageResult> => {
-      const { staged, unprotected: unprotectedFiles } = await enqueueFiles(files, skipAi);
+      const { staged, unprotected: unprotectedFiles } = await enqueueFiles(
+        files,
+        skipAi,
+        groupKeys
+      );
       if (staged.length > 0) {
         void startDrain();
       }
@@ -1254,16 +1281,25 @@ export function useBulkCreateItems() {
         const token = session?.accessToken || getAccessToken();
         const serverLimit = await fetchBulkUploadLimit(queryClient);
         const chunkSize = Math.min(BULK_UPLOAD_CHUNK_SIZE, serverLimit ?? BULK_UPLOAD_CHUNK_SIZE);
-        const chunks = chunkArray(unprotectedFiles, chunkSize);
+        const unprotectedKeys = unprotectedFiles.map((file) => groupKeys[files.indexOf(file)]);
+        const chunks = packUnits(uploadUnits(unprotectedFiles, unprotectedKeys), {
+          maxFiles: chunkSize,
+        });
         const responses: BulkUploadResponse[] = [];
 
         for (let i = 0; i < chunks.length; i++) {
-          const chunkFiles = chunks[i];
+          const chunkFiles = chunks[i].map((entry) => entry.file);
           try {
-            const response = await uploadFilesWithinServerLimit(chunkFiles, skipAi, token, (chunkPercent) => {
-              const overall = ((i + chunkPercent / 100) / chunks.length) * 100;
-              setUploadProgress(Math.round(overall));
-            });
+            const response = await uploadFilesWithinServerLimit(
+              chunkFiles,
+              skipAi,
+              token,
+              (chunkPercent) => {
+                const overall = ((i + chunkPercent / 100) / chunks.length) * 100;
+                setUploadProgress(Math.round(overall));
+              },
+              chunks[i].map((entry) => entry.groupKey)
+            );
             responses.push(response);
           } catch (error) {
             responses.push(failedChunkResponse(chunkFiles, error));
