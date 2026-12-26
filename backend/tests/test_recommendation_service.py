@@ -125,6 +125,7 @@ class TestPromptTemplate:
             preferences_text="",
             items_text="[1] shirt | blue | cotton",
             mandatory_items_section="",
+            language="English",
         )
         assert "evening" in formatted
         assert "casual" in formatted
@@ -145,6 +146,7 @@ class TestPromptTemplate:
                 preferences_text="",
                 items_text="[1] shirt",
                 mandatory_items_section="",
+                language="English",
             )
             assert tod in formatted
 
@@ -195,6 +197,7 @@ class TestPromptTemplateTempRange:
             preferences_text="",
             items_text="[1] shirt",
             mandatory_items_section="",
+            language="English",
         )
         assert "Temperature ahead" not in formatted
 
@@ -210,6 +213,7 @@ class TestPromptTemplateTempRange:
             preferences_text="",
             items_text="[1] shirt",
             mandatory_items_section="",
+            language="English",
         )
         assert "ranges from 5.0°C to 30.0°C" in formatted
 
@@ -263,8 +267,8 @@ def _fit_prefs(updated_at=datetime(2026, 3, 8, 9, 0), **kwargs) -> UserPreferenc
 _FIT_PREFS = _fit_prefs()
 
 
-def _ctx(weather=None, time="morning", prefs=_FIT_PREFS, measurements=None) -> dict:
-    return suggestion_context(weather or _weather(), TimeOfDay(time), prefs, measurements)
+def _ctx(weather=None, time="morning", prefs=_FIT_PREFS, measurements=None, locale="en") -> dict:
+    return suggestion_context(weather or _weather(), TimeOfDay(time), prefs, measurements, locale)
 
 
 @pytest.mark.parametrize(
@@ -296,6 +300,8 @@ def _ctx(weather=None, time="morning", prefs=_FIT_PREFS, measurements=None) -> d
         (_ctx(prefs=_fit_prefs(updated_at=datetime(2026, 3, 8, 8, 0))), _ctx(), False),
         (_ctx(measurements={"height": 170}), _ctx(measurements={"height": 170}), True),
         (_ctx(measurements={"height": 170}), _ctx(measurements={"height": 180}), False),
+        (_ctx(locale="zh-CN"), _ctx(locale="zh-CN"), True),
+        (_ctx(locale="en"), _ctx(locale="zh-CN"), False),
     ],
     ids=[
         "same",
@@ -316,6 +322,8 @@ def _ctx(weather=None, time="morning", prefs=_FIT_PREFS, measurements=None) -> d
         "preferences-edited",
         "same-measurements",
         "measurements-edited",
+        "same-language",
+        "language-changed",
     ],
 )
 def test_cached_suggestion_fits_only_the_context_it_was_made_for(cached, now, expected):
@@ -326,7 +334,11 @@ def test_cached_suggestion_fits_only_the_context_it_was_made_for(cached, now, ex
 def test_a_cached_suggestion_without_context_does_not_fit():
     assert cached_suggestion_fits(None, _ctx(), _FIT_PREFS) is False
     assert cached_suggestion_fits({}, _ctx(), _FIT_PREFS) is False
-    older = {k: v for k, v in _ctx().items() if k != "body_measurements"}
+
+
+@pytest.mark.parametrize("key", ["body_measurements", "locale"])
+def test_a_cached_suggestion_from_before_a_key_was_recorded_does_not_fit(key):
+    older = {k: v for k, v in _ctx().items() if k != key}
     assert cached_suggestion_fits(older, _ctx(), _FIT_PREFS) is False
 
 
@@ -915,6 +927,7 @@ class TestHotDayLegwear:
         cached=None,
         count=1,
         cached_weather=None,
+        cached_locale=None,
         unavailable=None,
         include=(),
         extras=(),
@@ -974,7 +987,11 @@ class TestHotDayLegwear:
                 **cached,
                 "_number_map": {str(k): str(v) for k, v in number_map.items()},
                 "_context": suggestion_context(
-                    cached_weather or weather, TimeOfDay.afternoon, None, user.body_measurements
+                    cached_weather or weather,
+                    TimeOfDay.afternoon,
+                    None,
+                    user.body_measurements,
+                    cached_locale or user.locale,
                 ),
             }
             cached = json.loads(json.dumps(cached))
@@ -1115,9 +1132,36 @@ class TestHotDayLegwear:
         await self._hot_day_outfits(db_session, test_user, [[3, 2, 4], [2, 3, 4]])
         assert self.pushed_contexts == [
             suggestion_context(
-                _weather(temp=35), TimeOfDay.afternoon, None, test_user.body_measurements
+                _weather(temp=35),
+                TimeOfDay.afternoon,
+                None,
+                test_user.body_measurements,
+                test_user.locale,
             )
         ]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("single_outfit", [True, False], ids=["single", "options"])
+    @pytest.mark.parametrize(
+        ("locale", "language"), [("en", "English"), ("zh-CN", "Simplified Chinese")]
+    )
+    async def test_the_ai_is_asked_to_write_in_the_display_language(
+        self, db_session, test_user, locale, language, single_outfit
+    ):
+        test_user.locale = locale
+        await self._hot_day_outfits(db_session, test_user, [[3, 2, 4]], single_outfit=single_outfit)
+        prompt = self.ai.generate_text.await_args.args[0]
+        assert f"Write headline, highlights and styling_tip in {language}" in prompt
+
+    @pytest.mark.asyncio
+    async def test_a_cached_suggestion_in_another_language_is_not_served(
+        self, db_session, test_user
+    ):
+        test_user.locale = "zh-CN"
+        await self._hot_day_outfits(
+            db_session, test_user, [[3, 2, 4]], cached={"items": [2, 3, 4]}, cached_locale="en"
+        )
+        assert self.reasonings == ["AI 1"]
 
     @pytest.mark.asyncio
     async def test_a_tights_only_first_option_falls_through_to_the_next(

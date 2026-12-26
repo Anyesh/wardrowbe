@@ -479,6 +479,34 @@ class TestGeneratePairingsPreservesSource:
             ]
 
 
+class TestGeneratePairingsLanguage:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("locale", "language"), [("en", "English"), ("zh-CN", "Simplified Chinese")]
+    )
+    async def test_the_ai_is_asked_to_write_in_the_display_language(
+        self, db_session: AsyncSession, test_user, locale, language
+    ):
+        source = _make_item(test_user.id, "shirt")
+        others = [_make_item(test_user.id, t) for t in ("pants", "sneakers")]
+        db_session.add_all([source, *others])
+        await db_session.commit()
+        ai = MagicMock()
+        ai.generate_text = AsyncMock(
+            return_value=MagicMock(content='[{"items": [1, 2, 3]}]', model="m", endpoint="e")
+        )
+        test_user.preferences = None
+        test_user.locale = locale
+
+        with patch("app.services.pairing_service.AIService", return_value=ai):
+            await PairingService(db_session).generate_pairings(
+                user=test_user, source_item_id=source.id, num_pairings=1
+            )
+
+        prompt = ai.generate_text.await_args.args[0]
+        assert f"Write headline, highlights and styling_tip in {language}" in prompt
+
+
 class TestGeneratePairingsTruncatedAnswer:
     @pytest.mark.asyncio
     async def test_a_truncated_answer_keeps_its_cause(self, db_session: AsyncSession, test_user):
