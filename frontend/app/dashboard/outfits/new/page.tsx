@@ -54,6 +54,12 @@ import type { Item } from '@/lib/types';
 import { isWornImmutableError } from '@/lib/studio/errors';
 import { computeEditLoadPhase } from '@/lib/studio/edit-load';
 
+// Below the grid's lg breakpoint the photo and the wardrobe are stacked, a screen or more apart.
+function scrollToWhenStacked(section: HTMLElement | null) {
+  if (window.matchMedia('(min-width: 1024px)').matches) return;
+  section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 export default function StudioEditorPage() {
   const t = useTranslations('outfits');
   const tc = useTranslations('common');
@@ -81,6 +87,8 @@ export default function StudioEditorPage() {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoRemoved, setPhotoRemoved] = useState(false);
   const [photoPoint, setPhotoPoint] = useState<BoardPoint | null>(null);
+  const photoSection = useRef<HTMLDivElement>(null);
+  const wardrobeSection = useRef<HTMLDivElement>(null);
   const [photoPins, setPhotoPins] = useState<Record<string, BoardPoint>>({});
 
   const createMutation = useCreateStudioOutfit();
@@ -225,6 +233,7 @@ export default function StudioEditorPage() {
       return photoPoint ? { ...others, [item.id]: photoPoint } : others;
     });
     setPhotoPoint(null);
+    if (photoPoint) scrollToWhenStacked(photoSection.current);
     if (existing) {
       if (photoPoint) {
         dispatch({ type: 'PIN_ITEM', itemId: item.id, at: photoPoint });
@@ -262,6 +271,11 @@ export default function StudioEditorPage() {
           thumbnailUrl: item.thumbnail_url ?? null,
         }))
     : [];
+
+  const handlePhotoPoint = (point: BoardPoint | null) => {
+    setPhotoPoint(point);
+    if (point) scrollToWhenStacked(wardrobeSection.current);
+  };
 
   const handleChoosePhoto = (file: File) => {
     setPhotoFile(file);
@@ -549,17 +563,19 @@ export default function StudioEditorPage() {
             onRemoveBackground={backgroundRemoval.start ?? undefined}
             removingBackground={removingOnBoard}
           />
-          <h2 className="text-sm font-semibold text-muted-foreground mt-6 mb-2 uppercase tracking-wide">
-            {t('photo.title')}
-          </h2>
-          <PhotoPanel
-            photoUrl={shownPhoto}
-            onChoose={handleChoosePhoto}
-            onRemove={handleRemovePhoto}
-            point={photoPoint}
-            onPoint={setPhotoPoint}
-            pins={shownPins}
-          />
+          <div ref={photoSection} className="mt-6 scroll-mt-20">
+            <h2 className="text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
+              {t('photo.title')}
+            </h2>
+            <PhotoPanel
+              photoUrl={shownPhoto}
+              onChoose={handleChoosePhoto}
+              onRemove={handleRemovePhoto}
+              point={photoPoint}
+              onPoint={handlePhotoPoint}
+              pins={shownPins}
+            />
+          </div>
         </div>
         <div className="space-y-6">
           <div>
@@ -581,7 +597,7 @@ export default function StudioEditorPage() {
               }
             />
           </div>
-          <div>
+          <div ref={wardrobeSection} className="scroll-mt-20">
             <h2 className="text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
               {t('new.tabs.yourWardrobe')}
             </h2>

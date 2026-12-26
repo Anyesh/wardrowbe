@@ -14,6 +14,7 @@ from app.models.user import User
 from app.schemas.outfit import MAX_AUTHORING_TEXT_LENGTH, OutfitAttributeFields
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
+from app.services.outfit_photos import all_photo_paths, delete_photo_files
 from app.services.pairing_service import (
     AIGenerationError,
     InsufficientItemsError,
@@ -393,5 +394,7 @@ async def delete_pairing(
             status.HTTP_404_NOT_FOUND, "PAIRING_NOT_FOUND", "Pairing not found"
         )
 
+    photos = all_photo_paths(pairing)
     await db.delete(pairing)
     await db.commit()
+    delete_photo_files(photos)

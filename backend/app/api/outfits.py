@@ -1,6 +1,6 @@
 import logging
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
@@ -46,6 +46,15 @@ from app.services.external_outfit_service import ExternalOutfitService
 from app.services.image_service import ImageService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
+from app.services.outfit_photos import (
+    PHOTO_PREFIX,
+    PHOTO_SIZES,
+    PhotoKind,
+    PhotoPaths,
+    all_photo_paths,
+    delete_photo_files,
+    photo_paths,
+)
 from app.services.outfit_service import (
     OutfitListFilters,
     OutfitService,
@@ -506,26 +515,6 @@ def outfit_to_response(
     )
 
 
-# An outfit's photos: "look" is the look laid out, "worn" one taken wearing it.
-PhotoKind = Literal["look", "worn"]
-_PHOTO_PREFIX: dict[str, str] = {"look": "photo", "worn": "worn_photo"}
-_PHOTO_SIZES = {
-    "image_path": "_path",
-    "medium_path": "_medium_path",
-    "thumbnail_path": "_thumbnail_path",
-}
-
-
-def photo_paths(outfit: Outfit, kind: PhotoKind) -> dict[str, str | None]:
-    """The files of one of an outfit's photos, in the shape ImageService.delete_images takes."""
-    prefix = _PHOTO_PREFIX[kind]
-    return {size: getattr(outfit, prefix + suffix) for size, suffix in _PHOTO_SIZES.items()}
-
-
-def all_photo_paths(outfit: Outfit) -> list[dict[str, str | None]]:
-    return [photo_paths(outfit, kind) for kind in _PHOTO_PREFIX]
-
-
 @router.post("/suggest", response_model=OutfitResponse)
 async def suggest_outfit(
     request: SuggestRequest,
@@ -807,7 +796,7 @@ async def bulk_delete_outfits(
                 {"limit": limit},
             )
 
-    photos: list[dict[str, str | None]] = []
+    photos: list[PhotoPaths] = []
     for outfit_id in outfit_ids:
         try:
             result = await db.execute(
@@ -831,9 +820,7 @@ async def bulk_delete_outfits(
             failed += 1
 
     await db.commit()
-    image_service = ImageService()
-    for photo in photos:
-        image_service.delete_images(photo)
+    delete_photo_files(photos)
 
     return BulkDeleteOutfitsResponse(
         deleted=deleted,
@@ -962,10 +949,7 @@ async def delete_outfit(
     photos = all_photo_paths(outfit)
     await db.delete(outfit)
     await db.commit()
-    # Only once the outfit is gone, so a failed commit never leaves it without its photos.
-    image_service = ImageService()
-    for photo in photos:
-        image_service.delete_images(photo)
+    delete_photo_files(photos)
 
 
 @router.post("/{outfit_id}/feedback", response_model=FeedbackResponse)
@@ -1531,8 +1515,8 @@ async def _store_outfit_photo(
     image_service: ImageService,
 ) -> OutfitResponse:
     old = photo_paths(outfit, kind)
-    prefix = _PHOTO_PREFIX[kind]
-    for size, suffix in _PHOTO_SIZES.items():
+    prefix = PHOTO_PREFIX[kind]
+    for size, suffix in PHOTO_SIZES.items():
         setattr(outfit, prefix + suffix, new[size])
     try:
         await db.commit()

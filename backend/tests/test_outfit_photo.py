@@ -8,7 +8,7 @@ from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.item import ClothingItem, ItemStatus
-from app.models.outfit import Outfit
+from app.models.outfit import Outfit, OutfitSource
 from app.models.user import User
 from app.services.image_service import ImageService
 from app.services.studio_service import StudioService
@@ -227,3 +227,22 @@ async def test_an_unknown_kind_of_photo_is_refused(
     response = await _upload(client, auth_headers, outfit.id, "selfie")
 
     assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_deleting_a_pairing_deletes_its_photos(
+    client: AsyncClient, auth_headers, db_session: AsyncSession, test_user: User
+):
+    outfit = await _outfit(db_session, test_user)
+    outfit.source = OutfitSource.pairing
+    await db_session.commit()
+    await _upload(client, auth_headers, outfit.id, "look")
+    await _upload(client, auth_headers, outfit.id, "worn", color=BLUE)
+    await db_session.refresh(outfit)
+    files = _files(outfit, "look") + _files(outfit, "worn")
+    assert all(path.exists() for path in files)
+
+    response = await client.delete(f"/api/v1/pairings/{outfit.id}", headers=auth_headers)
+
+    assert response.status_code == 204
+    assert not any(path.exists() for path in files)
