@@ -81,7 +81,7 @@ async def get_auth_config() -> AuthConfigResponse:
     return AuthConfigResponse(
         oidc=AuthConfigOIDC(
             enabled=oidc_enabled,
-            issuer_url=settings.oidc_issuer_url if oidc_enabled else None,
+            issuer_url=settings.oidc_issuer_url.rstrip("/") if oidc_enabled else None,
             client_id=(settings.oidc_mobile_client_id or settings.oidc_client_id)
             if oidc_enabled
             else None,
