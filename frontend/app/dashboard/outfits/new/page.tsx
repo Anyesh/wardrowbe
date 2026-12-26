@@ -355,8 +355,8 @@ export default function StudioEditorPage() {
         layout: state.layout,
         seasons: state.seasons,
       });
-      await savePhoto(created.id);
       clearDraft();
+      await savePhoto(created.id);
       toast.success(markWorn ? t('new.savedAndMarkedWorn') : t('new.savedToLookbook'));
       router.push(
         markWorn

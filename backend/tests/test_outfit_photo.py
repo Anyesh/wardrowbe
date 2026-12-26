@@ -1,3 +1,4 @@
+import asyncio
 from io import BytesIO
 from urllib.parse import urlparse
 from uuid import uuid4
@@ -246,3 +247,48 @@ async def test_deleting_a_pairing_deletes_its_photos(
 
     assert response.status_code == 204
     assert not any(path.exists() for path in files)
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "source"),
+    [
+        ("DELETE", "/api/v1/outfits/{id}", OutfitSource.manual),
+        ("DELETE", "/api/v1/pairings/{id}", OutfitSource.pairing),
+        ("POST", "/api/v1/outfits/bulk/delete", OutfitSource.manual),
+    ],
+)
+@pytest.mark.asyncio
+async def test_a_photo_uploaded_while_the_outfit_is_being_deleted_is_deleted_too(
+    client: AsyncClient,
+    auth_headers,
+    db_session: AsyncSession,
+    session_maker,
+    test_user: User,
+    method,
+    path,
+    source,
+):
+    outfit = await _outfit(db_session, test_user)
+    outfit.source = source
+    await db_session.commit()
+    outfit_id, user_id = outfit.id, test_user.id
+    db_session.expunge_all()
+
+    async with session_maker() as uploading:
+        locked = await uploading.get(Outfit, outfit_id, with_for_update=True)
+        stored = await ImageService().process_and_store(user_id, _jpeg(), "look.jpg")
+        locked.photo_path = stored["image_path"]
+        locked.photo_medium_path = stored["medium_path"]
+        locked.photo_thumbnail_path = stored["thumbnail_path"]
+        await uploading.flush()
+        body = {"json": {"outfit_ids": [str(outfit_id)]}} if method == "POST" else {}
+        deleting = asyncio.create_task(
+            client.request(method, path.format(id=outfit_id), headers=auth_headers, **body)
+        )
+        await asyncio.sleep(0.5)
+        assert not deleting.done()
+        await uploading.commit()
+    response = await deleting
+
+    assert response.status_code in (200, 204)
+    assert not any(path.exists() for path in _files(locked))

@@ -800,9 +800,9 @@ async def bulk_delete_outfits(
     for outfit_id in outfit_ids:
         try:
             result = await db.execute(
-                select(Outfit).where(
-                    and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id)
-                )
+                select(Outfit)
+                .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
+                .with_for_update()
             )
             outfit = result.scalar_one_or_none()
             if not outfit:
@@ -938,14 +938,7 @@ async def delete_outfit(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> None:
-    query = select(Outfit).where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
-
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
-
-    if not outfit:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
-
+    outfit = await _lock_own_outfit(db, outfit_id, current_user.id)
     photos = all_photo_paths(outfit)
     await db.delete(outfit)
     await db.commit()
@@ -1494,8 +1487,8 @@ async def patch_outfit_endpoint(
 
 
 async def _lock_own_outfit(db: AsyncSession, outfit_id: UUID, user_id: UUID) -> Outfit:
-    # Locked so that two photo changes at once cannot both replace the same files and
-    # leave one upload behind with nothing pointing at it.
+    # Locked so that a photo change cannot overlap another one or the outfit's deletion and
+    # leave an upload behind with nothing pointing at it.
     result = await db.execute(
         select(Outfit)
         .where(and_(Outfit.id == outfit_id, Outfit.user_id == user_id))
