@@ -52,6 +52,7 @@ from app.utils.clothing import (
 )
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
+from app.utils.locale import language_name
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_TEMPERATURE_SENSITIVITY,
@@ -104,6 +105,7 @@ def suggestion_context(
     time_of_day: TimeOfDay,
     preferences: UserPreference | None,
     body_measurements: dict | None,
+    locale: str,
 ) -> dict:
     return {
         "temps": [weather.temperature, weather.feels_like, *(scoring_temp_range(weather) or ())],
@@ -115,6 +117,8 @@ def suggestion_context(
         "body_measurements": hashlib.sha256(
             json.dumps(body_measurements, sort_keys=True).encode()
         ).hexdigest(),
+        # The cached text is already written, so it cannot follow a change of language.
+        "locale": locale,
     }
 
 
@@ -830,7 +834,11 @@ class RecommendationService:
         preferences = user.preferences
         hot_day = stays_above_hot_threshold(weather, preferences)
         context = suggestion_context(
-            weather, time_of_day, preferences, getattr(user, "body_measurements", None)
+            weather,
+            time_of_day,
+            preferences,
+            getattr(user, "body_measurements", None),
+            user.locale,
         )
 
         ai_endpoints = None
@@ -985,6 +993,7 @@ class RecommendationService:
             preferences_text=preferences_text,
             items_text=items_text,
             mandatory_items_section=mandatory_items_section,
+            language=language_name(user.locale),
         )
 
         # For single_outfit mode (notifications), replace multi-outfit format

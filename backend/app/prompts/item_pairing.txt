@@ -33,4 +33,5 @@ RULES:
 - Each outfit must be distinctly different in style or occasion
 - Consider color coordination and occasion formality
 - Explain the pairing logic in highlights
+- Write headline, highlights and styling_tip in {language}, whatever language the item details are in; keep the JSON keys in English
 - Output ONLY the JSON array, no other text
