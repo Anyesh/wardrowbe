@@ -131,7 +131,19 @@ def _message_rejects_logprobs(message: str) -> bool:
 
 
 def _response_rejects_logprobs(response: httpx.Response) -> bool:
-    return response.status_code == 400 and _message_rejects_logprobs(response.text)
+    # Some OpenAI models answer 403 "You are not allowed to request logprobs from this model".
+    return response.status_code in (400, 403) and _message_rejects_logprobs(response.text)
+
+
+def _message_rejects_max_tokens(message: str) -> bool:
+    # A server that accepts the field but finds the value too large also names max_tokens.
+    # Renaming the field would not help there, so only an unsupported field counts.
+    text = message.lower()
+    return "max_tokens" in text and ("unsupported parameter" in text or "not supported" in text)
+
+
+def _response_rejects_max_tokens(response: httpx.Response) -> bool:
+    return response.status_code == 400 and _message_rejects_max_tokens(response.text)
 
 
 def _response_body(response: httpx.Response) -> object:
@@ -166,12 +178,19 @@ def _provider_error_message(data: object) -> str | None:
     return "provider returned an error response"
 
 
-_REASONING_EFFORT_REJECTION_MARKERS = (
-    "reasoning_effort",
-    "reasoning",
-    "think value",
-    "unsupported parameter",
-)
+# "reasoning model" is skipped because errors about other parameters mention it.
+_REASONING_EFFORT_REJECTION = re.compile(r"reasoning(?!\s+models?\b)|think value", re.IGNORECASE)
+_REASONING_EFFORT_PARAMS = ("reasoning_effort", "reasoning", "think")
+
+
+def _error_param(data: object) -> str | None:
+    if not isinstance(data, dict):
+        return None
+    error = data.get("error")
+    if not isinstance(error, dict):
+        return None
+    param = error.get("param")
+    return param.strip().lower() if isinstance(param, str) and param.strip() else None
 
 
 def _message_rejects_reasoning_effort(message: str) -> bool:
@@ -180,13 +199,29 @@ def _message_rejects_reasoning_effort(message: str) -> bool:
     # "none" effort level answer `invalid think value: "none" (must be "high", "medium",
     # "low", true, or false)` and never mention reasoning_effort at all. Matching only the
     # OpenAI wording would leave those Ollama users with every request failing, because the
-    # default effort is sent on every call and the strip-and-retry would never fire.
-    text = message.lower()
-    return any(marker in text for marker in _REASONING_EFFORT_REJECTION_MARKERS)
+    # default effort is sent on every call and the strip-and-retry would never fire. xAI
+    # spells the field "reasoningEffort" whatever the request called it.
+    return _REASONING_EFFORT_REJECTION.search(message) is not None
+
+
+def _provider_error_rejects_reasoning_effort(data: object, message: str) -> bool:
+    param = _error_param(data)
+    if param is not None:
+        return param in _REASONING_EFFORT_PARAMS
+    return _message_rejects_reasoning_effort(message)
 
 
 def _response_rejects_reasoning_effort(response: httpx.Response) -> bool:
-    return response.status_code == 400 and _message_rejects_reasoning_effort(response.text)
+    if response.status_code != 400:
+        return False
+    try:
+        data = response.json()
+    except ValueError:
+        data = None
+    param = _error_param(data)
+    if param is not None:
+        return param in _REASONING_EFFORT_PARAMS
+    return _message_rejects_reasoning_effort(response.text)
 
 
 _CONFIDENCE_FIELDS = {"type", "primary_color", "pattern", "material", "formality"}
@@ -454,6 +489,7 @@ class AIService:
             logger.info(f"Trying AI endpoint for {task_name}: {endpoint.name}")
             model = endpoint.vision_model if use_vision_model else endpoint.text_model
             use_logprobs = request_logprobs
+            token_limit_param = "max_tokens"
             use_reasoning_effort = bool(self.settings.ai_reasoning_effort)
             current_reasoning_effort = self.settings.ai_reasoning_effort
 
@@ -465,7 +501,7 @@ class AIService:
                             "model": model,
                             "messages": messages,
                             "stream": False,
-                            "max_tokens": self.settings.ai_max_tokens,
+                            token_limit_param: self.settings.ai_max_tokens,
                         }
                         if use_logprobs:
                             request_body["logprobs"] = True
@@ -490,8 +526,17 @@ class AIService:
                                 )
                                 use_logprobs = False
                                 continue
-                            if use_reasoning_effort and _message_rejects_reasoning_effort(
+                            if token_limit_param == "max_tokens" and _message_rejects_max_tokens(
                                 provider_error
+                            ):
+                                logger.warning(
+                                    f"{endpoint.name} rejected max_tokens for {task_name}, "
+                                    f"retrying with max_completion_tokens: {provider_error}"
+                                )
+                                token_limit_param = "max_completion_tokens"
+                                continue
+                            if use_reasoning_effort and _provider_error_rejects_reasoning_effort(
+                                data, provider_error
                             ):
                                 logger.warning(
                                     f"{endpoint.name} rejected reasoning_effort for {task_name}, "
@@ -550,6 +595,15 @@ class AIService:
                                 f"retrying without it: {e}"
                             )
                             use_logprobs = False
+                            continue
+                        if token_limit_param == "max_tokens" and _response_rejects_max_tokens(
+                            e.response
+                        ):
+                            logger.warning(
+                                f"{endpoint.name} rejected max_tokens for {task_name}, "
+                                f"retrying with max_completion_tokens: {e}"
+                            )
+                            token_limit_param = "max_completion_tokens"
                             continue
                         if use_reasoning_effort and _response_rejects_reasoning_effort(e.response):
                             logger.warning(
@@ -771,18 +825,20 @@ class AIService:
         for endpoint in self._endpoints:
             logger.info(f"Trying text generation via {endpoint.name}")
 
+            token_limit_param = "max_tokens"
             use_reasoning_effort = bool(self.settings.ai_reasoning_effort)
             current_reasoning_effort = self.settings.ai_reasoning_effort
 
             async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True) as client:
-                for attempt in range(self.settings.ai_max_retries):
+                attempt = 0
+                while attempt < self.settings.ai_max_retries:
                     try:
                         request_body = {
                             "model": endpoint.text_model,
                             "messages": messages,
                             "stream": False,
                             "temperature": 0.4,
-                            "max_tokens": self.settings.ai_max_tokens,
+                            token_limit_param: self.settings.ai_max_tokens,
                         }
                         if use_reasoning_effort and current_reasoning_effort:
                             request_body["reasoning_effort"] = current_reasoning_effort
@@ -797,8 +853,17 @@ class AIService:
                         data = _response_body(response)
                         provider_error = _provider_error_message(data)
                         if provider_error is not None:
-                            if use_reasoning_effort and _message_rejects_reasoning_effort(
+                            if token_limit_param == "max_tokens" and _message_rejects_max_tokens(
                                 provider_error
+                            ):
+                                logger.warning(
+                                    f"{endpoint.name} rejected max_tokens, "
+                                    f"retrying with max_completion_tokens: {provider_error}"
+                                )
+                                token_limit_param = "max_completion_tokens"
+                                continue
+                            if use_reasoning_effort and _provider_error_rejects_reasoning_effort(
+                                data, provider_error
                             ):
                                 logger.warning(
                                     f"{endpoint.name} rejected reasoning_effort, "
@@ -827,12 +892,12 @@ class AIService:
                                     "reasoning_effort='none' to prevent truncation"
                                 )
                                 current_reasoning_effort = "none"
+                                attempt += 1
                                 continue
                             if action == "next_endpoint":
                                 break
-                            if attempt < self.settings.ai_max_retries - 1:
-                                continue
-                            break
+                            attempt += 1
+                            continue
 
                         logger.info(
                             f"Text generation successful via {endpoint.name} (model: {used_model})"
@@ -849,9 +914,18 @@ class AIService:
                     except _AIProviderResponseError as e:
                         last_error = e
                         logger.warning(f"Provider error from {endpoint.name}: {e}")
-                        if attempt < self.settings.ai_max_retries - 1:
-                            continue
                     except httpx.HTTPStatusError as e:
+                        # A rejected parameter is a capability mismatch, not a transient failure,
+                        # so these retries don't count against ai_max_retries.
+                        if token_limit_param == "max_tokens" and _response_rejects_max_tokens(
+                            e.response
+                        ):
+                            logger.warning(
+                                f"{endpoint.name} rejected max_tokens, "
+                                f"retrying with max_completion_tokens: {e}"
+                            )
+                            token_limit_param = "max_completion_tokens"
+                            continue
                         if use_reasoning_effort and _response_rejects_reasoning_effort(e.response):
                             logger.warning(
                                 f"{endpoint.name} rejected reasoning_effort, retrying without it: {e}"
@@ -860,13 +934,11 @@ class AIService:
                             continue
                         last_error = e
                         logger.warning(f"HTTP error from {endpoint.name}: {e}")
-                        if attempt < self.settings.ai_max_retries - 1:
-                            continue
                     except httpx.RequestError as e:
                         last_error = e
                         logger.warning(f"Request error from {endpoint.name}: {e}")
-                        if attempt < self.settings.ai_max_retries - 1:
-                            continue
+
+                    attempt += 1
 
         if last_error:
             raise last_error
