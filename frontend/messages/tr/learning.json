@@ -1,0 +1,94 @@
+{
+  "bestCombinations": {
+    "description": "Birlikte sürekli beğendiğin parça ikilileri",
+    "title": "En İyi Kombinasyonların"
+  },
+  "colorPreferences": {
+    "description": "Kabul etmeye ya da reddetmeye yatkın olduğun renkler",
+    "noData": "Renk tercihlerini belirlemek için henüz yeterli geri bildirim yok.",
+    "title": "Öğrenilen Renk Tercihleri"
+  },
+  "confidence": "%{percent} güven",
+  "dismiss": "Geç",
+  "insightCategoryColor": "Renk",
+  "insightCategoryOccasion": "Ortam",
+  "insightCategoryOverall": "Genel",
+  "insightCategoryStyle": "Tarz",
+  "insightCategoryWeather": "Hava",
+  "insightColorAvoidedDescription": "{color} içeren kombinleri reddetmeye yatkınsın. Alternatifler önereceğiz.",
+  "insightColorAvoidedTitle": "{color} pek senlik değil",
+  "insightColorLovedDescription": "Geri bildirimlerin {color} parçalara güçlü bir ilgin olduğunu gösteriyor. Önerilerinde bunlara öncelik vereceğiz.",
+  "insightColorLovedTitle": "{color} rengini seviyorsun!",
+  "insightGreatMatchDescription": "Önerilerimizin {percent} kadarını kabul ediyorsun. Tarzını iyi öğreniyoruz!",
+  "insightGreatMatchTitle": "Harika uyum!",
+  "insightHelpUsLearnDescription": "Önerilerin çoğunu reddettin. Daha iyi öneriler için tercihlerini güncellemeyi düşün.",
+  "insightHelpUsLearnTitle": "Tarzını öğrenmemize yardım et",
+  "insightStyleLeaningDescription": "Geri bildirimlerine göre şu tarzlara yöneliyorsun: {styles}.",
+  "insightStyleLeaningTitle": "Tarzın: {style}",
+  "interpretationDisliked": "beğenilmedi",
+  "interpretationLiked": "beğenildi",
+  "interpretationNeutral": "nötr",
+  "interpretationStronglyDisliked": "hiç beğenilmedi",
+  "interpretationStronglyLiked": "çok beğenildi",
+  "lastUpdated": "Öğrenim profili son güncelleme: {date}",
+  "loadError": "Öğrenim verileri yüklenemedi. Lütfen tekrar dene.",
+  "noData": {
+    "alreadyGaveFeedback": "Zaten geri bildirim verdin mi? İşlemek için \"Şimdi Hesapla\"ya tıkla.",
+    "computeNow": "Şimdi Hesapla",
+    "computing": "Hesaplanıyor...",
+    "description": "Kombin önerilerini kabul ederek ya da reddederek ve puanlayarak başla.",
+    "getOutfitSuggestions": "Kombin Önerisi Al",
+    "title": "Henüz Öğrenim Verisi Yok"
+  },
+  "occasionPatterns": {
+    "description": "Farklı ortamlarda neyin işe yaradığı",
+    "title": "Ortam Alışkanlıkları"
+  },
+  "percent": "%{value}",
+  "preferredColors": "Tercih edilen renkler:",
+  "recompute": "Yeniden Hesapla",
+  "stats": {
+    "acceptanceRate": "Kabul Oranı",
+    "averageRating": "Ortalama Puan",
+    "feedbackGiven": "Verilen Geri Bildirim",
+    "notEnoughData": "Yeterli veri yok",
+    "outOfStars": "{max, plural, one {# yıldız üzerinden} other {# yıldız üzerinden}}",
+    "outfitsRated": "{count, plural, one {{count} kombin puanlandı} other {{count} kombin puanlandı}}",
+    "rateMoreOutfits": "Daha fazla kombin puanla",
+    "rateOutfitStyles": "Kombin tarzlarını puanla",
+    "styleRating": "Tarz Puanı",
+    "styleSatisfaction": "tarz memnuniyeti",
+    "suggestionsAccepted": "kabul edilen öneri oranı"
+  },
+  "styleInsights": {
+    "description": "Tercihlerin hakkında öğrendiklerimiz",
+    "generate": "Yeni Öngörüler",
+    "title": "Tarz Öngörüleri"
+  },
+  "stylePreferences": {
+    "description": "Zevkine uyan tarzlar",
+    "noData": "Tarz tercihlerini belirlemek için henüz yeterli geri bildirim yok.",
+    "title": "Öğrenilen Tarz Tercihleri"
+  },
+  "subtitle": "Yapay zekâ geri bildirimlerinden nasıl öğreniyor",
+  "subtitleEmpty": "Yapay zekânın tercihlerini öğrenmesi için kombinleri puanlamaya başla",
+  "successRate": "%{percent} başarı",
+  "suggestedUpdates": {
+    "addToAvoid": "Kaçınılacak renklere ekle:",
+    "addToFavorites": "Favori renklere ekle:",
+    "description": "Geri bildirimlerine göre tercihlerini güncellemeni öneriyoruz",
+    "title": "Önerilen Tercih Güncellemeleri",
+    "updatePreferences": "Tercihleri Güncelle"
+  },
+  "timesPaired": "{count} kez eşleşti",
+  "title": "Yapay Zekâ Öğrenimi",
+  "weatherPreferences": {
+    "description": "Farklı havalarda nasıl giyindiğin",
+    "layers": "~{count} kat",
+    "title": "Hava Tercihleri"
+  },
+  "weatherTypeCold": "Soğuk",
+  "weatherTypeCool": "Serin",
+  "weatherTypeHot": "Sıcak",
+  "weatherTypeMild": "Ilık"
+}
