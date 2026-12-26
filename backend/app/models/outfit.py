@@ -79,6 +79,15 @@ class Outfit(Base):
     palette: Mapped[list | None] = mapped_column(JSONB, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    # A photo of the look laid out, kept beside its board as a reference.
+    photo_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    photo_medium_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    photo_thumbnail_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # A photo taken wearing the outfit.
+    worn_photo_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    worn_photo_medium_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    worn_photo_thumbnail_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
     @property
     def season(self) -> str | None:
         return self.seasons[0] if self.seasons else None

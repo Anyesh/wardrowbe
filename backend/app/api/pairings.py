@@ -14,6 +14,7 @@ from app.models.user import User
 from app.schemas.outfit import MAX_AUTHORING_TEXT_LENGTH, OutfitAttributeFields
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
+from app.services.outfit_photos import all_photo_paths, delete_photo_files
 from app.services.pairing_service import (
     AIGenerationError,
     InsufficientItemsError,
@@ -377,12 +378,17 @@ async def delete_pairing(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> None:
-    query = select(Outfit).where(
-        and_(
-            Outfit.id == pairing_id,
-            Outfit.user_id == current_user.id,
-            PAIRING_SOURCE_CLAUSE,
+    # Locked so that a photo being uploaded is stored, and so deleted below, before this reads it.
+    query = (
+        select(Outfit)
+        .where(
+            and_(
+                Outfit.id == pairing_id,
+                Outfit.user_id == current_user.id,
+                PAIRING_SOURCE_CLAUSE,
+            )
         )
+        .with_for_update()
     )
 
     result = await db.execute(query)
@@ -393,5 +399,7 @@ async def delete_pairing(
             status.HTTP_404_NOT_FOUND, "PAIRING_NOT_FOUND", "Pairing not found"
         )
 
+    photos = all_photo_paths(pairing)
     await db.delete(pairing)
     await db.commit()
+    delete_photo_files(photos)

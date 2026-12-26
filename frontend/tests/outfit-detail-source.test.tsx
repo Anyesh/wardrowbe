@@ -171,3 +171,4 @@ describe('outfit detail source label', () => {
     outfit.scheduled_for = '2026-10-05'
   })
 })
+vi.mock('@/components/outfits/outfit-photos', () => ({ OutfitPhotos: () => null }))

@@ -81,7 +81,9 @@
     "wornCount": "{count, plural, other {#회 착용}}",
     "wornOnAnotherDay": "다른 날 착용함",
     "logWear": "착용 기록",
-    "wearLogged": "착용이 기록되었습니다"
+    "wearLogged": "착용이 기록되었습니다",
+    "photoAlt": "{title} 사진",
+    "photos": "사진"
   },
   "details": {
     "addedItems": "AI가 {count, plural, other {아이템 #개}}를 추가했어요",
@@ -198,5 +200,31 @@
   "totalCount": "총 {count}개",
   "viewCalendar": "캘린더",
   "viewList": "목록",
-  "viewToggle": "보기 전환"
+  "viewToggle": "보기 전환",
+  "photo": {
+    "add": "코디 사진 추가",
+    "addHint": "사진에서 옷을 탭한 다음 옷장에서 고르면 보드의 같은 위치에 놓입니다.",
+    "addLook": "펼쳐 놓은 코디 사진 추가",
+    "addWorn": "입은 모습 사진 추가",
+    "alt": "코디 사진",
+    "cancelPoint": "취소",
+    "cannotPreview": "이 사진은 여기서 볼 수 없지만 코디와 함께 저장됩니다.",
+    "change": "사진 변경",
+    "hint": "사진에서 옷을 탭한 다음 옷장에서 고르세요",
+    "look": "펼쳐 놓은 모습",
+    "pickNow": "이제 옷장에서 그 옷을 고르세요",
+    "pinLabel": "사진 속 {name}",
+    "pointLabel": "사진에서 고른 위치",
+    "remove": "사진 삭제",
+    "removeConfirm": "이 사진을 삭제할까요? 되돌릴 수 없습니다.",
+    "removeError": "사진을 삭제하지 못했습니다",
+    "removeFailed": "코디는 저장되었지만 사진을 삭제하지 못했습니다",
+    "removed": "사진을 삭제했습니다",
+    "saved": "사진을 저장했습니다",
+    "title": "사진",
+    "uploadError": "사진을 업로드하지 못했습니다",
+    "uploadFailed": "코디는 저장되었지만 사진을 업로드하지 못했습니다",
+    "worn": "착용",
+    "wornAlt": "{title} 착용"
+  }
 }

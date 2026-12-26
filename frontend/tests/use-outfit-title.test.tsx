@@ -97,3 +97,4 @@ describe('outfit title', () => {
     expect(pageTitle()).toBe(expected)
   })
 })
+vi.mock('@/components/outfits/outfit-photos', () => ({ OutfitPhotos: () => null }))

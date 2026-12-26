@@ -365,6 +365,14 @@ export interface Outfit {
   is_starter_suggestion: boolean;
   wear_count?: number | null;
   last_worn_at?: string | null;
+  /** A photo of the look laid out, kept beside its board as a reference. */
+  photo_url?: string | null;
+  photo_medium_url?: string | null;
+  photo_thumbnail_url?: string | null;
+  /** A photo taken wearing the outfit. */
+  worn_photo_url?: string | null;
+  worn_photo_medium_url?: string | null;
+  worn_photo_thumbnail_url?: string | null;
   created_at: string;
 }
 

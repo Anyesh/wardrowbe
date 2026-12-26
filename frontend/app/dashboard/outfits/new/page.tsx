@@ -20,18 +20,26 @@ import {
 } from '@/components/ui/alert-dialog';
 import { CanvasPanel } from '@/components/studio/canvas-panel';
 import { DetailsPanel } from '@/components/studio/details-panel';
+import { PhotoPanel, type PhotoPin } from '@/components/studio/photo-panel';
 import { ItemPicker } from '@/components/shared/item-picker';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { ApiError } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { useItems } from '@/lib/hooks/use-items';
 import { useOutfit } from '@/lib/hooks/use-outfits';
-import { useCreateStudioOutfit, usePatchOutfit } from '@/lib/hooks/use-studio';
+import {
+  useCreateStudioOutfit,
+  usePatchOutfit,
+  useRemoveOutfitPhoto,
+  useSetOutfitPhoto,
+} from '@/lib/hooks/use-studio';
 import { useBoardBackgroundRemoval } from '@/lib/studio/use-board-background-removal';
 import { useUserToday } from '@/lib/hooks/use-user';
+import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import {
   INITIAL_STUDIO_STATE,
   studioReducer,
+  type BoardPoint,
   type StudioItem,
 } from '@/lib/studio/editor-state';
 import { layoutFromOutfitItems, sanitizeLayout } from '@/lib/studio/board-layout';
@@ -46,10 +54,17 @@ import type { Item } from '@/lib/types';
 import { isWornImmutableError } from '@/lib/studio/errors';
 import { computeEditLoadPhase } from '@/lib/studio/edit-load';
 
+// Below the grid's lg breakpoint the photo and the wardrobe are stacked, a screen or more apart.
+function scrollToWhenStacked(section: HTMLElement | null) {
+  if (window.matchMedia('(min-width: 1024px)').matches) return;
+  section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 export default function StudioEditorPage() {
   const t = useTranslations('outfits');
   const tc = useTranslations('common');
   const describeError = useDescribeError();
+  const typeLabel = useTypeLabel();
   const router = useRouter();
   const searchParams = useSearchParams();
   const editId = searchParams.get('edit') || undefined;
@@ -67,8 +82,29 @@ export default function StudioEditorPage() {
   const [wornConflictOpen, setWornConflictOpen] = useState(false);
   const [cloneDialogOpen, setCloneDialogOpen] = useState(false);
 
+  // The outfit's photo: one just chosen is uploaded once the outfit is saved.
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoRemoved, setPhotoRemoved] = useState(false);
+  const [photoPoint, setPhotoPoint] = useState<BoardPoint | null>(null);
+  const photoSection = useRef<HTMLDivElement>(null);
+  const wardrobeSection = useRef<HTMLDivElement>(null);
+  const [photoPins, setPhotoPins] = useState<Record<string, BoardPoint>>({});
+
   const createMutation = useCreateStudioOutfit();
   const patchMutation = usePatchOutfit();
+  const setPhotoMutation = useSetOutfitPhoto();
+  const removePhotoMutation = useRemoveOutfitPhoto();
+
+  useEffect(() => {
+    if (!photoFile) {
+      setPhotoPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(photoFile);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photoFile]);
   const getUserToday = useUserToday();
 
   const {
@@ -191,12 +227,24 @@ export default function StudioEditorPage() {
 
   const handleToggle = useCallback((item: Item) => {
     const existing = state.items.find((i) => i.id === item.id);
+    // A spot picked in the photo sends the garment there, even one already on the board.
+    setPhotoPins((pins) => {
+      const { [item.id]: _previous, ...others } = pins;
+      return photoPoint ? { ...others, [item.id]: photoPoint } : others;
+    });
+    setPhotoPoint(null);
+    if (photoPoint) scrollToWhenStacked(photoSection.current);
     if (existing) {
+      if (photoPoint) {
+        dispatch({ type: 'PIN_ITEM', itemId: item.id, at: photoPoint });
+        return;
+      }
       dispatch({ type: 'REMOVE_ITEM', itemId: item.id });
       return;
     }
     dispatch({
       type: 'ADD_ITEM',
+      at: photoPoint ?? undefined,
       item: {
         id: item.id,
         type: item.type,
@@ -207,7 +255,56 @@ export default function StudioEditorPage() {
         primary_color: item.primary_color ?? null,
       },
     });
-  }, [state.items]);
+  }, [state.items, photoPoint]);
+
+  const savedPhotoUrl = isEditMode
+    ? (editOutfit?.photo_medium_url ?? editOutfit?.photo_url ?? null)
+    : null;
+  const shownPhoto = photoPreview ?? (photoRemoved ? null : savedPhotoUrl);
+  const shownPins: PhotoPin[] = shownPhoto
+    ? state.items
+        .filter((item) => photoPins[item.id])
+        .map((item) => ({
+          itemId: item.id,
+          at: photoPins[item.id],
+          name: item.name || typeLabel(item.type),
+          thumbnailUrl: item.thumbnail_url ?? null,
+        }))
+    : [];
+
+  const handlePhotoPoint = (point: BoardPoint | null) => {
+    setPhotoPoint(point);
+    if (point) scrollToWhenStacked(wardrobeSection.current);
+  };
+
+  const handleChoosePhoto = (file: File) => {
+    setPhotoFile(file);
+    setPhotoRemoved(false);
+    setPhotoPoint(null);
+    setPhotoPins({});
+  };
+
+  const handleRemovePhoto = () => {
+    setPhotoFile(null);
+    setPhotoRemoved(true);
+    setPhotoPoint(null);
+    setPhotoPins({});
+  };
+
+  /** Brings the outfit's photo in line with the Studio's; says so if it could not. */
+  const savePhoto = async (outfitId: string) => {
+    try {
+      if (photoFile) {
+        await setPhotoMutation.mutateAsync({ id: outfitId, kind: 'look', file: photoFile });
+      } else if (photoRemoved && savedPhotoUrl) {
+        await removePhotoMutation.mutateAsync({ id: outfitId, kind: 'look' });
+      }
+    } catch (error) {
+      toast.error(
+        describeError(error, photoFile ? t('photo.uploadFailed') : t('photo.removeFailed'))
+      );
+    }
+  };
 
   const handleSave = async (markWorn: boolean) => {
     if (state.items.length === 0) {
@@ -230,6 +327,7 @@ export default function StudioEditorPage() {
             seasons: seasonsToSend(state.seasons, loadedSeasons.current),
           },
         });
+        await savePhoto(editId);
         toast.success(t('new.outfitUpdated'));
         router.push(`/dashboard/outfits/${editId}`);
       } catch (error) {
@@ -248,7 +346,7 @@ export default function StudioEditorPage() {
     }
 
     try {
-      await createMutation.mutateAsync({
+      const created = await createMutation.mutateAsync({
         items: state.items.map((i) => i.id),
         occasion: state.occasion,
         name: state.name.trim() || undefined,
@@ -258,6 +356,7 @@ export default function StudioEditorPage() {
         seasons: state.seasons,
       });
       clearDraft();
+      await savePhoto(created.id);
       toast.success(markWorn ? t('new.savedAndMarkedWorn') : t('new.savedToLookbook'));
       router.push(
         markWorn
@@ -269,7 +368,10 @@ export default function StudioEditorPage() {
     }
   };
 
-  const mutationPending = isEditMode ? patchMutation.isPending : createMutation.isPending;
+  const mutationPending =
+    (isEditMode ? patchMutation.isPending : createMutation.isPending) ||
+    setPhotoMutation.isPending ||
+    removePhotoMutation.isPending;
   // Only a garment still on the board holds the save while its background is removed.
   const removingOnBoard = backgroundRemoval.removing.filter((id) =>
     state.items.some((item) => item.id === id)
@@ -461,6 +563,19 @@ export default function StudioEditorPage() {
             onRemoveBackground={backgroundRemoval.start ?? undefined}
             removingBackground={removingOnBoard}
           />
+          <div ref={photoSection} className="mt-6 scroll-mt-20">
+            <h2 className="text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
+              {t('photo.title')}
+            </h2>
+            <PhotoPanel
+              photoUrl={shownPhoto}
+              onChoose={handleChoosePhoto}
+              onRemove={handleRemovePhoto}
+              point={photoPoint}
+              onPoint={handlePhotoPoint}
+              pins={shownPins}
+            />
+          </div>
         </div>
         <div className="space-y-6">
           <div>
@@ -482,7 +597,7 @@ export default function StudioEditorPage() {
               }
             />
           </div>
-          <div>
+          <div ref={wardrobeSection} className="scroll-mt-20">
             <h2 className="text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
               {t('new.tabs.yourWardrobe')}
             </h2>

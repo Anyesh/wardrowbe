@@ -41,6 +41,8 @@ vi.mock("@/lib/hooks/use-items", () => ({
 vi.mock("@/lib/hooks/use-studio", () => ({
   useCreateStudioOutfit: () => ({ mutateAsync: vi.fn(), isPending: false }),
   usePatchOutfit: () => ({ mutateAsync: patch, isPending: false }),
+  useSetOutfitPhoto: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRemoveOutfitPhoto: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 vi.mock("@/lib/hooks/use-user", () => ({
   useUserToday: () => () => "2026-12-18",

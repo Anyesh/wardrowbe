@@ -25,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { SourceBadge } from '@/components/shared/source-badge';
 import { BoardPreview } from '@/components/studio/board-preview';
 import { OutfitSeasons } from '@/components/studio/season-chips';
+import { OutfitPhotos } from '@/components/outfits/outfit-photos';
 import { LineageCard } from '@/components/shared/lineage-card';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { WornDateForm } from '@/components/shared/worn-date-form';
@@ -166,39 +167,42 @@ export default function OutfitDetailPage() {
               label={title}
               className="rounded-lg border"
             />
-            <div>
-              <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
-                {t('detail.items', { count: outfit.items.length })}
-              </h2>
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-3 gap-3">
-                {outfit.items.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/dashboard/wardrobe?item=${item.id}`}
-                    className="group"
-                  >
-                    <div className="relative aspect-square rounded-lg overflow-hidden border bg-white">
-                      {item.thumbnail_url || item.image_url ? (
-                        <Image
-                          src={(item.thumbnail_url || item.image_url)!}
-                          alt={item.name || typeLabel(item.type)}
-                          fill
-                          className="object-contain"
-                          sizes="(max-width: 640px) 33vw, 20vw"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-muted">
-                          <span className="text-xs text-muted-foreground">
-                            {typeLabel(item.type)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1 truncate">
-                      {item.name || typeLabel(item.type)}
-                    </p>
-                  </Link>
-                ))}
+            <div className="space-y-6">
+              <OutfitPhotos outfit={outfit} title={title} />
+              <div>
+                <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
+                  {t('detail.items', { count: outfit.items.length })}
+                </h2>
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-3 gap-3">
+                  {outfit.items.map((item) => (
+                    <Link
+                      key={item.id}
+                      href={`/dashboard/wardrobe?item=${item.id}`}
+                      className="group"
+                    >
+                      <div className="relative aspect-square rounded-lg overflow-hidden border bg-white">
+                        {item.thumbnail_url || item.image_url ? (
+                          <Image
+                            src={(item.thumbnail_url || item.image_url)!}
+                            alt={item.name || typeLabel(item.type)}
+                            fill
+                            className="object-contain"
+                            sizes="(max-width: 640px) 33vw, 20vw"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-muted">
+                            <span className="text-xs text-muted-foreground">
+                              {typeLabel(item.type)}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1 truncate">
+                        {item.name || typeLabel(item.type)}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
