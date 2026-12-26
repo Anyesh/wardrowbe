@@ -54,6 +54,7 @@ export function useBoardBackgroundRemoval(
       queryFn: () => api.get<Item>(`/items/${id}`),
       refetchInterval: processingPollInterval(true),
       refetchIntervalInBackground: true,
+      meta: { toastsOwnErrors: true },
     })),
   });
 

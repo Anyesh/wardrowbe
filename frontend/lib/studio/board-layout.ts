@@ -63,9 +63,6 @@ const ROLE_DEPTH: Record<string, number> = {
 
 const SAME_SLOT_OFFSET = 0.07;
 
-// Room left between a garment's frame and the board edge, so its handles stay in view.
-const FIT_MARGIN = 0.02;
-
 function roleOf(type: string): string | undefined {
   return ITEM_ROLE[type];
 }
@@ -104,17 +101,11 @@ function normalizeZ(layout: BoardLayout): BoardLayout {
   return next;
 }
 
-/** The nearest centre, along one axis, that keeps a garment of this half size on the board. */
-function fitCentre(centre: number, half: number): number {
-  return half + FIT_MARGIN >= 0.5
-    ? 0.5
-    : clamp(centre, half + FIT_MARGIN, 1 - half - FIT_MARGIN);
-}
-
 /**
  * The starting place for a garment that has none yet: the slot for its role, shifted down
- * and right until no garment of the same role is there. Places are compared across the board
- * only, because fitting a tall photo on the board moves a garment up or down.
+ * and across, away from the nearer side, until no garment of the same role is there. Places
+ * are compared across the board only, because fitting a tall photo on the board moves a
+ * garment up or down.
  */
 export function autoPlacement(
   item: { id: string; type: string },
@@ -123,16 +114,14 @@ export function autoPlacement(
   const role = roleOf(item.type);
   const slot = (role && ROLE_SLOT[role]) || FALLBACK_SLOT;
   const sameRole = others.filter((o) => o.id !== item.id && roleOf(o.type) === role);
-  const isFree = (step: number) => {
-    const cx = fitCentre(slot.cx + step * SAME_SLOT_OFFSET, slot.w / 2);
-    return sameRole.every((o) => Math.abs(o.cx - cx) >= SAME_SLOT_OFFSET / 2);
-  };
+  const across = slot.cx > 0.5 ? -SAME_SLOT_OFFSET : SAME_SLOT_OFFSET;
+  const isFree = (step: number) =>
+    sameRole.every((o) => Math.abs(o.cx - (slot.cx + step * across)) >= SAME_SLOT_OFFSET / 2);
   let step = 0;
   while (step < sameRole.length && !isFree(step)) step++;
-  const shift = step * SAME_SLOT_OFFSET;
   return {
-    cx: clamp(slot.cx + shift, 0.05, 0.95),
-    cy: clamp(slot.cy + shift, 0.05, 0.95),
+    cx: clamp(slot.cx + step * across, 0.05, 0.95),
+    cy: clamp(slot.cy + step * SAME_SLOT_OFFSET, 0.05, 0.95),
     w: slot.w,
   };
 }
@@ -184,6 +173,9 @@ export function syncLayout(
   return next;
 }
 
+// Room left between a garment's frame and the board edge, so its handles stay in view.
+const FIT_MARGIN = 0.02;
+
 /**
  * Where a garment's centre has to be for all of it to lie on the board, moving it as
  * little as possible. Its height comes from the photo (height / width), which the
@@ -193,9 +185,11 @@ export function fitOnBoard(
   placement: Pick<BoardPlacement, 'cx' | 'cy' | 'w'>,
   photoAspect: number
 ): { cx: number; cy: number } {
+  const fit = (centre: number, half: number) =>
+    half + FIT_MARGIN >= 0.5 ? 0.5 : clamp(centre, half + FIT_MARGIN, 1 - half - FIT_MARGIN);
   const halfWidth = placement.w / 2;
   const halfHeight = (placement.w * photoAspect * BOARD_ASPECT) / 2;
-  return { cx: fitCentre(placement.cx, halfWidth), cy: fitCentre(placement.cy, halfHeight) };
+  return { cx: fit(placement.cx, halfWidth), cy: fit(placement.cy, halfHeight) };
 }
 
 export function movePlacement(

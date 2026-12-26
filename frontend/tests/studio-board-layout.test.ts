@@ -51,6 +51,22 @@ describe('syncLayout', () => {
     expect(next.c).toMatchObject({ cx: both.a.cx, cy: both.a.cy });
   });
 
+  it.each([
+    'dress', 't-shirt', 'blazer', 'suit', 'jacket', 'jeans', 'sneakers', 'socks', 'tie', 'bag',
+  ])('never puts a replacement %s on another one, once fitted on the board', (type) => {
+    const fit = (layout: BoardLayout) =>
+      Object.fromEntries(
+        Object.entries(layout).map(([id, place]) => [id, { ...place, ...fitOnBoard(place, 1.2) }])
+      );
+    const start = [item('a', type), item('b', type), item('c', type)];
+    const board = fit(syncLayout(start, {}));
+    for (const removed of start) {
+      const left = start.filter((i) => i !== removed);
+      const next = fit(syncLayout([...left, item('new', type)], board));
+      for (const { id } of left) expect(Math.abs(next.new.cx - next[id].cx)).toBeGreaterThan(0.03);
+    }
+  });
+
   it('stacks new garments by role, the top above the trousers', () => {
     const layout = syncLayout([item('j', 'jeans'), item('t', 't-shirt'), item('s', 'sneakers')], {});
     expect(stackOrder(layout)).toEqual(['j', 's', 't']);
