@@ -81,6 +81,20 @@ class TestAuthConfig:
         assert data["dev_mode"] is True
         assert data["oidc"]["enabled"] is False
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("slashes", ["", "/", "//"])
+    async def test_auth_config_issuer_url_has_no_trailing_slash(
+        self, client: AsyncClient, monkeypatch, slashes: str
+    ):
+        # The mobile app appends "/.well-known/openid-configuration" to this value.
+        issuer = "https://auth.example.com/application/o/wardrobe"
+        monkeypatch.setattr(get_settings(), "oidc_issuer_url", issuer + slashes)
+        monkeypatch.setattr(get_settings(), "oidc_client_id", "wardrobe")
+
+        response = await client.get("/api/v1/auth/config")
+
+        assert response.json()["oidc"]["issuer_url"] == issuer
+
 
 @contextmanager
 def _sign_in_mode(mode: str):

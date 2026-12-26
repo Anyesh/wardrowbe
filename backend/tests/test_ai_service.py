@@ -1,9 +1,14 @@
+import base64
+import io
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from PIL import Image
 
 from app.services.ai_service import (
+    MULTI_VIEW_PROMPT,
     AIResponseTruncatedError,
     AIService,
     AIUnusableResponseError,
@@ -117,6 +122,355 @@ class TestLocalizedDescription:
             tags = await service.analyze_image("unused.jpg", locale="en")
 
         assert tags.description == expected
+
+
+def _sent_images(messages: list) -> list[str]:
+    return [
+        part["image_url"]["url"].removeprefix("data:image/jpeg;base64,")
+        for part in messages[1]["content"]
+        if part["type"] == "image_url"
+    ]
+
+
+def _photo_data(path, max_size=None) -> str:
+    return f"data-{Path(path).name}"
+
+
+class TestMultiViewAnalysis:
+    """A flat front photo hides the back, the fabric and the care label, so the extra photos
+    of an item go to the model with the main one."""
+
+    async def _analyze(self, extra_image_paths, preprocess=_photo_data) -> AsyncMock:
+        service = AIService()
+        call = AsyncMock(side_effect=[('{"type": "shirt"}', None, None), ("A shirt", None, None)])
+        with (
+            patch.object(service, "_preprocess_image", side_effect=preprocess),
+            patch.object(service, "_call_with_fallback", call),
+        ):
+            await service.analyze_image(
+                "front.jpg", locale="en", extra_image_paths=extra_image_paths
+            )
+        return call
+
+    @pytest.mark.asyncio
+    async def test_both_passes_see_every_photo_in_order(self):
+        call = await self._analyze(["back.jpg", "label.jpg"])
+
+        assert call.call_count == 2
+        for sent in call.call_args_list:
+            messages = sent.args[0]
+            assert _sent_images(messages) == ["data-front.jpg", "data-back.jpg", "data-label.jpg"]
+            assert MULTI_VIEW_PROMPT in messages[0]["content"]
+
+    @pytest.mark.asyncio
+    async def test_each_pass_carries_a_main_photo_only_fallback(self):
+        call = await self._analyze(["back.jpg"])
+
+        for sent in call.call_args_list:
+            full, single = sent.args[0], sent.kwargs["single_image_messages"]
+            assert _sent_images(single) == ["data-front.jpg"]
+            assert MULTI_VIEW_PROMPT not in single[0]["content"]
+            # Same instructions as the full request, minus the note about several photos.
+            assert full[0]["content"].startswith(single[0]["content"])
+
+    @pytest.mark.asyncio
+    async def test_a_single_photo_is_sent_as_before(self):
+        call = await self._analyze([])
+
+        for sent in call.call_args_list:
+            messages = sent.args[0]
+            assert _sent_images(messages) == ["data-front.jpg"]
+            assert MULTI_VIEW_PROMPT not in messages[0]["content"]
+            assert sent.kwargs.get("single_image_messages") is None
+
+    @pytest.mark.asyncio
+    async def test_an_unreadable_extra_photo_is_left_out(self):
+        def preprocess(path, max_size=None):
+            if Path(path).name == "broken.jpg":
+                raise OSError("cannot identify image file")
+            return _photo_data(path)
+
+        call = await self._analyze(["broken.jpg", "label.jpg"], preprocess)
+
+        for sent in call.call_args_list:
+            assert _sent_images(sent.args[0]) == ["data-front.jpg", "data-label.jpg"]
+
+    @pytest.mark.asyncio
+    async def test_only_unreadable_extras_means_a_single_photo_request(self):
+        def preprocess(path, max_size=None):
+            if Path(path).name == "broken.jpg":
+                raise OSError("cannot identify image file")
+            return _photo_data(path)
+
+        call = await self._analyze(["broken.jpg"], preprocess)
+
+        for sent in call.call_args_list:
+            assert _sent_images(sent.args[0]) == ["data-front.jpg"]
+            assert MULTI_VIEW_PROMPT not in sent.args[0][0]["content"]
+            assert sent.kwargs.get("single_image_messages") is None
+
+    @pytest.mark.asyncio
+    async def test_extra_photos_keep_enough_detail_to_read_a_care_label(self, tmp_path):
+        """At the main photo's 512px the small print of a care label is a blur, and the model
+        guessed the lining's fibre for the garment's."""
+        for name in ("front.jpg", "label.jpg"):
+            Image.new("RGB", (1800, 2400), "white").save(tmp_path / name)
+        service = AIService()
+        call = AsyncMock(side_effect=[('{"type": "pants"}', None, None), ("Pants", None, None)])
+
+        with patch.object(service, "_call_with_fallback", call):
+            await service.analyze_image(
+                tmp_path / "front.jpg", locale="en", extra_image_paths=[tmp_path / "label.jpg"]
+            )
+
+        for sent in call.call_args_list:
+            sizes = [
+                Image.open(io.BytesIO(base64.b64decode(data))).size
+                for data in _sent_images(sent.args[0])
+            ]
+            assert sizes == [(384, 512), (1536, 2048)]
+
+    def test_the_note_takes_the_material_from_the_main_fabric_not_the_lining(self):
+        assert "main (outer, shell) fabric" in MULTI_VIEW_PROMPT
+        assert "never the lining" in MULTI_VIEW_PROMPT
+
+    @pytest.mark.asyncio
+    async def test_an_unreadable_main_photo_still_fails(self):
+        def preprocess(path, max_size=None):
+            if Path(path).name == "front.jpg":
+                raise OSError("cannot identify image file")
+            return _photo_data(path)
+
+        with pytest.raises(OSError, match="cannot identify"):
+            await self._analyze(["back.jpg"], preprocess)
+
+
+class TestMultipleImagesRejection:
+    """Some vision models take one image per request (Ollama's llama3.2-vision, many vLLM
+    deployments). Those endpoints get the main photo alone instead of failing the item."""
+
+    _ALL_PHOTOS = [{"role": "user", "content": "three photos"}]
+    _MAIN_PHOTO = [{"role": "user", "content": "one photo"}]
+
+    @staticmethod
+    def _success_response() -> httpx.Response:
+        return _mock_response({"model": "m", "choices": [{"message": {"content": "ok"}}]})
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("status_code", "message"),
+        [
+            (500, "vision model only supports a single image per message"),
+            (400, "At most 1 image(s) may be provided in one request."),
+            (400, "Too many images provided. This model supports up to 1 images"),
+            (400, "This model does not support multiple images"),
+            (400, "Only 1 image allowed per request"),
+            (400, "Maximum of 1 image per prompt"),
+            (400, "limit of 1 image per message exceeded"),
+            (200, "this model only supports one image"),
+        ],
+        ids=[
+            "ollama",
+            "vllm",
+            "too-many",
+            "multiple",
+            "only-1",
+            "maximum-of-1",
+            "limit-of-1",
+            "200-error-envelope",
+        ],
+    )
+    async def test_retries_the_same_endpoint_with_the_main_photo_only(self, status_code, message):
+        service = AIService()
+        # One attempt: the switch to one photo must not spend it.
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        responses = [
+            _mock_response({"error": {"message": message}}, status_code=status_code),
+            self._success_response(),
+        ]
+
+        with patch("httpx.AsyncClient.post", side_effect=responses) as mock_post:
+            content, err, _ = await service._call_with_fallback(
+                self._ALL_PHOTOS, "tags", single_image_messages=self._MAIN_PHOTO
+            )
+
+        assert err is None
+        assert content == "ok"
+        assert mock_post.call_count == 2
+        assert mock_post.call_args_list[0].kwargs["json"]["messages"] == self._ALL_PHOTOS
+        assert mock_post.call_args_list[1].kwargs["json"]["messages"] == self._MAIN_PHOTO
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "message", ["Invalid API key", "image too large", "invalid image format"]
+    )
+    async def test_other_errors_keep_every_photo(self, message):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 3})
+        responses = [
+            _mock_response({"error": {"message": message}}, status_code=400),
+            self._success_response(),
+        ]
+
+        with (
+            patch("httpx.AsyncClient.post", side_effect=responses) as mock_post,
+            patch("app.services.ai_service.asyncio.sleep"),
+        ):
+            content, err, _ = await service._call_with_fallback(
+                self._ALL_PHOTOS, "tags", single_image_messages=self._MAIN_PHOTO
+            )
+
+        assert content == "ok"
+        for sent in mock_post.call_args_list:
+            assert sent.kwargs["json"]["messages"] == self._ALL_PHOTOS
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "failure",
+        [
+            _mock_response(
+                {"error": {"message": "input length exceeds the context length"}}, status_code=400
+            ),
+            httpx.ReadTimeout("timed out"),
+        ],
+        ids=["context-overflow", "timeout"],
+    )
+    async def test_the_last_attempt_sends_the_main_photo_only(self, failure):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 3})
+
+        with (
+            patch(
+                "httpx.AsyncClient.post", side_effect=[failure, failure, self._success_response()]
+            ) as mock_post,
+            patch("app.services.ai_service.asyncio.sleep"),
+        ):
+            content, err, _ = await service._call_with_fallback(
+                self._ALL_PHOTOS, "tags", single_image_messages=self._MAIN_PHOTO
+            )
+
+        assert err is None
+        assert content == "ok"
+        sent = [call.kwargs["json"]["messages"] for call in mock_post.call_args_list]
+        assert sent == [self._ALL_PHOTOS, self._ALL_PHOTOS, self._MAIN_PHOTO]
+
+    @pytest.mark.asyncio
+    async def test_an_answer_cut_off_by_the_photos_is_retried_with_the_main_photo_only(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        cut_off = _mock_response(
+            {"model": "m", "choices": [{"message": {"content": ""}, "finish_reason": "length"}]}
+        )
+
+        with patch(
+            "httpx.AsyncClient.post", side_effect=[cut_off, self._success_response()]
+        ) as mock_post:
+            content, err, _ = await service._call_with_fallback(
+                self._ALL_PHOTOS, "tags", single_image_messages=self._MAIN_PHOTO
+            )
+
+        assert err is None
+        assert content == "ok"
+        sent = [call.kwargs["json"]["messages"] for call in mock_post.call_args_list]
+        assert sent == [self._ALL_PHOTOS, self._MAIN_PHOTO]
+
+    @pytest.mark.asyncio
+    async def test_without_a_fallback_the_rejection_is_an_ordinary_error(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        rejection = _mock_response(
+            {"error": {"message": "vision model only supports a single image per message"}},
+            status_code=500,
+        )
+
+        with patch("httpx.AsyncClient.post", side_effect=[rejection]) as mock_post:
+            content, err, _ = await service._call_with_fallback(self._ALL_PHOTOS, "tags")
+
+        assert content is None
+        assert isinstance(err, httpx.HTTPStatusError)
+        assert mock_post.call_count == 1
+
+    @pytest.mark.asyncio
+    async def test_the_main_photo_fallback_and_the_logprobs_fallback_combine(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        responses = [
+            _mock_response(
+                {"error": {"message": "vision model only supports a single image per message"}},
+                status_code=500,
+            ),
+            _mock_response(
+                {"error": {"message": 'Unknown name "logprobs": Cannot find field.'}},
+                status_code=400,
+            ),
+            self._success_response(),
+        ]
+
+        with patch("httpx.AsyncClient.post", side_effect=responses) as mock_post:
+            content, err, _ = await service._call_with_fallback(
+                self._ALL_PHOTOS,
+                "tags",
+                request_logprobs=True,
+                single_image_messages=self._MAIN_PHOTO,
+            )
+
+        assert content == "ok"
+        last_body = mock_post.call_args_list[-1].kwargs["json"]
+        assert last_body["messages"] == self._MAIN_PHOTO
+        assert "logprobs" not in last_body
+
+    @pytest.mark.asyncio
+    async def test_the_description_pass_remembers_an_endpoint_takes_one_photo(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        responses = [
+            _mock_response(
+                {"error": {"message": "vision model only supports a single image per message"}},
+                status_code=500,
+            ),
+            _mock_response(
+                {"model": "m", "choices": [{"message": {"content": '{"type": "shirt"}'}}]}
+            ),
+            _mock_response({"model": "m", "choices": [{"message": {"content": "A navy shirt"}}]}),
+        ]
+
+        with (
+            patch("httpx.AsyncClient.post", side_effect=responses) as mock_post,
+            patch.object(service, "_preprocess_image", side_effect=_photo_data),
+        ):
+            tags = await service.analyze_image(
+                "front.jpg", locale="en", extra_image_paths=["back.jpg"]
+            )
+
+        assert tags.description == "A navy shirt"
+        sent = [_sent_images(call.kwargs["json"]["messages"]) for call in mock_post.call_args_list]
+        assert sent == [
+            ["data-front.jpg", "data-back.jpg"],
+            ["data-front.jpg"],
+            ["data-front.jpg"],
+        ]
+
+    @pytest.mark.asyncio
+    async def test_the_next_endpoint_gets_every_photo_again(self):
+        service = AIService(endpoints=[{"url": "http://single-image.test", "name": "local"}])
+        service.settings = service.settings.model_copy(update={"ai_max_retries": 1})
+        responses = [
+            _mock_response(
+                {"error": {"message": "vision model only supports a single image per message"}},
+                status_code=500,
+            ),
+            _mock_response({"error": {"message": "upstream down"}}, status_code=503),
+            self._success_response(),
+        ]
+
+        with patch("httpx.AsyncClient.post", side_effect=responses) as mock_post:
+            content, err, _ = await service._call_with_fallback(
+                self._ALL_PHOTOS, "tags", single_image_messages=self._MAIN_PHOTO
+            )
+
+        assert content == "ok"
+        sent = [call.kwargs["json"]["messages"] for call in mock_post.call_args_list]
+        assert sent == [self._ALL_PHOTOS, self._MAIN_PHOTO, self._ALL_PHOTOS]
 
 
 class TestTagParsing:
@@ -981,6 +1335,257 @@ class TestReasoningEffort:
                 await service.generate_text("suggest an outfit")
 
         assert mock_post.call_count == 1
+
+    @pytest.mark.asyncio
+    async def test_generate_text_lower_reasoning_respects_retry_limit(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(
+            update={"ai_max_retries": 1, "ai_reasoning_effort": "high"}
+        )
+        truncated = _mock_response(
+            {
+                "model": "gemma4:12b",
+                "choices": [
+                    {
+                        "message": {"content": "", "reasoning": "still thinking"},
+                        "finish_reason": "length",
+                    }
+                ],
+            }
+        )
+
+        with patch("httpx.AsyncClient.post", return_value=truncated) as mock_post:
+            with pytest.raises(AIResponseTruncatedError):
+                await service.generate_text("suggest an outfit")
+
+        assert mock_post.call_count == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["text", "vision"])
+    @pytest.mark.parametrize("status_code", [400, 200])
+    async def test_unrelated_unsupported_parameter_does_not_strip_reasoning_effort(
+        self, path, status_code
+    ):
+        service = AIService()
+        service.settings = service.settings.model_copy(
+            update={"ai_max_retries": 1, "ai_reasoning_effort": "none"}
+        )
+        rejected = _mock_response(
+            {
+                "error": {
+                    "message": "Unsupported parameter: 'seed' is not supported with this model.",
+                    "type": "invalid_request_error",
+                    "code": "unsupported_parameter",
+                }
+            },
+            status_code=status_code,
+        )
+        expected_error = httpx.HTTPStatusError if status_code == 400 else RuntimeError
+
+        with patch("httpx.AsyncClient.post", return_value=rejected) as mock_post:
+            with pytest.raises(expected_error):
+                await _complete(service, path)
+
+        assert mock_post.call_count == 1
+        assert mock_post.call_args.kwargs["json"]["reasoning_effort"] == "none"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["text", "vision"])
+    @pytest.mark.parametrize(
+        "message",
+        [
+            "Model grok-4-1-fast does not support parameter reasoningEffort.",
+            "This model does not support reasoning.",
+        ],
+    )
+    async def test_strips_reasoning_effort_whatever_the_provider_calls_it(self, path, message):
+        service = AIService()
+        service.settings = service.settings.model_copy(
+            update={"ai_max_retries": 1, "ai_reasoning_effort": "none"}
+        )
+        rejected = _mock_response(
+            {"code": "Client specified an invalid argument", "error": message}, status_code=400
+        )
+
+        with patch(
+            "httpx.AsyncClient.post", side_effect=[rejected, self._success_response()]
+        ) as mock_post:
+            await _complete(service, path)
+
+        assert mock_post.call_count == 2
+        assert "reasoning_effort" not in mock_post.call_args.kwargs["json"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("include_param", [True, False])
+    async def test_unrelated_param_mentioning_reasoning_model_does_not_strip_reasoning_effort(
+        self, include_param
+    ):
+        service = AIService()
+        service.settings = service.settings.model_copy(
+            update={"ai_max_retries": 1, "ai_reasoning_effort": "none"}
+        )
+        error_payload = {
+            "message": "Unsupported value: 'temperature' does not support 0.4 with this reasoning model.",
+            "code": "unsupported_value",
+        }
+        if include_param:
+            error_payload["param"] = "temperature"
+        rejected = _mock_response({"error": error_payload}, status_code=400)
+
+        with patch("httpx.AsyncClient.post", return_value=rejected) as mock_post:
+            with pytest.raises(httpx.HTTPStatusError):
+                await service.generate_text("suggest an outfit")
+
+        assert mock_post.call_count == 1
+
+
+class TestMaxTokensRejection:
+    """Issue #369: newer OpenAI models only accept max_completion_tokens."""
+
+    _MESSAGE = (
+        "Unsupported parameter: 'max_tokens' is not supported with this model. "
+        "Use 'max_completion_tokens' instead."
+    )
+
+    @classmethod
+    def _rejected(cls, status_code: int = 400) -> httpx.Response:
+        return _mock_response(
+            {
+                "error": {
+                    "message": cls._MESSAGE,
+                    "type": "invalid_request_error",
+                    "param": "max_tokens",
+                    "code": "unsupported_parameter",
+                }
+            },
+            status_code=status_code,
+        )
+
+    @staticmethod
+    def _success() -> httpx.Response:
+        return _mock_response(
+            {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}]}
+        )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["text", "vision"])
+    @pytest.mark.parametrize("status_code", [400, 200])
+    async def test_retries_with_max_completion_tokens(self, path, status_code):
+        service = AIService()
+        # A single attempt proves the parameter swap does not consume the retry budget.
+        service.settings = service.settings.model_copy(
+            update={"ai_max_retries": 1, "ai_reasoning_effort": "none"}
+        )
+
+        with patch(
+            "httpx.AsyncClient.post", side_effect=[self._rejected(status_code), self._success()]
+        ) as mock_post:
+            assert await _complete(service, path) == "ok"
+
+        first, second = (call.kwargs["json"] for call in mock_post.call_args_list)
+        assert first["max_tokens"] == service.settings.ai_max_tokens
+        assert "max_completion_tokens" not in first
+        assert second["max_completion_tokens"] == service.settings.ai_max_tokens
+        assert "max_tokens" not in second
+        # Dropping it would also make the text path's temperature invalid on these models.
+        assert second["reasoning_effort"] == "none"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["text", "vision"])
+    async def test_recovers_when_reasoning_effort_is_rejected_too(self, path):
+        service = AIService()
+        service.settings = service.settings.model_copy(
+            update={"ai_max_retries": 1, "ai_reasoning_effort": "none"}
+        )
+        effort_rejected = _mock_response(
+            {"error": {"message": "Unsupported value: 'reasoning_effort' does not support 'none'"}},
+            status_code=400,
+        )
+
+        with patch(
+            "httpx.AsyncClient.post",
+            side_effect=[self._rejected(), effort_rejected, self._success()],
+        ) as mock_post:
+            assert await _complete(service, path) == "ok"
+
+        last = mock_post.call_args_list[-1].kwargs["json"]
+        assert "max_completion_tokens" in last
+        assert "max_tokens" not in last
+        assert "reasoning_effort" not in last
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["text", "vision"])
+    async def test_too_large_value_does_not_switch_parameter(self, path):
+        service = AIService()
+        too_large = _mock_response(
+            {
+                "error": {
+                    "message": "max_tokens is too large: 200000. This model supports at most "
+                    "16384 completion tokens, whereas you provided 200000.",
+                    "param": "max_tokens",
+                    "code": "invalid_value",
+                }
+            },
+            status_code=400,
+        )
+
+        with (
+            patch("httpx.AsyncClient.post", return_value=too_large) as mock_post,
+            patch("app.services.ai_service.asyncio.sleep", new=AsyncMock()),
+            pytest.raises(httpx.HTTPStatusError),
+        ):
+            await _complete(service, path)
+
+        bodies = [call.kwargs["json"] for call in mock_post.call_args_list]
+        assert len(bodies) == service.settings.ai_max_retries
+        assert all("max_tokens" in body for body in bodies)
+        assert all("max_completion_tokens" not in body for body in bodies)
+
+    @pytest.mark.asyncio
+    async def test_tagging_recovers_from_logprobs_403_then_max_tokens_400(self):
+        service = AIService()
+        service.settings = service.settings.model_copy(update={"ai_reasoning_effort": "none"})
+        logprobs_rejected = _mock_response(
+            {
+                "error": {
+                    "message": "You are not allowed to request logprobs from this model",
+                    "type": "invalid_request_error",
+                    "param": None,
+                    "code": None,
+                }
+            },
+            status_code=403,
+        )
+
+        with patch(
+            "httpx.AsyncClient.post",
+            side_effect=[logprobs_rejected, self._rejected(), self._success()],
+        ) as mock_post:
+            content, error, _ = await service._call_with_fallback(
+                [{"role": "user", "content": "tag this"}], "tags", request_logprobs=True
+            )
+
+        assert (content, error) == ("ok", None)
+        last = mock_post.call_args_list[-1].kwargs["json"]
+        assert "logprobs" not in last
+        assert "max_completion_tokens" in last
+        assert last["reasoning_effort"] == "none"
+
+    @pytest.mark.asyncio
+    async def test_unrelated_403_is_not_retried_without_logprobs(self):
+        service = AIService()
+        forbidden = _mock_response({"error": {"message": "Forbidden"}}, status_code=403)
+
+        with (
+            patch("httpx.AsyncClient.post", return_value=forbidden) as mock_post,
+            patch("app.services.ai_service.asyncio.sleep", new=AsyncMock()),
+        ):
+            _, error, _ = await service._call_with_fallback(
+                [{"role": "user", "content": "tag this"}], "tags", request_logprobs=True
+            )
+
+        assert isinstance(error, httpx.HTTPStatusError)
+        assert all("logprobs" in call.kwargs["json"] for call in mock_post.call_args_list)
 
 
 class TestCodedFailures:

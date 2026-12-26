@@ -232,6 +232,9 @@
       "imageReplaced": "Immagine sostituita",
       "imageRotateError": "Rotazione immagine fallita",
       "imageRotated": "Immagine ruotata",
+      "imageAddedHint": "Rianalizza perché l'IA tenga conto anche della nuova foto.",
+      "imageAddedBusyHint": "Questo capo è ancora in elaborazione, quindi l'IA potrebbe non vedere la nuova foto. Rianalizzalo quando ha finito.",
+      "reanalyze": "Rianalizza",
       "markWashed": "Segna come lavato",
       "originalRestoreError": "Ripristino dell’immagine originale fallito",
       "originalRestored": "Immagine originale ripristinata",
@@ -263,7 +266,7 @@
     "replaceAnalysis": {
       "alreadyQueued": "Questo capo è già in analisi, quindi non è stato sostituito nulla. Riprova quando ha finito.",
       "confirm": "Rianalizza e sostituisci",
-      "description": "L'IA guarda di nuovo la foto e sostituisce le sue stime precedenti. I tag che hai modificato tu vengono mantenuti. Alcune modifiche fatte con versioni precedenti non sono state registrate, quindi possono essere sostituite.",
+      "description": "L'IA guarda di nuovo le foto e sostituisce le sue stime precedenti. I tag che hai modificato tu vengono mantenuti. Alcune modifiche fatte con versioni precedenti non sono state registrate, quindi possono essere sostituite.",
       "title": "Rianalizzare e sostituire i tag IA?"
     },
     "subtype": "Sottotipo",
