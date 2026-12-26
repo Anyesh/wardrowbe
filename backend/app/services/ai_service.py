@@ -7,7 +7,7 @@ import math
 import re
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Literal
+from typing import BinaryIO, Literal
 
 import httpx
 from PIL import Image, ImageOps
@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from app.config import get_settings
 from app.services.garment_detector import DETECTION_EXAMPLE, DetectedGarment, parse_detection
+from app.services.photo_grouping import parse_groups
 from app.utils.errors import Coded
 from app.utils.garment_vocabulary import (
     COLORS,
@@ -95,6 +96,7 @@ TAGGING_PROMPT = render_tagging_prompt(load_prompt("clothing_analysis"))
 DESCRIPTION_PROMPT = load_prompt("clothing_description")
 # Appended to both analysis prompts when an item has extra photos (back, fabric, label).
 MULTI_VIEW_PROMPT = load_prompt("multi_view")
+GROUPING_PROMPT = load_prompt("photo_grouping")
 DETECTION_PROMPT = render_tagging_prompt(load_prompt("garment_detection")).replace(
     "<<EXAMPLE>>", json.dumps(DETECTION_EXAMPLE)
 )
@@ -416,7 +418,9 @@ class AIService:
             headers["Authorization"] = f"Bearer {self.api_key}"
         return headers
 
-    def _preprocess_image(self, image_path: str | Path, max_size: int = MAIN_PHOTO_MAX_PX) -> str:
+    def _preprocess_image(
+        self, image_path: str | Path | BinaryIO, max_size: int = MAIN_PHOTO_MAX_PX
+    ) -> str:
         """
         Preprocess image for AI analysis.
         Returns base64-encoded JPEG string.
@@ -839,6 +843,43 @@ class AIService:
         if content is None:
             raise error or AIUnusableResponseError("AI returned nothing usable")
         return parse_detection(content)
+
+    async def group_photos(self, photos: Sequence[bytes | None]) -> list[list[int]]:
+        """Positions of the photos that show the same garment, one list per garment with its main
+        photo first. A photo that is None or cannot be read is a group of its own.
+
+        Raises when no endpoint could be reached or the answer was unreadable.
+        """
+        readable: list[tuple[int, str]] = []
+        for position, photo in enumerate(photos):
+            if photo is None:
+                continue
+            try:
+                encoded = await asyncio.to_thread(self._preprocess_image, io.BytesIO(photo))
+            except Exception as e:
+                logger.warning(f"Leaving photo {position + 1} out of the grouping: {e}")
+                continue
+            readable.append((position, encoded))
+        if len(readable) < 2:
+            return [[position] for position in range(len(photos))]
+
+        parts: list[dict] = []
+        for number, (_, encoded) in enumerate(readable, start=1):
+            parts += [{"type": "text", "text": f"Photo {number}:"}, _image_part(encoded)]
+        content, error, _ = await self._call_with_fallback(
+            [{"role": "system", "content": GROUPING_PROMPT}, {"role": "user", "content": parts}],
+            "photo grouping",
+        )
+        if content is None:
+            raise error or AIUnusableResponseError("AI returned nothing usable")
+        groups = parse_groups(content, len(readable))
+        if groups is None:
+            raise AIUnusableResponseError(f"AI returned no photo groups: {content[:200]}")
+
+        found = [[readable[index][0] for index in group] for group in groups]
+        sent = {position for position, _ in readable}
+        alone = [[position] for position in range(len(photos)) if position not in sent]
+        return sorted(found + alone, key=min)
 
     async def check_health(self) -> dict:
         """Check health of all configured AI endpoints."""

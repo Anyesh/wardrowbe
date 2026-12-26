@@ -7,8 +7,8 @@
     "brandInputPlaceholder": "例如：优衣库",
     "brandPlaceholder": "品牌",
     "bulk": {
-      "allFailed": "全部 {count, plural, one {# 件单品} other {# 件单品}} 上传失败",
-      "allSuccess": "{count, plural, one {# 件单品上传成功} other {# 件单品上传成功}}",
+      "allFailed": "全部 {count, plural, one {# 张照片} other {# 张照片}} 上传失败",
+      "allSuccess": "{count, plural, one {# 张照片上传成功} other {# 张照片上传成功}}",
       "clearAll": "全部清除",
       "discardConfirm": {
         "discard": "放弃",
@@ -17,13 +17,27 @@
         "singleImage": "已选择 1 张图片，关闭此对话框将会丢失。",
         "title": "放弃选中的图片？"
       },
+      "groups": {
+        "summary": "{photos, plural, other {# 张照片}} · {items, plural, other {# 件单品}}",
+        "suggest": "AI 分组",
+        "suggesting": "正在比较照片...",
+        "hint": "点选同一件衣服的照片，再合并。第一张会作为主图。",
+        "grouped": "已分成 {count, plural, other {# 件单品}}，上传前请检查一下分组。",
+        "noneFound": "没有发现属于同一件衣服的照片，你仍可以自己合并。",
+        "itemLabel": "第 {number} 件，{count, plural, other {# 张照片}}",
+        "mainPhoto": "主图",
+        "selected": "{count, plural, other {已选 # 张}}",
+        "merge": "合并为一件",
+        "separate": "拆开",
+        "setMain": "设为主图",
+        "remove": "移除",
+        "tooMany": "每件单品最多 {limit} 张照片。"
+      },
       "hint": "所有单品将由 AI 自动打标签，你可以稍后编辑详情。",
-      "imageCount": "{count, plural, one {已选择 # 张图片} other {已选择 # 张图片}}",
-      "partial": "{success} 件上传成功，{failed} 件失败",
+      "partial": "{success} 张上传成功，{failed} 张失败",
       "queued": "{count, plural, one {# 张照片已排队等待上传} other {# 张照片已排队等待上传}}",
-      "removeImage": "移除 {name}",
-      "resultFailed": "{count, plural, one {# 件单品上传失败} other {# 件单品上传失败}}",
-      "resultSuccess": "{total} 件中 {success} 件上传成功",
+      "resultFailed": "{count, plural, one {# 张照片上传失败} other {# 张照片上传失败}}",
+      "resultSuccess": "{total} 张中 {success} 张上传成功",
       "skipAi": "跳过 AI 分析（使用占位值添加，稍后编辑详情）",
       "uploadButton": "{count, plural, one {上传 # 件单品} other {上传 # 件单品}}",
       "uploadError": "上传单品失败，请重试。",
@@ -398,6 +412,7 @@
       "tooLargeForServer": "{name} 太大，服务器无法接收",
       "unsupportedFormat": "{name} 的格式不受支持（支持 JPEG、PNG、WebP、HEIC）",
       "duplicate": "{name} 已在你的衣橱中",
+      "mainPhotoDuplicate": "{name} 没有上传，因为这件单品的主图已在你的衣橱中",
       "generic": "{name} 无法上传"
     }
   },

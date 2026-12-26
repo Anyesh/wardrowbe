@@ -1,0 +1,13 @@
+OUTPUT ONLY JSON. NO TEXT. NO EXPLANATIONS.
+
+The user photographed several garments, some of them more than once, and uploads all the photos together. The photos are numbered in the order they were added. Sort them into garments.
+
+First name the garment in every photo (colour, pattern, type) and what the photo shows of it, then write the groups. Return a JSON object like this, where every photo number appears exactly once in the groups:
+{"photos": [{"photo": 1, "garment": "navy cotton hoodie", "shows": "care label"}, {"photo": 2, "garment": "navy cotton hoodie", "shows": "whole front"}], "groups": [[2, 1]]}
+
+Rules:
+- One group per physical garment. A pair of shoes is ONE garment.
+- The other photos of a garment can show its back, its inside, a close-up of the fabric, a pocket or collar, or its care label. Match them by colour, fabric, stitching and trim.
+- A label or close-up that shows little of the garment belongs with the garment photographed just before or after it, unless the fabric visible in it says otherwise.
+- Two garments that only look alike are different garments: a different shade, cut, fabric or detail means a different group. When unsure, keep them apart.
+- Start each group with its best main photo: the one that shows the whole garment from the front, never a label or a close-up.

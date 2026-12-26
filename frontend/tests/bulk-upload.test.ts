@@ -20,6 +20,7 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 class FakeXhr {
   static queue: Array<{ status: number; body: unknown }> = []
   static sentImageCounts: number[] = []
+  static sentGroupKeys: string[][] = []
   upload = { addEventListener: () => {} }
   status = 0
   responseText = ''
@@ -31,6 +32,7 @@ class FakeXhr {
   }
   send(body: FormData) {
     FakeXhr.sentImageCounts.push(body.getAll('images').length)
+    FakeXhr.sentGroupKeys.push((body as FormData).getAll('group_keys').map(String))
     const next = FakeXhr.queue.shift()
     if (!next) throw new Error('FakeXhr.queue exhausted')
     this.status = next.status
@@ -96,6 +98,7 @@ describe('uploadFilesWithinServerLimit', () => {
     originalXhr = globalThis.XMLHttpRequest
     FakeXhr.queue = []
     FakeXhr.sentImageCounts = []
+    FakeXhr.sentGroupKeys = []
     // @ts-expect-error - test double stands in for the real constructor
     globalThis.XMLHttpRequest = FakeXhr
   })
@@ -232,6 +235,7 @@ describe('useBulkCreateItems', () => {
     originalXhr = globalThis.XMLHttpRequest
     FakeXhr.queue = []
     FakeXhr.sentImageCounts = []
+    FakeXhr.sentGroupKeys = []
     // @ts-expect-error - test double stands in for the real constructor
     globalThis.XMLHttpRequest = FakeXhr
   })
@@ -262,6 +266,33 @@ describe('useBulkCreateItems', () => {
 
     expect(FakeXhr.sentImageCounts).toEqual([2, 1])
     expect(outcome?.unprotected?.successful).toBe(3)
+  })
+
+  it('keeps the photos of an item in one request, whether the limit is known or reported by a refusal', async () => {
+    const files = ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg'].map((name) => new File(['x'], name))
+    const groupKeys = [undefined, 'g', 'g', 'g']
+    const refusal = { status: 400, body: { error_code: 'BULK_LIMIT_EXCEEDED', params: { limit: 2 } } }
+    const accepted = [
+      { status: 201, body: successBody(['a.jpg']) },
+      { status: 201, body: successBody(['b.jpg', 'c.jpg', 'd.jpg']) },
+    ]
+
+    for (const [features, answers] of [
+      [{ background_removal: false, max_bulk_upload_count: 2 }, accepted],
+      [undefined, [refusal, ...accepted]],
+    ] as const) {
+      FakeXhr.sentGroupKeys = []
+      FakeXhr.queue.push(...answers)
+      const { result } = renderWith(clientWithFeatures(features))
+
+      let outcome: Awaited<ReturnType<typeof result.current.mutateAsync>> | undefined
+      await act(async () => {
+        outcome = await result.current.mutateAsync({ files, groupKeys })
+      })
+
+      expect(FakeXhr.sentGroupKeys.slice(-2)).toEqual([[], ['g', 'g', 'g']])
+      expect(outcome?.unprotected?.results.map((r) => r.filename)).toEqual(files.map((f) => f.name))
+    }
   })
 
   it('falls back to the default chunk when the features request fails', async () => {

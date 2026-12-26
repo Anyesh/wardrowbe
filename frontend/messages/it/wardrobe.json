@@ -7,8 +7,8 @@
     "brandInputPlaceholder": "es., J.Crew",
     "brandPlaceholder": "Marca",
     "bulk": {
-      "allFailed": "Impossibile caricare {count, plural, one {# capo} other {tutti i # capi}}",
-      "allSuccess": "{count, plural, one {# capo caricato con successo} other {# capi caricati con successo}}",
+      "allFailed": "Impossibile caricare {count, plural, one {# foto} other {tutte le # foto}}",
+      "allSuccess": "{count, plural, one {# foto caricata con successo} other {# foto caricate con successo}}",
       "clearAll": "Cancella tutto",
       "discardConfirm": {
         "discard": "Scarta",
@@ -17,13 +17,27 @@
         "singleImage": "1 immagine selezionata che andrà persa se chiudi questa finestra di dialogo.",
         "title": "Scartare le immagini selezionate?"
       },
+      "groups": {
+        "summary": "{photos, plural, one {# foto} other {# foto}} · {items, plural, one {# capo} other {# capi}}",
+        "suggest": "Raggruppa con l'IA",
+        "suggesting": "Confronto delle foto...",
+        "hint": "Seleziona le foto dello stesso capo, poi uniscile. La prima diventa quella principale.",
+        "grouped": "Foto divise in {count, plural, one {# capo} other {# capi}}. Controlla i gruppi prima di caricare.",
+        "noneFound": "Nessuna foto dello stesso capo trovata. Puoi comunque unirle tu.",
+        "itemLabel": "Capo {number}, {count, plural, one {# foto} other {# foto}}",
+        "mainPhoto": "Principale",
+        "selected": "{count, plural, one {# foto selezionata} other {# foto selezionate}}",
+        "merge": "Stesso capo",
+        "separate": "Separa",
+        "setMain": "Imposta come principale",
+        "remove": "Rimuovi",
+        "tooMany": "Un capo può avere fino a {limit} foto."
+      },
       "hint": "Tutti i capi saranno etichettati automaticamente dall'IA. Potrai modificare i dettagli in seguito.",
-      "imageCount": "{count, plural, one {# immagine selezionata} other {# immagini selezionate}}",
-      "partial": "{success} caricati, {failed} falliti",
+      "partial": "{success} caricate, {failed} fallite",
       "queued": "{count, plural, one {# foto in coda per il caricamento} other {# foto in coda per il caricamento}}",
-      "removeImage": "Rimuovi {name}",
-      "resultFailed": "{count, plural, one {# capo fallito} other {# capi falliti}}",
-      "resultSuccess": "{success} di {total} caricati con successo",
+      "resultFailed": "{count, plural, one {# foto fallita} other {# foto fallite}}",
+      "resultSuccess": "{success} di {total} caricate con successo",
       "skipAi": "Salta l’analisi IA (aggiungi con valori segnaposto, modifica i dettagli in seguito)",
       "uploadButton": "{count, plural, one {Carica # capo} other {Carica # capi}}",
       "uploadError": "Caricamento dei capi fallito. Riprova.",
@@ -398,6 +412,7 @@
       "tooLargeForServer": "{name} è troppo grande perché il server lo accetti",
       "unsupportedFormat": "{name} non è in un formato supportato (JPEG, PNG, WebP o HEIC)",
       "duplicate": "{name} è già nel tuo guardaroba",
+      "mainPhotoDuplicate": "{name} non è stata caricata perché la foto principale del capo è già nel tuo guardaroba",
       "generic": "Impossibile caricare {name}"
     }
   },

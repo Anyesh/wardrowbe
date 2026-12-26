@@ -31,6 +31,8 @@ function failureMessage(
       return t('failure.unsupportedFormat', { name });
     case 'duplicate':
       return t('failure.duplicate', { name });
+    case 'main_photo_duplicate':
+      return t('failure.mainPhotoDuplicate', { name });
     default:
       return t('failure.generic', { name });
   }
