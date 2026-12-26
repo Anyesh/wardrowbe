@@ -1,0 +1,102 @@
+{
+  "channels": {
+    "addChannel": "Kanal Ekle",
+    "addFailed": "Kanal eklenemedi",
+    "channelAdded": "Kanal eklendi",
+    "channelDeleted": "Kanal silindi",
+    "channelDisabled": "Kanal devre dışı",
+    "channelEnabled": "Kanal etkin",
+    "channelType": "Kanal Türü",
+    "deleteChannel": "Kanalı sil",
+    "deleteConfirm": {
+      "description": "Bu bildirim kanalı kaldırılacak ve üzerinden gönderilen tüm bildirimler duracak.",
+      "title": "Bildirim Kanalı Silinsin mi?"
+    },
+    "description": "Günlük kombin önerilerini almak için kanal ekle",
+    "dialog": {
+      "description": "Kombin önerilerini almak için yeni bir yol ayarla.",
+      "title": "Bildirim Kanalı"
+    },
+    "fields": {
+      "accessToken": "Erişim Anahtarı",
+      "emailAddress": "E-posta Adresi *",
+      "serverUrl": "Sunucu Adresi",
+      "topic": "Konu *",
+      "webhookUrl": "Webhook Adresi *"
+    },
+    "helpers": {
+      "accessTokenOptional": "ntfy sunucun kimlik doğrulama kullanıyorsa gerekli",
+      "accessTokenServerDefault": "Bu sunucuda ayarlı erişim anahtarını kullanmak için boş bırak",
+      "mattermostWebhook": "Mattermost ayarlarından bir gelen webhook oluştur",
+      "topicSubscribe": "ntfy uygulamanda bu konuya abone ol"
+    },
+    "invalidConfig": "Geçersiz ayarlar",
+    "invalidConfigHint": "Bu ayarlar artık kabul edilmiyor, bu yüzden bu kanaldan hiçbir şey gönderilmiyor. Kanalı silip yeniden ekle.",
+    "mobileAppRegistered": "Mobil uygulamadan kaydedildi",
+    "noChannels": "Yapılandırılmış bildirim kanalı yok",
+    "noChannelsDesc": "Kombin önerileri almaya başlamak için bir kanal ekle",
+    "placeholders": {
+      "accessToken": "tk_...",
+      "emailAddress": "sen@ornek.com"
+    },
+    "priority": "Öncelik {level}",
+    "test": "Test",
+    "testFailed": "Test bildirimi gönderilemedi",
+    "testSent": "Test bildirimi gönderildi",
+    "title": "Bildirim Kanalları",
+    "types": {
+      "email": "E-posta",
+      "expo_push": "Mobil Uygulama Bildirimi",
+      "mattermost": "Mattermost",
+      "ntfy": "ntfy Anlık Bildirimleri"
+    },
+    "validation": {
+      "emailRequired": "E-posta adresi gerekli",
+      "topicRequired": "ntfy için konu gerekli",
+      "webhookRequired": "Mattermost için webhook adresi gerekli"
+    },
+    "webhookConfigured": "Webhook ayarlandı"
+  },
+  "days": {
+    "friday": "Cuma",
+    "monday": "Pazartesi",
+    "saturday": "Cumartesi",
+    "sunday": "Pazar",
+    "thursday": "Perşembe",
+    "tuesday": "Salı",
+    "wednesday": "Çarşamba"
+  },
+  "deleteFailed": "Silinemedi",
+  "schedule": {
+    "addFailed": "Plan eklenemedi",
+    "addSchedule": "Plan Ekle",
+    "aiOff": "Bu kombinleri seçen yerleşik yapay zekâ bu sunucuda kapalı. Tekrar açılana kadar bu planlar hiçbir şey göndermez.",
+    "dayLabel": "Gün",
+    "deleteConfirm": {
+      "description": "Bu gönderim planı kaldırılacak.",
+      "title": "Plan Silinsin mi?"
+    },
+    "deleteSchedule": "Planı sil",
+    "description": "Her gün kombin önerilerini ne zaman almak istediğini ayarla",
+    "dialogDescription": "Kombin önerilerini ne zaman almak istediğini ayarla.",
+    "noSchedules": "Yapılandırılmış plan yok",
+    "noSchedulesDesc": "Günlük kombin önerileri almak için bir plan ekle",
+    "notifyDayBefore": "Bir gün önce bildir",
+    "notifyDayBeforeDesc": "Bildirimi bir önceki akşam, ertesi günün hava tahminiyle al",
+    "notifyDayBeforeInfo": "{outfitDay} kombinin için bildirimi {notifyDay} {time} saatinde alacaksın.",
+    "notifyDayEvening": "{day} akşamı",
+    "occasionLabel": "Ortam",
+    "scheduleAdded": "Plan eklendi",
+    "scheduleDeleted": "Plan silindi",
+    "scheduleDisabled": "Plan devre dışı",
+    "scheduleEnabled": "Plan etkin",
+    "summary": "{time} - {occasion}",
+    "timeLabel": "Saat",
+    "title": "Gönderim Planı",
+    "willNotifyDayBefore": "Bir gün önce bildirilecek",
+    "willNotifySameDay": "Aynı gün bildirilecek"
+  },
+  "subtitle": "Kombin önerilerini nasıl ve ne zaman alacağını ayarla",
+  "title": "Bildirimler",
+  "updateFailed": "Güncellenemedi"
+}

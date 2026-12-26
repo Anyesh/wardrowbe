@@ -1,0 +1,67 @@
+{
+  "familyFeed": {
+    "browse": "Aile Kombinlerine Göz At",
+    "description": "Ailenin ne giydiğini gör ve kombinlerini puanla",
+    "memberCount": "{count, plural, one {{name} · {count} üye} other {{name} · {count} üye}}",
+    "title": "Aile Kombinleri"
+  },
+  "insights": {
+    "empty": "Kişisel öngörüleri görmek için daha fazla parça ekle ve kombin oluştur!",
+    "title": "Öngörüler"
+  },
+  "layout": {
+    "loading": "Gardırobun yükleniyor..."
+  },
+  "nextScheduled": {
+    "comingUp": "Yaklaşan",
+    "dayAtTime": "{day} {time}",
+    "noSchedules": "Planlanmış bir şey yok",
+    "occasionOutfit": "{occasion} kombini",
+    "setUpSchedule": "Plan Oluştur",
+    "title": "Sıradaki Plan",
+    "today": "Bugün",
+    "tomorrow": "Yarın"
+  },
+  "notifications": {
+    "activeCount": "{total} kanaldan {active} tanesi etkin",
+    "addChannel": "Kanal Ekle",
+    "configure": "Yapılandır",
+    "noChannels": "Yapılandırılmış kanal yok",
+    "title": "Bildirimler"
+  },
+  "pendingOutfits": {
+    "acceptFailed": "Kombin kabul edilemedi",
+    "acceptLabel": "Kombini kabul et",
+    "accepted": "Kombin kabul edildi",
+    "allCaughtUp": "Hepsi Tamam",
+    "dismissFailed": "Kombin geçilemedi",
+    "dismissLabel": "Kombini geç",
+    "dismissed": "Kombin geçildi",
+    "lookbook": "Kombin Albümü",
+    "noPending": "Yanıtını bekleyen kombin yok",
+    "title": "Bekleyen Kombinler"
+  },
+  "quickActions": {
+    "addNewItem": "Gardıroba Ekle",
+    "description": "Başlamak için sık kullanılan işler",
+    "getOutfitSuggestion": "Kombin Önerisi Al",
+    "title": "Hızlı İşlemler"
+  },
+  "subtitle": "Gardırobunda neler oluyor",
+  "userFallback": "Kullanıcı",
+  "weather": {
+    "feelsLike": "hissedilen {temp}",
+    "getOutfitSuggestion": "Kombin Önerisi Al",
+    "locationNotSet": "Konum ayarlanmamış",
+    "rainChance": "%{percent} yağmur ihtimali",
+    "setLocation": "Konum Ayarla",
+    "title": "Bugünün Havası"
+  },
+  "weeklySummary": {
+    "accepted": "kabul edildi",
+    "avgRatingValue": "Ort. puan: {rating}/5",
+    "outfits": "kombin",
+    "title": "Bu Hafta"
+  },
+  "welcomeBack": "Tekrar hoş geldin, {name}"
+}

@@ -1,0 +1,191 @@
+{
+  "bulkActions": {
+    "deleteError": "Kombinler silinemedi",
+    "deletePartialFailed": "{count, plural, one {# kombin silinemedi} other {# kombin silinemedi}}",
+    "deleteSuccess": "{count, plural, one {# kombin silindi} other {# kombin silindi}}",
+    "select": "Seç"
+  },
+  "bulkDelete": {
+    "confirmDescription": "Seçili kombinler kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "confirmTitle": "{count, plural, one {# kombin silinsin mi?} other {# kombin silinsin mi?}}",
+    "confirmTitleAll": "{count, plural, one {Kombin silinsin mi?} other {# kombinin tümü silinsin mi?}}"
+  },
+  "calendar": {
+    "legendOnDemand": "İstek üzerine",
+    "legendScheduled": "Planlı",
+    "monthlyCount": "Bu ay {count, plural, one {# kombin} other {# kombin}}",
+    "nextMonth": "Sonraki ay",
+    "noOutfitsOnDay": "Bu günde kombin yok",
+    "outfitCount": "{count, plural, one {# kombin} other {# kombin}}",
+    "previousMonth": "Önceki ay",
+    "weekDays": {
+      "fri": "Cu",
+      "mon": "Pt",
+      "sat": "Ct",
+      "sun": "Pz",
+      "thu": "Pe",
+      "tue": "Sa",
+      "wed": "Ça"
+    }
+  },
+  "canvas": {
+    "empty": "Kombinini kurmaya başlamak için aşağıdaki parçalara dokun",
+    "removeItem": "{name} parçasını kaldır"
+  },
+  "cards": {
+    "ai": "AI",
+    "external": "Harici",
+    "lookbookTemplate": "Albüm şablonu",
+    "outfitFallback": "{occasion} kombini",
+    "pairing": "Eşleşme",
+    "replacement": "Yerine giyilen",
+    "studio": "Stüdyo",
+    "wearSummary": "{count, plural, =0 {Henüz giyilmedi} one {Bir kez giyildi, son {date}} other {# kez giyildi, son {date}}}",
+    "woreInsteadFallback": "{occasion} (yerine giyilen)",
+    "worn": "Giyildi"
+  },
+  "cloneToLookbook": {
+    "defaultName": "{occasion} · {date}",
+    "description": "Bu görünüme bir ad ver, sonra kolayca bulup tekrar giyebilesin.",
+    "errorEmpty": "Lütfen bir ad gir",
+    "name": "Ad",
+    "namePlaceholder": "Pazar kahvaltısı",
+    "saveError": "Albüme kaydedilemedi",
+    "saved": "Albüme kaydedildi",
+    "title": "Albüme kaydet"
+  },
+  "detail": {
+    "addedToToday": "Bugüne eklendi",
+    "backToOutfits": "Kombinlere Dön",
+    "deleteConfirm": "Bu kombin silinsin mi? Bu işlem geri alınamaz.",
+    "deleteError": "Silinemedi",
+    "deleted": "Kombin silindi",
+    "items": "Parçalar ({count})",
+    "lookbookTemplate": "Albüm şablonu",
+    "notWornYet": "Bu görünüm henüz giyilmedi. Kaydetmek için \"Bugün giy\"e tıkla.",
+    "saveToLookbook": "Albüme kaydet",
+    "seeAll": "Tümünü gör",
+    "stylingTip": "İpucu:",
+    "undated": "Tarihsiz",
+    "wearToday": "Bugün giy",
+    "wearTodayError": "Bugün giyildi olarak işaretlenemedi",
+    "wornCount": "{count, plural, one {Bir kez giyildi} other {# kez giyildi}}",
+    "wornOnAnotherDay": "Başka bir gün giyildi",
+    "logWear": "Giydim",
+    "wearLogged": "Giyim kaydedildi"
+  },
+  "details": {
+    "addedItems": "Yapay zekâdan {count, plural, one {# parça} other {# parça}} eklendi",
+    "aiAssistError": "Önce en az bir parça ve bir ortam seç",
+    "aiFailed": "Yapay zekâ yardımı başarısız oldu",
+    "aiNoSuggestions": "Yapay zekânın önerecek yeni parçası yoktu",
+    "aiThinking": "Yapay zekâ düşünüyor...",
+    "letAiFinish": "Gerisini yapay zekâ tamamlasın",
+    "name": "Ad",
+    "namePlaceholder": "Pazar kahvaltısı",
+    "nameRequired": "(albüm için gerekli)",
+    "required": "gerekli",
+    "occasion": "Ortam",
+    "pickOccasion": "Kaydetmeden önce bir ortam seç.",
+    "season": "Mevsim",
+    "skippedItem": "{name} atlandı: o yeri zaten {other} kullanıyor",
+    "warnings": {
+      "multipleBottoms": "Birden fazla alt seçildi.",
+      "noBottoms": "Alt seçilmedi.",
+      "noFootwear": "Ayakkabı seçilmedi.",
+      "noTop": "Üst seçilmedi."
+    }
+  },
+  "empty": {
+    "ai": "Henüz yapay zekâ önerisi yok.",
+    "all": "Henüz kombin yok. İlk görünümünü oluştur!",
+    "myLooks": "Henüz albüm şablonu yok.",
+    "notWorn": "Albümde giyilmemiş görünüm yok.",
+    "pairings": "Henüz eşleşme yok.",
+    "replacements": "Henüz yerine giyilen kombin yok.",
+    "worn": "Henüz giyilmiş kombin yok."
+  },
+  "filters": {
+    "ai": "AI",
+    "all": "Tümü",
+    "anySeason": "Tüm mevsimler",
+    "lookbook": "Albüm",
+    "notWorn": "Henüz giyilmedi",
+    "pairings": "Eşleşmeler",
+    "replacements": "Yerine giyilenler",
+    "season": "Mevsim",
+    "worn": "Giyildi"
+  },
+  "itemPicker": {
+    "loadingMore": "Daha fazlası yükleniyor...",
+    "noItems": "Parça bulunamadı",
+    "noMatch": "Aramana uyan parça yok",
+    "search": "Gardıropta ara...",
+    "showingAll": "{count, plural, one {# parça gösteriliyor} other {# parçanın tümü gösteriliyor}}"
+  },
+  "lineage": {
+    "fromLookbook": "Albümündeki {name} kaydından",
+    "replaces": "{occasion} önerisinin yerine",
+    "replacesWithDate": "{date} tarihli {occasion} önerisinin yerine"
+  },
+  "loadError": "Kombinler yüklenemedi",
+  "loadMore": "Daha fazla yükle",
+  "new": {
+    "discardChanges": "Değişiklikleri sil",
+    "draft": {
+      "found": "Son oturumundan kaydedilmemiş bir taslağın var. Devam edilsin mi?",
+      "resume": "Devam et",
+      "startFresh": "Baştan başla"
+    },
+    "editOutfit": "Kombini Düzenle",
+    "errors": {
+      "backToOutfits": "Kombinlere dön",
+      "cannotEdit": "Bu kombini düzenleyemezsin",
+      "couldNotLoad": "Bu kombin yüklenemedi",
+      "couldNotLoadDesc": "Oturumunun süresi dolmuş olabilir ya da bu kombin başka bir hesaba ait.",
+      "genericError": "Bu kombin yüklenirken bir sorun oluştu. Bağlantını kontrol edip tekrar dene.",
+      "notFound": "Kombin bulunamadı",
+      "notFoundDesc": "Bu kombin artık yok. Başka bir sekmeden ya da cihazdan silinmiş olabilir."
+    },
+    "nameRequired": "Kaydetmeden önce albüm kaydına bir ad ver",
+    "outfitUpdated": "Kombin güncellendi",
+    "saveChanges": "Değişiklikleri Kaydet",
+    "saveError": "Kombin kaydedilemedi",
+    "saveToLookbook": "Albüme Kaydet",
+    "savedAndMarkedWorn": "Kaydedildi ve giyildi olarak işaretlendi",
+    "savedToLookbook": "Albüme kaydedildi",
+    "studio": "Stüdyo",
+    "tabs": {
+      "canvas": "Tuval",
+      "details": "Ayrıntılar",
+      "emptyWardrobe": "Gardırobunda henüz parça yok. Önce parça ekle.",
+      "yourWardrobe": "Gardırobun"
+    },
+    "validation": {
+      "needItem": "En az bir parça seç",
+      "needItemAndOccasion": "En az bir parça ve bir ortam seç",
+      "needOccasion": "Bir ortam seç"
+    },
+    "wearToday": "Bugün Giy",
+    "worn": {
+      "backToOutfit": "Kombine dön",
+      "description": "Giyilmiş kombinler giyim geçmişinin parçası olduğu için düzenlenemez.",
+      "saveAsNew": "Yeni olarak kaydet",
+      "title": "Bu kombin giyildi"
+    }
+  },
+  "newOutfit": "Yeni Kombin",
+  "search": "Albümde ara...",
+  "sort": {
+    "label": "Albümü sırala",
+    "leastWorn": "En az giyilen",
+    "newest": "En yeni",
+    "wornLongestAgo": "En uzun süredir giyilmeyen"
+  },
+  "subtitle": "Görünümlerin, giydiğin kombinler ve yapay zekâ önerileri",
+  "title": "Kombinler",
+  "totalCount": "Toplam {count}",
+  "viewCalendar": "Takvim",
+  "viewList": "Liste",
+  "viewToggle": "Görünümü değiştir"
+}

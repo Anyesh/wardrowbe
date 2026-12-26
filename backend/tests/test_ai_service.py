@@ -47,6 +47,7 @@ class TestLocalizedDescription:
             ("fr", "French"),
             ("de", "German"),
             ("it", "Italian"),
+            ("tr", "Turkish"),
         ],
     )
     @pytest.mark.asyncio
