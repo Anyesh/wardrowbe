@@ -5,12 +5,13 @@ import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { invalidatePrimaryImageQueries } from '@/lib/hooks/cache-invalidation';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { processingPollInterval } from '@/lib/hooks/query-timing';
 import { useFeatures } from '@/lib/hooks/use-features';
 import { useRemoveBackground } from '@/lib/hooks/use-items';
+import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import type { StudioItem } from '@/lib/studio/editor-state';
 import type { Item } from '@/lib/types';
 
@@ -40,6 +41,7 @@ export function useBoardBackgroundRemoval(
   onFailed?: (itemId: string) => void
 ) {
   const t = useTranslations('outfits.canvas');
+  const typeLabel = useTypeLabel();
   const { data: features } = useFeatures();
   const removeBackground = useRemoveBackground();
   const queryClient = useQueryClient();
@@ -52,6 +54,7 @@ export function useBoardBackgroundRemoval(
       queryFn: () => api.get<Item>(`/items/${id}`),
       refetchInterval: processingPollInterval(true),
       refetchIntervalInBackground: true,
+      meta: { toastsOwnErrors: true },
     })),
   });
 
@@ -65,11 +68,11 @@ export function useBoardBackgroundRemoval(
   reportFailure.current = onFailed;
 
   useEffect(() => {
-    results.forEach(({ data: item, isError }, index) => {
+    results.forEach(({ data: item, error }, index) => {
       const id = ids[index];
-      // The item can no longer be read (deleted, or the server is unreachable): stop waiting
-      // for it, so that it does not hold the save.
-      if (isError && removals[id]) {
+      // The item is gone: stop waiting for it, so that it does not hold the save. Any other
+      // failed poll says nothing about the job, which may still be running.
+      if (error instanceof ApiError && error.status === 404 && removals[id]) {
         finish(id);
         toast.error(t('removeBackgroundError', { name: removals[id].label }));
         return;
@@ -120,18 +123,14 @@ export function useBoardBackgroundRemoval(
         [item.id]: {
           photo: photoPath(item.image_url),
           started: false,
-          label: item.name || item.type,
+          label: item.name || typeLabel(item.type),
         },
       }));
-      removeBackground.mutate(
-        { id: item.id },
-        {
-          // The app-wide error toast already says why the request failed.
-          onError: () => finish(item.id),
-        }
-      );
+      // Not mutate's onError, which only runs for the latest of several requests. The app-wide
+      // error toast already says why the request failed.
+      removeBackground.mutateAsync({ id: item.id }).catch(() => finish(item.id));
     },
-    [removeBackground, finish]
+    [removeBackground, finish, typeLabel]
   );
 
   return {

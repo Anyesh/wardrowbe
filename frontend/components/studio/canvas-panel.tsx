@@ -259,6 +259,7 @@ export function CanvasPanel({
                   className="rounded-l-full py-1 pl-3 pr-1 capitalize focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   onClick={() => setSelectedId(item.id)}
                   aria-pressed={item.id === selectedId}
+                  aria-label={t('selectItem', { role: roleLabel(item.type), name: itemLabel(item) })}
                   title={itemLabel(item)}
                 >
                   {roleLabel(item.type)}

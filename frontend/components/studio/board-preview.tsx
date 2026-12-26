@@ -10,12 +10,15 @@ import {
   syncLayout,
   type BoardPlacement,
 } from '@/lib/studio/board-layout';
+import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { loadCutout } from '@/lib/studio/cutout';
+import { nameTile } from '@/lib/studio/name-tile';
 import { cn } from '@/lib/utils';
 
 export interface BoardPreviewItem {
   id: string;
   type: string;
+  name?: string | null;
   board?: BoardPlacement | null;
   image_url?: string | null;
   medium_url?: string | null;
@@ -51,6 +54,7 @@ function naturalSize(image: Cutout): [number, number] {
  * out automatically, like in the Studio.
  */
 export function BoardPreview({ items, label, quality = 'medium', className }: BoardPreviewProps) {
+  const typeLabel = useTypeLabel();
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -59,9 +63,14 @@ export function BoardPreview({ items, label, quality = 'medium', className }: Bo
 
   const saved = useMemo(() => layoutFromOutfitItems(items), [items]);
   const layout = useMemo(() => syncLayout(items, saved), [items, saved]);
-  const urls = useMemo(
-    () => items.map((item) => [item.id, photoUrl(item, quality)] as const),
-    [items, quality]
+  const photos = useMemo(
+    () =>
+      items.map((item) => ({
+        id: item.id,
+        url: photoUrl(item, quality),
+        name: item.name || typeLabel(item.type),
+      })),
+    [items, quality, typeLabel]
   );
 
   useEffect(() => {
@@ -100,19 +109,17 @@ export function BoardPreview({ items, label, quality = 'medium', className }: Bo
   useEffect(() => {
     if (!visible) return;
     let cancelled = false;
-    for (const [id, url] of urls) {
-      if (!url) continue;
-      loadCutout(url).then(
-        (image) => {
-          if (!cancelled) setCutouts((prev) => (prev[id] === image ? prev : { ...prev, [id]: image }));
-        },
-        () => {}
-      );
+    for (const { id, url, name } of photos) {
+      const show = (image: Cutout) => {
+        if (!cancelled) setCutouts((prev) => (prev[id] === image ? prev : { ...prev, [id]: image }));
+      };
+      if (url) loadCutout(url).then(show, () => show(nameTile(name)));
+      else show(nameTile(name));
     }
     return () => {
       cancelled = true;
     };
-  }, [urls, visible]);
+  }, [photos, visible]);
 
   useEffect(() => {
     const el = canvas.current;

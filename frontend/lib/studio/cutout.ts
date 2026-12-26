@@ -6,10 +6,22 @@
  * the background, or a logo inside one, stays opaque.
  */
 
-/** A pixel whose darkest channel is at least this light counts as background on a light photo. */
+/** A background whose darkest channel is at least this light counts as white. */
 export const BACKGROUND_MIN_CHANNEL = 238;
-/** A pixel within this distance of the border colour, on every channel, counts as background. */
+/** A border pixel within this distance of the border colour, on every channel, shares it. */
 export const BACKGROUND_TOLERANCE = 28;
+/**
+ * A pixel within this distance of the background colour is cleared. White clothes on white
+ * differ from it by as little as 5 to 10, so a wider match makes them see-through.
+ */
+export const CUT_TOLERANCE = 4;
+/**
+ * The share of the background showing at the border that must be cleared. A bed, a floor or a
+ * wall varies too much to reach it, and cutting one out leaves ragged pieces.
+ */
+export const EVEN_BACKGROUND_SHARE = 0.95;
+/** How many pixels of pale outline are cleared around a garment. */
+export const OUTLINE_WIDTH = 2;
 /** The share of border pixels that must share one colour for the background to count as plain. */
 export const PLAIN_BORDER_SHARE = 0.7;
 /** The share of the border that must be cleared for the photo to count as cut out. */
@@ -59,15 +71,14 @@ export function borderColour(
  * reachable from the border without crossing another colour get alpha 0, and the garment
  * pixels touching them are partly faded according to how close they are to it, to soften
  * the cut. When the border has no single colour, often because a large garment reaches the
- * edges, the light pixels are taken as background. A photo that would be cleared almost
- * whole, a close-up of the fabric, is left untouched. Returns whether the photo came out
- * cut out, that is whether most of its border was cleared.
+ * edges, the white pixels are taken as background. A photo on an uneven background, and one
+ * that would be cleared almost whole (a close-up of the fabric), is left untouched. Returns
+ * whether the photo came out cut out, that is whether most of its border was cleared.
  */
 export function clearBackground(data: Uint8ClampedArray, width: number, height: number): boolean {
   const total = width * height;
   if (total === 0) return false;
   const colour = borderColour(data, width, height) ?? WHITE;
-  const lightPhoto = Math.min(...colour) >= BACKGROUND_MIN_CHANNEL;
   // How far a pixel is from the background colour: its largest channel difference.
   const distance = (p: number) => {
     const o = p * 4;
@@ -77,14 +88,23 @@ export function clearBackground(data: Uint8ClampedArray, width: number, height: 
       Math.abs(data[o + 2] - colour[2])
     );
   };
-  const isBackground = (p: number) => {
-    if (distance(p) <= BACKGROUND_TOLERANCE) return true;
-    // On a white photo every near-white pixel is background, even where the light varies.
-    const o = p * 4;
-    return lightPhoto && Math.min(data[o], data[o + 1], data[o + 2]) >= BACKGROUND_MIN_CHANNEL;
-  };
+  const isBackground = (p: number) => distance(p) <= CUT_TOLERANCE;
+
+  const border = borderPixels(width, height);
+  const backgroundAtBorder = border.filter((p) => distance(p) <= BACKGROUND_TOLERANCE);
+  const even = backgroundAtBorder.filter(isBackground).length;
+  if (even < backgroundAtBorder.length * EVEN_BACKGROUND_SHARE) return false;
 
   const background = new Uint8Array(total);
+  const touchesBackground = (p: number) => {
+    const x = p % width;
+    return (
+      (x > 0 && background[p - 1] === 1) ||
+      (x < width - 1 && background[p + 1] === 1) ||
+      (p >= width && background[p - width] === 1) ||
+      (p < total - width && background[p + width] === 1)
+    );
+  };
   const stack = new Int32Array(total);
   let top = 0;
   const seed = (p: number) => {
@@ -110,12 +130,22 @@ export function clearBackground(data: Uint8ClampedArray, width: number, height: 
     if (p < total - width) seed(p + width);
   }
 
+  // JPEG leaves a thin pale outline around a garment, too far from the background to match it.
+  for (let ring = 0; ring < OUTLINE_WIDTH; ring++) {
+    const outline: number[] = [];
+    for (let p = 0; p < total; p++) {
+      if (!background[p] && distance(p) <= BACKGROUND_TOLERANCE && touchesBackground(p)) {
+        outline.push(p);
+      }
+    }
+    for (const p of outline) background[p] = 1;
+  }
+
   // A photo of nothing but fabric would be cleared whole: leave it as it is.
   let cleared = 0;
   for (let p = 0; p < total; p++) cleared += background[p];
   if (total - cleared < total * MIN_KEPT_SHARE) return false;
 
-  const border = borderPixels(width, height);
   const cutOut =
     border.filter((p) => background[p]).length / border.length >= CUT_OUT_BORDER_SHARE;
 
@@ -125,13 +155,7 @@ export function clearBackground(data: Uint8ClampedArray, width: number, height: 
       data[o + 3] = 0;
       continue;
     }
-    const x = p % width;
-    const touchesBackground =
-      (x > 0 && background[p - 1]) ||
-      (x < width - 1 && background[p + 1]) ||
-      (p >= width && background[p - width]) ||
-      (p < total - width && background[p + width]);
-    if (!touchesBackground) continue;
+    if (!touchesBackground(p)) continue;
     const away = distance(p);
     if (away < EDGE_FADE_DISTANCE) {
       data[o + 3] = Math.round(data[o + 3] * Math.max(0.25, away / EDGE_FADE_DISTANCE));

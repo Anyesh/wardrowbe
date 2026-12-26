@@ -38,6 +38,7 @@
     "removeBackgroundFailed": "{name}の背景を削除できなかったため、ボードから外しました。写真はワードローブで元に戻せます。",
     "removeItem": "{name}を外す",
     "removingBackground": "背景を削除しています… 完了するとコーデを保存できます",
+    "selectItem": "{role}：{name}",
     "sendBackward": "{name}を背面へ"
   },
   "cards": {

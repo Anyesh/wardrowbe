@@ -1,8 +1,15 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const loadCutout = vi.hoisted(() => vi.fn(() => new Promise(() => {})));
 vi.mock('@/lib/studio/cutout', () => ({ loadCutout }));
+// Stable across renders, as the real hook is.
+vi.mock('@/lib/hooks/use-translated-constants', () => {
+  const typeLabel = (type: string) => type;
+  return { useTypeLabel: () => typeLabel };
+});
+const nameTile = vi.hoisted(() => vi.fn(() => document.createElement('canvas')));
+vi.mock('@/lib/studio/name-tile', () => ({ nameTile }));
 
 import { BoardPreview } from '@/components/studio/board-preview';
 
@@ -35,6 +42,24 @@ describe('BoardPreview', () => {
     loadCutout.mockClear();
     render(<BoardPreview items={items} label="Detail" />);
     expect(loadCutout.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['/t-medium.jpg', '/j.jpg']);
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the name of a garment whose photo is missing or cannot be loaded', async () => {
+    loadCutout.mockClear();
+    loadCutout.mockRejectedValueOnce(new Error('gone'));
+    vi.stubGlobal('IntersectionObserver', undefined);
+    render(
+      <BoardPreview
+        items={[
+          { id: 'a', type: 'jeans', name: 'Blue jeans', image_url: '/gone.jpg' },
+          { id: 'b', type: 'shirt' },
+        ]}
+        label="Missing photos"
+      />
+    );
+    await waitFor(() => expect(nameTile).toHaveBeenCalledTimes(2));
+    expect(nameTile.mock.calls.map((c) => (c as unknown[])[0]).sort()).toEqual(['Blue jeans', 'shirt']);
     vi.unstubAllGlobals();
   });
 

@@ -38,6 +38,7 @@
     "removeBackgroundFailed": "Impossible de supprimer l'arrière-plan de {name}, il a donc été retiré de la planche. Sa photo peut être restaurée depuis la garde-robe.",
     "removeItem": "Supprimer {name}",
     "removingBackground": "Suppression de l'arrière-plan… la tenue pourra être enregistrée une fois terminé",
+    "selectItem": "{role} : {name}",
     "sendBackward": "Reculer {name}"
   },
   "cards": {

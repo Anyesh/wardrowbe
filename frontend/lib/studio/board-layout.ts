@@ -102,20 +102,26 @@ function normalizeZ(layout: BoardLayout): BoardLayout {
 }
 
 /**
- * The starting place for a garment that has none yet: the slot for its role,
- * shifted down and right for each garment of the same role already on the board.
+ * The starting place for a garment that has none yet: the slot for its role, shifted down
+ * and across, away from the nearer side, until no garment of the same role is there. Places
+ * are compared across the board only, because fitting a tall photo on the board moves a
+ * garment up or down.
  */
 export function autoPlacement(
   item: { id: string; type: string },
-  others: Array<{ id: string; type: string }>
+  others: Array<{ id: string; type: string; cx: number }>
 ): Omit<BoardPlacement, 'z'> {
   const role = roleOf(item.type);
   const slot = (role && ROLE_SLOT[role]) || FALLBACK_SLOT;
-  const sameRole = others.filter((o) => o.id !== item.id && roleOf(o.type) === role).length;
-  const shift = sameRole * SAME_SLOT_OFFSET;
+  const sameRole = others.filter((o) => o.id !== item.id && roleOf(o.type) === role);
+  const across = slot.cx > 0.5 ? -SAME_SLOT_OFFSET : SAME_SLOT_OFFSET;
+  const isFree = (step: number) =>
+    sameRole.every((o) => Math.abs(o.cx - (slot.cx + step * across)) >= SAME_SLOT_OFFSET / 2);
+  let step = 0;
+  while (step < sameRole.length && !isFree(step)) step++;
   return {
-    cx: clamp(slot.cx + shift, 0.05, 0.95),
-    cy: clamp(slot.cy + shift, 0.05, 0.95),
+    cx: clamp(slot.cx + step * across, 0.05, 0.95),
+    cy: clamp(slot.cy + step * SAME_SLOT_OFFSET, 0.05, 0.95),
     w: slot.w,
   };
 }
@@ -142,11 +148,13 @@ export function syncLayout(
     placed[id] = layout[id];
   });
 
-  const laidOut: Array<{ id: string; type: string }> = items.filter((i) => placed[i.id]);
+  const laidOut = items
+    .filter((i) => placed[i.id])
+    .map(({ id, type }) => ({ id, type, cx: placed[id].cx }));
   for (const item of items) {
     if (placed[item.id]) continue;
     placed[item.id] = { ...autoPlacement(item, laidOut), z: 0 };
-    laidOut.push(item);
+    laidOut.push({ id: item.id, type: item.type, cx: placed[item.id].cx });
     const depth = depthOf(item.type);
     let at = stack.length;
     for (let i = 0; i < stack.length; i++) {

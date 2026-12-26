@@ -38,6 +38,7 @@
     "removeBackgroundFailed": "Hintergrund von {name} konnte nicht entfernt werden, daher wurde es von der Tafel genommen. Das Foto lässt sich in der Garderobe wiederherstellen.",
     "removeItem": "{name} entfernen",
     "removingBackground": "Hintergrund wird entfernt … das Outfit kann gespeichert werden, sobald es fertig ist",
+    "selectItem": "{role}: {name}",
     "sendBackward": "{name} nach hinten"
   },
   "cards": {

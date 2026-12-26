@@ -79,6 +79,35 @@ describe('clearBackground', () => {
     expect(img.alpha(3, 0)).toBe(255);
   });
 
+  it('keeps an off-white garment whole on a white background', () => {
+    const img = image(Array(11).fill('w'.repeat(11)));
+    for (let y = 1; y < 10; y++) {
+      for (let x = 1; x < 10; x++) img.data.set([246, 246, 244], (y * 11 + x) * 4);
+    }
+    expect(clearBackground(img.data, img.width, img.height)).toBe(true);
+    expect(img.alpha(0, 0)).toBe(0);
+    for (let y = 4; y < 7; y++) {
+      for (let x = 4; x < 7; x++) expect(img.alpha(x, y)).toBe(255);
+    }
+  });
+
+  it('clears the pale outline JPEG leaves around a garment', () => {
+    const img = image(['wwwwwww', 'wwwwwww', 'wwdddww', 'wwdddww', 'wwdddww', 'wwwwwww', 'wwwwwww']);
+    for (let x = 1; x < 6; x++) img.data.set([236, 236, 236], (1 * 7 + x) * 4);
+    clearBackground(img.data, img.width, img.height);
+    expect(img.alpha(3, 1)).toBe(0);
+    expect(img.alpha(3, 3)).toBe(255);
+  });
+
+  it('leaves a photo on an uneven background, like a bed or a wall, untouched', () => {
+    const img = image(['gggggg', 'gddddg', 'gddddg', 'gddddg', 'gggggg']);
+    for (let p = 0; p < img.width * img.height; p += 2) {
+      if (img.data[p * 4] === GREY_GREEN[0]) img.data.set([212, 216, 206], p * 4);
+    }
+    expect(clearBackground(img.data, img.width, img.height)).toBe(false);
+    expect(Array.from(img.data).filter((_, i) => i % 4 === 3)).toEqual(Array(30).fill(255));
+  });
+
   it('leaves a close-up of the fabric untouched', () => {
     const img = image(['bbbb', 'bbbb', 'bbbb']);
     expect(clearBackground(img.data, img.width, img.height)).toBe(false);

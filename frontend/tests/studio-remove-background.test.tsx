@@ -1,10 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const get = vi.hoisted(() => vi.fn())
-const mutate = vi.hoisted(() => vi.fn())
+const mutateAsync = vi.hoisted(() => vi.fn())
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }))
 const features = vi.hoisted(() => ({ background_removal: true }))
 
@@ -14,8 +14,11 @@ vi.mock('@/lib/api', async (importOriginal) => ({
 }))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@/lib/hooks/use-features', () => ({ useFeatures: () => ({ data: features }) }))
-vi.mock('@/lib/hooks/use-items', () => ({ useRemoveBackground: () => ({ mutate }) }))
-vi.mock('@/lib/hooks/query-timing', () => ({ processingPollInterval: () => 10 }))
+vi.mock('@/lib/hooks/use-items', () => ({ useRemoveBackground: () => ({ mutateAsync }) }))
+vi.mock('@/lib/hooks/query-timing', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/hooks/query-timing')>()),
+  processingPollInterval: () => 10,
+}))
 const invalidatePrimaryImageQueries = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/hooks/cache-invalidation', () => ({ invalidatePrimaryImageQueries }))
 // The board stands in for Konva: it reports what became of each photo's background, as
@@ -32,7 +35,9 @@ vi.mock('next/dynamic', () => ({
     },
 }))
 
+import { ApiError, NetworkError } from '@/lib/api'
 import { CanvasPanel } from '@/components/studio/canvas-panel'
+import { createQueryClient } from '@/lib/query-client'
 import { studioReducer, INITIAL_STUDIO_STATE, type StudioItem } from '@/lib/studio/editor-state'
 import { useBoardBackgroundRemoval } from '@/lib/studio/use-board-background-removal'
 
@@ -46,6 +51,7 @@ const pinkSweatshirt = studioItem('3', 'sweatshirt')
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mutateAsync.mockResolvedValue({})
   features.background_removal = true
   vi.stubGlobal(
     'ResizeObserver',
@@ -147,7 +153,7 @@ describe('UPDATE_PHOTO', () => {
 })
 
 function wrapper({ children }: { children: ReactNode }) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const [client] = useState(() => createQueryClient(String))
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>
 }
 
@@ -160,7 +166,7 @@ describe('useBoardBackgroundRemoval', () => {
     const { result } = renderHook(() => useBoardBackgroundRemoval(onPhoto), { wrapper })
 
     act(() => result.current.start?.(sweatshirt))
-    expect(mutate).toHaveBeenCalledWith({ id: '1' }, expect.anything())
+    expect(mutateAsync).toHaveBeenCalledWith({ id: '1' })
     expect(result.current.removing).toEqual(['1'])
 
     await waitFor(() => expect(onPhoto).toHaveBeenCalled())
@@ -207,7 +213,7 @@ describe('useBoardBackgroundRemoval', () => {
   })
 
   it('stops waiting when the item can no longer be read', async () => {
-    get.mockRejectedValue(new Error('gone'))
+    get.mockRejectedValue(new ApiError('Item not found', 404, null))
     const onPhoto = vi.fn()
     const { result } = renderHook(() => useBoardBackgroundRemoval(onPhoto), { wrapper })
 
@@ -215,6 +221,34 @@ describe('useBoardBackgroundRemoval', () => {
     await waitFor(() => expect(result.current.removing).toEqual([]))
     expect(toast.error).toHaveBeenCalled()
     expect(onPhoto).not.toHaveBeenCalled()
+  })
+
+  it('keeps waiting through a failed poll while the removal is still running', async () => {
+    get
+      .mockResolvedValueOnce({ ...sweatshirt, status: 'processing' })
+      .mockRejectedValueOnce(new NetworkError('unreachable'))
+      .mockRejectedValueOnce(new NetworkError('unreachable'))
+      .mockResolvedValue({ ...sweatshirt, status: 'ready', image_url: '/1-clean.jpg' })
+    const onPhoto = vi.fn()
+    const { result } = renderHook(() => useBoardBackgroundRemoval(onPhoto), { wrapper })
+
+    act(() => result.current.start?.(sweatshirt))
+    await waitFor(() => expect(onPhoto).toHaveBeenCalled())
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('stops waiting for each removal the server refused, even when two were started together', async () => {
+    get.mockImplementation((url: string) =>
+      Promise.resolve({ ...studioItem(url.split('/').pop()!, 'shirt'), status: 'ready' })
+    )
+    mutateAsync.mockRejectedValue(new Error('refused'))
+    const { result } = renderHook(() => useBoardBackgroundRemoval(vi.fn()), { wrapper })
+
+    act(() => {
+      result.current.start?.(sweatshirt)
+      result.current.start?.(shirt)
+    })
+    await waitFor(() => expect(result.current.removing).toEqual([]))
   })
 
   it('offers nothing when the server cannot remove backgrounds', () => {
