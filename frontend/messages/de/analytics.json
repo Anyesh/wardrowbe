@@ -43,6 +43,19 @@
   },
   "loadError": "Statistiken konnten nicht geladen werden. Bitte versuche es erneut.",
   "percent": "{value} %",
+  "spending": {
+    "byType": {
+      "description": "Was du bezahlt hast, nach Kleidungsart",
+      "title": "Ausgaben nach Kleidungsart"
+    },
+    "byYear": {
+      "description": "Was du bezahlt hast, nach Kaufjahr",
+      "title": "Ausgaben nach Jahr",
+      "undated": "Dazu {amount} ohne Kaufdatum ({count, plural, one {# Teil} other {# Teile}})"
+    },
+    "itemCount": "{count, plural, one {# Teil} other {# Teile}}",
+    "noData": "Keine Daten verfügbar"
+  },
   "stats": {
     "acceptanceRate": {
       "description": "der Vorschläge angenommen",
@@ -52,6 +65,11 @@
     "outfitsGenerated": {
       "description": "{count} diese Woche",
       "title": "Outfits generiert"
+    },
+    "totalInvestment": {
+      "description": "{count, plural, one {# Teil mit Preis} other {# Teile mit Preis}} · Ø {average}",
+      "noData": "Füge deinen Teilen Kaufpreise hinzu",
+      "title": "Gesamtinvestition"
     },
     "totalItems": {
       "description": "{count} bereit zum Tragen",
