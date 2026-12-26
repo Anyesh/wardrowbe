@@ -1,6 +1,7 @@
 from typing import Annotated
+from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.color import ColorList
 from app.utils.garment_vocabulary import OCCASIONS, SEASONS
@@ -106,3 +107,21 @@ class OutfitAttributeFields(BaseModel):
     def collapse_empty_palette(cls, v: list[str] | None) -> list[str] | None:
         # [] collapses to None so "no palette" has a single representation
         return v or None
+
+
+class BoardPlacement(BaseModel):
+    """Where an item sits on the Studio board, independent of the board's size.
+
+    cx and cy are the item's centre as fractions of the board width and height, w is its
+    width as a fraction of the board width and z its stacking order, 0 at the back.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    cx: float = Field(ge=0, le=1)
+    cy: float = Field(ge=0, le=1)
+    w: float = Field(gt=0, le=1)
+    z: int = Field(ge=0, le=100)
+
+
+BoardLayout = Annotated[dict[UUID, BoardPlacement], Field(max_length=20)]

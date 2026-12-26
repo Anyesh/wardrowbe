@@ -29,8 +29,17 @@
     }
   },
   "canvas": {
-    "empty": "Tocca i capi qui sotto per iniziare a comporre il tuo outfit",
-    "removeItem": "Rimuovi {name}"
+    "boardLabel": "Tavola dell'outfit",
+    "bringForward": "Porta avanti {name}",
+    "empty": "Tocca i capi del tuo guardaroba per iniziare a comporre l'outfit",
+    "hint": "Trascina un capo per spostarlo, tira un angolo per ridimensionarlo",
+    "removeBackground": "Rimuovi lo sfondo da {name}",
+    "removeBackgroundError": "Non è stato possibile rimuovere lo sfondo da {name}",
+    "removeBackgroundFailed": "Non è stato possibile rimuovere lo sfondo da {name}, quindi è stato tolto dalla tavola. La foto si può ripristinare dal guardaroba.",
+    "removeItem": "Rimuovi {name}",
+    "removingBackground": "Rimozione dello sfondo in corso… l'outfit si potrà salvare appena finisce",
+    "selectItem": "{role}: {name}",
+    "sendBackward": "Porta indietro {name}"
   },
   "cards": {
     "ai": "IA",
@@ -121,7 +130,8 @@
     "noItems": "Nessun capo trovato",
     "noMatch": "Nessun capo corrisponde alla tua ricerca",
     "search": "Cerca nel guardaroba...",
-    "showingAll": "{count, plural, one {Mostrato # capo} other {Mostrati tutti i capi (#)}}"
+    "showingAll": "{count, plural, one {Mostrato # capo} other {Mostrati tutti i capi (#)}}",
+    "updatingPhoto": "Aggiornamento della foto…"
   },
   "lineage": {
     "fromLookbook": "Dalla tua voce del lookbook {name}",
@@ -147,6 +157,7 @@
       "notFound": "Outfit non trovato",
       "notFoundDesc": "Questo outfit non esiste più. Potrebbe essere stato eliminato da un'altra scheda o dispositivo."
     },
+    "itemCount": "{count, plural, one {# capo nell'outfit} other {# capi nell'outfit}}",
     "nameRequired": "Dai un nome alla tua voce del lookbook prima di salvare",
     "outfitUpdated": "Outfit aggiornato",
     "saveChanges": "Salva modifiche",

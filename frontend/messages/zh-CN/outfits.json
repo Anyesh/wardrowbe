@@ -29,8 +29,17 @@
     }
   },
   "canvas": {
-    "empty": "点击下方的单品开始搭配您的穿搭",
-    "removeItem": "移除 {name}"
+    "boardLabel": "穿搭画板",
+    "bringForward": "将 {name} 上移一层",
+    "empty": "点击衣橱中的单品开始搭配您的穿搭",
+    "hint": "拖动单品可移动位置，拖动角落可调整大小",
+    "removeBackground": "移除{name}的背景",
+    "removeBackgroundError": "无法移除{name}的背景",
+    "removeBackgroundFailed": "无法移除{name}的背景，已将其从画板上移除。可以在衣橱中恢复照片。",
+    "removeItem": "移除 {name}",
+    "removingBackground": "正在移除背景… 完成后即可保存穿搭",
+    "selectItem": "{role}：{name}",
+    "sendBackward": "将 {name} 下移一层"
   },
   "cards": {
     "ai": "AI",
@@ -121,7 +130,8 @@
     "noItems": "未找到单品",
     "noMatch": "没有匹配的单品",
     "search": "搜索衣橱...",
-    "showingAll": "显示全部 {count, plural, one {# 件单品} other {# 件单品}}"
+    "showingAll": "显示全部 {count, plural, one {# 件单品} other {# 件单品}}",
+    "updatingPhoto": "正在更新照片…"
   },
   "lineage": {
     "fromLookbook": "来自您的造型册条目 {name}",
@@ -147,6 +157,7 @@
       "notFound": "未找到穿搭",
       "notFoundDesc": "这套穿搭已不存在。它可能已在其他标签页或设备上被删除。"
     },
+    "itemCount": "{count, plural, one {此穿搭有 # 件单品} other {此穿搭有 # 件单品}}",
     "nameRequired": "保存前请为造型册条目命名",
     "outfitUpdated": "穿搭已更新",
     "saveChanges": "保存更改",
