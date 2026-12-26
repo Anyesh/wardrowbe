@@ -85,4 +85,20 @@ describe('CanvasPanel', () => {
     expect(screen.getByText('constants.types.kimono')).toBeTruthy()
     expect(screen.queryByText('kimono')).toBeNull()
   })
+
+  it('tells two garments of the same role apart for screen readers', () => {
+    render(
+      <CanvasPanel
+        items={[studioItem('1', 'shirt', 'Oxford'), studioItem('2', 'shirt')]}
+        onRemove={vi.fn()}
+      />
+    )
+    const names = screen
+      .getAllByRole('button', { pressed: false })
+      .map((button) => button.getAttribute('aria-label'))
+    expect(names).toEqual([
+      'outfits.canvas.selectItem {"role":"constants.roles.base_top","name":"Oxford"}',
+      'outfits.canvas.selectItem {"role":"constants.roles.base_top","name":"constants.types.shirt"}',
+    ])
+  })
 })

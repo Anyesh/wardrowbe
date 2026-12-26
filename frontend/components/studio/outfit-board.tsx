@@ -15,6 +15,8 @@ import {
 } from '@/lib/studio/board-layout';
 import { loadCutout, photoBackground, type PhotoBackground } from '@/lib/studio/cutout';
 import type { StudioItem } from '@/lib/studio/editor-state';
+import { nameTile } from '@/lib/studio/name-tile';
+import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
 
 const BOARD_COLOR = '#ffffff';
 
@@ -37,23 +39,31 @@ export function boardImageUrl(item: StudioItem): string | null {
   return item.medium_url || item.image_url || item.thumbnail_url || null;
 }
 
-/** The garment photo with its background cleared, so it covers what lies behind it. */
-function useCutout(src: string | null): HTMLCanvasElement | HTMLImageElement | null {
+/**
+ * The garment photo with its background cleared, so it covers what lies behind it, or a tile
+ * with the garment's name when there is no photo to show.
+ */
+function useCutout(src: string | null, name: string): HTMLCanvasElement | HTMLImageElement | null {
   const [image, setImage] = useState<HTMLCanvasElement | HTMLImageElement | null>(null);
   useEffect(() => {
     setImage(null);
-    if (!src) return;
+    if (!src) {
+      setImage(nameTile(name));
+      return;
+    }
     let cancelled = false;
     loadCutout(src).then(
       (img) => {
         if (!cancelled) setImage(img);
       },
-      () => {}
+      () => {
+        if (!cancelled) setImage(nameTile(name));
+      }
     );
     return () => {
       cancelled = true;
     };
-  }, [src]);
+  }, [src, name]);
   return image;
 }
 
@@ -88,7 +98,8 @@ function Garment({
   fit,
   onFit,
 }: GarmentProps) {
-  const image = useCutout(boardImageUrl(item));
+  const typeLabel = useTypeLabel();
+  const image = useCutout(boardImageUrl(item), item.name || typeLabel(item.type));
   const reportCutout = useRef(onCutout);
   reportCutout.current = onCutout;
   useEffect(() => {
@@ -219,7 +230,16 @@ export function OutfitBoard({
       onTouchStart={deselectOnEmpty}
     >
       <Layer>
-        <Rect name="board" x={0} y={0} width={width} height={height} fill={BOARD_COLOR} />
+        <Rect
+          name="board"
+          x={0}
+          y={0}
+          width={width}
+          height={height}
+          fill={BOARD_COLOR}
+          // Konva cancels touches by default, which would stop a swipe here from scrolling the page.
+          preventDefault={false}
+        />
         {stacked.map((item) => (
           <Garment
             key={item.id}

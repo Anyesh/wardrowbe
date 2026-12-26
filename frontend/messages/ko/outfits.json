@@ -38,6 +38,7 @@
     "removeBackgroundFailed": "{name}의 배경을 제거하지 못해 보드에서 뺐어요. 사진은 옷장에서 되돌릴 수 있어요.",
     "removeItem": "{name} 제거",
     "removingBackground": "배경을 제거하는 중… 완료되면 코디를 저장할 수 있어요",
+    "selectItem": "{role}: {name}",
     "sendBackward": "{name} 뒤로 보내기"
   },
   "cards": {

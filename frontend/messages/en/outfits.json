@@ -38,6 +38,7 @@
     "removeBackgroundFailed": "Couldn't remove the background from {name}, so it was taken off the board. Its photo can be restored from the wardrobe.",
     "removeItem": "Remove {name}",
     "removingBackground": "Removing the background… the outfit can be saved once it is done",
+    "selectItem": "{role}: {name}",
     "sendBackward": "Send {name} backward"
   },
   "cards": {

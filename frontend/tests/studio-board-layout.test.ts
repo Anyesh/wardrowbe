@@ -37,13 +37,20 @@ describe('autoPlacement', () => {
 
   it('shifts a second garment of the same role so it does not hide the first', () => {
     const first = autoPlacement(item('a', 't-shirt'), []);
-    const second = autoPlacement(item('b', 't-shirt'), [item('a', 't-shirt')]);
+    const second = autoPlacement(item('b', 't-shirt'), [{ ...item('a', 't-shirt'), cx: first.cx }]);
     expect(second.cx).not.toBe(first.cx);
     expect(second.cy).not.toBe(first.cy);
   });
 });
 
 describe('syncLayout', () => {
+  it('gives a replacement the place that came free, not the one of a garment still there', () => {
+    const both = syncLayout([item('a', 't-shirt'), item('b', 't-shirt')], {});
+    const next = syncLayout([item('b', 't-shirt'), item('c', 't-shirt')], both);
+    expect(next.b).toMatchObject({ cx: both.b.cx, cy: both.b.cy });
+    expect(next.c).toMatchObject({ cx: both.a.cx, cy: both.a.cy });
+  });
+
   it('stacks new garments by role, the top above the trousers', () => {
     const layout = syncLayout([item('j', 'jeans'), item('t', 't-shirt'), item('s', 'sneakers')], {});
     expect(stackOrder(layout)).toEqual(['j', 's', 't']);

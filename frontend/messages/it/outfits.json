@@ -38,6 +38,7 @@
     "removeBackgroundFailed": "Non è stato possibile rimuovere lo sfondo da {name}, quindi è stato tolto dalla tavola. La foto si può ripristinare dal guardaroba.",
     "removeItem": "Rimuovi {name}",
     "removingBackground": "Rimozione dello sfondo in corso… l'outfit si potrà salvare appena finisce",
+    "selectItem": "{role}: {name}",
     "sendBackward": "Porta indietro {name}"
   },
   "cards": {

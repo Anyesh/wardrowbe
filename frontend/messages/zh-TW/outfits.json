@@ -38,6 +38,7 @@
     "removeBackgroundFailed": "無法移除{name}的背景，已將其從畫板上移除。可以在衣櫥中還原照片。",
     "removeItem": "移除 {name}",
     "removingBackground": "正在移除背景… 完成後即可儲存穿搭",
+    "selectItem": "{role}：{name}",
     "sendBackward": "將 {name} 下移一層"
   },
   "cards": {
