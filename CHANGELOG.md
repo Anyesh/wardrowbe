@@ -5,6 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.16.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.15.0...wardrowbe-v1.16.0) (2026-12-26)
+
+
+### ✨ Features
+
+* analyze every photo of an item ([#419](https://github.com/Anyesh/wardrowbe/issues/419)) ([f3833d7](https://github.com/Anyesh/wardrowbe/commit/f3833d77d2bfcc94e2b5a95feecb376bc560af92))
+* give outfits one or more seasons ([#400](https://github.com/Anyesh/wardrowbe/issues/400)) ([2748bb3](https://github.com/Anyesh/wardrowbe/commit/2748bb3432e48a990ff40e677dc14d256cc319a9))
+* **i18n:** add Turkish (tr) locale ([#397](https://github.com/Anyesh/wardrowbe/issues/397)) ([aca5f8c](https://github.com/Anyesh/wardrowbe/commit/aca5f8c17255796a7bc93aecf2b8ab4384b1081a))
+* lay outfits out on a board you can arrange in the Studio ([#399](https://github.com/Anyesh/wardrowbe/issues/399)) ([8d06ba4](https://github.com/Anyesh/wardrowbe/commit/8d06ba40eddc12da30fc0a40785ad6e3bcaf773b))
+* **outfits:** keep photos of an outfit and place its garments from one ([#410](https://github.com/Anyesh/wardrowbe/issues/410)) ([d488071](https://github.com/Anyesh/wardrowbe/commit/d48807120de9998165ad13679cf45310a737383a))
+
+
+### 🐛 Bug Fixes
+
+* allow pinch zoom on wardrobe pages ([#412](https://github.com/Anyesh/wardrowbe/issues/412)) ([a66bfe1](https://github.com/Anyesh/wardrowbe/commit/a66bfe15def73d4c0a8cedf1a7bcbaccc2f5af3b))
+* send the OIDC issuer URL to the mobile app without a trailing slash ([#422](https://github.com/Anyesh/wardrowbe/issues/422)) ([1a551d1](https://github.com/Anyesh/wardrowbe/commit/1a551d14d0fcf6496b7f2e8744f427cdacd50223))
+* support OpenAI models that reject max_tokens or logprobs ([#423](https://github.com/Anyesh/wardrowbe/issues/423)) ([f74ba06](https://github.com/Anyesh/wardrowbe/commit/f74ba06addb51a8d8e49532e72b72c41a9ce50ef))
+* white behind whole item photos, and a margin around detected garments in Split photo ([#398](https://github.com/Anyesh/wardrowbe/issues/398)) ([b0904bf](https://github.com/Anyesh/wardrowbe/commit/b0904bf29e323fa2ff5e0b7638d759883568197d))
+
+
+### 🔧 Maintenance
+
+* **deps:** bump @tanstack/react-query ([#405](https://github.com/Anyesh/wardrowbe/issues/405)) ([234f914](https://github.com/Anyesh/wardrowbe/commit/234f9140fc77a34935c09f483a3b0be77ce023d3))
+* **deps:** bump actions/setup-node from 4.4.0 to 7.2.0 ([#401](https://github.com/Anyesh/wardrowbe/issues/401)) ([c4a0004](https://github.com/Anyesh/wardrowbe/commit/c4a000482f8791af4b2bd0dfc068a7574241985f))
+* **deps:** bump actions/setup-python from 5.6.0 to 7.1.0 ([#413](https://github.com/Anyesh/wardrowbe/issues/413)) ([b106c06](https://github.com/Anyesh/wardrowbe/commit/b106c06b57a83c518daf6b750c97dc2f9ab7a75f))
+* **deps:** bump googleapis/release-please-action from 5.0.0 to 5.0.4 ([#425](https://github.com/Anyesh/wardrowbe/issues/425)) ([dc2feb4](https://github.com/Anyesh/wardrowbe/commit/dc2feb4241ee98ac6576be8c2f1d85bc81515aea))
+* **deps:** bump the npm-dependencies group across 1 directory with 4 updates ([#427](https://github.com/Anyesh/wardrowbe/issues/427)) ([a31e624](https://github.com/Anyesh/wardrowbe/commit/a31e6246f7deceedff59deb0fa7c88ddd017f87d))
+* **deps:** bump the npm-dependencies group in /frontend with 2 updates ([#402](https://github.com/Anyesh/wardrowbe/issues/402)) ([4e3372d](https://github.com/Anyesh/wardrowbe/commit/4e3372d3c569ded25c2a1454bb466d93bab37eca))
+* **deps:** bump the python-dependencies group across 1 directory with 6 updates ([#426](https://github.com/Anyesh/wardrowbe/issues/426)) ([c9a2db8](https://github.com/Anyesh/wardrowbe/commit/c9a2db8a3b46baaf581eb05e2928b99e32945c72))
+* **deps:** bump the python-dependencies group in /backend with 5 updates ([#403](https://github.com/Anyesh/wardrowbe/issues/403)) ([c1d5b09](https://github.com/Anyesh/wardrowbe/commit/c1d5b091e59a47d0bdc67260cb36b1741c6f2dd1))
+* **deps:** bump the radix-ui group across 1 directory with 14 updates ([#428](https://github.com/Anyesh/wardrowbe/issues/428)) ([00dd66e](https://github.com/Anyesh/wardrowbe/commit/00dd66e78d3b35d46f56bc9c7370761e383e551c))
+* **deps:** bump the radix-ui group in /frontend with 14 updates ([#404](https://github.com/Anyesh/wardrowbe/issues/404)) ([a22a727](https://github.com/Anyesh/wardrowbe/commit/a22a7274b5acc186568242110be3164fad080dec))
+* stop dependabot proposing majors we cannot take ([#424](https://github.com/Anyesh/wardrowbe/issues/424)) ([753bdd9](https://github.com/Anyesh/wardrowbe/commit/753bdd9ebff26043618ceac296083c718b252266))
+
 ## [1.15.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.14.0...wardrowbe-v1.15.0) (2026-12-12)
 
 

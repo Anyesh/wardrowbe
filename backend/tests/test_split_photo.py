@@ -775,7 +775,7 @@ class TestArchivedWhileAnalysing:
             def __init__(self, *args, **kwargs):
                 pass
 
-            async def analyze_image(self, path, locale="en"):
+            async def analyze_image(self, path, locale="en", extra_images=()):
                 return ClothingTags(type="shirt", primary_color="blue", colors=["blue"])
 
         with (

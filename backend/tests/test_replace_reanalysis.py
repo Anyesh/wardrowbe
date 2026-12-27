@@ -67,7 +67,7 @@ class _StubAI:
     def __init__(self, *args, **kwargs):
         pass
 
-    async def analyze_image(self, path, *, locale):
+    async def analyze_image(self, path, *, locale, extra_images=()):
         return type(self).returns
 
 
