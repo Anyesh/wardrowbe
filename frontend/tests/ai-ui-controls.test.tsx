@@ -84,6 +84,8 @@ describe.each([true, false])('AI controls with ai_ui_enabled=%s', (aiUiEnabled) 
         occasion="casual"
         onNameChange={() => {}}
         onOccasionChange={() => {}}
+        seasons={[]}
+        onSeasonToggle={() => {}}
         onAiMerge={() => {}}
       />,
       aiUiEnabled

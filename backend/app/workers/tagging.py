@@ -7,9 +7,16 @@ from uuid import UUID
 import httpx
 from arq import Retry
 from sqlalchemy import select, update
+from sqlalchemy.orm import joinedload
 
 from app.config import get_settings
-from app.models.item import TAG_COLUMNS, ClothingItem, ItemStatus, TaggedBy, TaggingStatus
+from app.models.item import (
+    TAG_COLUMNS,
+    ClothingItem,
+    ItemStatus,
+    TaggedBy,
+    TaggingStatus,
+)
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import (
@@ -19,7 +26,7 @@ from app.services.ai_service import (
     repeats_identically,
 )
 from app.services.item_service import status_unless_archived
-from app.services.object_store import get_object_store
+from app.services.object_store import ObjectStore, get_object_store
 from app.utils.errors import Coded
 from app.utils.locale import DEFAULT_LOCALE
 from app.workers.db import get_db_session
@@ -71,6 +78,19 @@ def _tagging_call_budget(ai_service: AIService) -> float:
         MIN_CALL_BUDGET_SECONDS,
         min(raw, worker_job_timeout_seconds() - CALL_BUDGET_MARGIN_SECONDS),
     )
+
+
+async def _read_extra_photos(store: ObjectStore, item: ClothingItem) -> list[bytes]:
+    """Read optional detail photos in gallery order, skipping missing objects."""
+    photos = []
+    for image in sorted(
+        item.additional_images, key=lambda image: (image.position, image.created_at)
+    ):
+        try:
+            photos.append(await asyncio.to_thread(store.read, image.image_path))
+        except FileNotFoundError:
+            logger.warning("Missing extra photo %s of item %s", image.id, item.id)
+    return photos
 
 
 async def _clear_ai_started_at(ctx: dict, item_id: str) -> None:
@@ -263,9 +283,14 @@ async def tag_item_image(
         locale = DEFAULT_LOCALE
         db = get_db_session(ctx)
         try:
-            # Get the item to find user_id
-            result = await db.execute(select(ClothingItem).where(ClothingItem.id == UUID(item_id)))
-            item = result.scalar_one_or_none()
+            # Joined, not a second query: choosing another main photo swaps it with an extra
+            # one, and a swap between two reads would send one photo twice and drop the other.
+            result = await db.execute(
+                select(ClothingItem)
+                .options(joinedload(ClothingItem.additional_images))
+                .where(ClothingItem.id == UUID(item_id))
+            )
+            item = result.unique().scalar_one_or_none()
             if item is None:
                 raise ItemVanishedError(f"Item {item_id} not visible to worker")
 
@@ -288,6 +313,8 @@ async def tag_item_image(
                 logger.error("Image not found for item %s: %s", item_id, item.image_path)
                 await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
                 return {"status": "error", "error": "Image not found"}
+
+            extra_images = await _read_extra_photos(store, item)
 
             locale_result = await db.execute(select(User.locale).where(User.id == item.user_id))
             locale = locale_result.scalar_one_or_none() or DEFAULT_LOCALE
@@ -317,7 +344,8 @@ async def tag_item_image(
         # Analyze with AI (uses custom endpoints if available)
         ai_service = AIService(endpoints=ai_endpoints)
         tags = await asyncio.wait_for(
-            ai_service.analyze_image(image, locale=locale), timeout=_tagging_call_budget(ai_service)
+            ai_service.analyze_image(image, locale=locale, extra_images=extra_images),
+            timeout=_tagging_call_budget(ai_service),
         )
 
         logger.info(
