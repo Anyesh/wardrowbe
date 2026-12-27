@@ -2,7 +2,7 @@ import re
 from collections.abc import Iterator, Mapping
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
-from email.utils import format_datetime
+from email.utils import format_datetime, parsedate_to_datetime
 from functools import lru_cache
 
 from boto3.session import Session
@@ -48,6 +48,25 @@ def _s3_errors(operation: str, key: str) -> Iterator[None]:
 
 def _http_date(value: datetime) -> str:
     return format_datetime(value.astimezone(UTC), usegmt=True)
+
+
+def _not_modified(request_headers: Mapping[str, str], etag: str, modified: datetime) -> bool:
+    # If-None-Match takes precedence, even when none of the supplied tags match.
+    tags = request_headers.get("if-none-match")
+    if tags is not None:
+        # Weak comparison ignores W/. A comma inside a quoted tag is part of the tag.
+        return tags.strip() == "*" or etag in re.findall(r'"[^"]*"', tags)
+
+    since = request_headers.get("if-modified-since")
+    if not since:
+        return False
+    try:
+        date = parsedate_to_datetime(since)
+        if date.tzinfo is None:
+            date = date.replace(tzinfo=UTC)
+        return modified.replace(microsecond=0) <= date
+    except (TypeError, ValueError, OverflowError):
+        return False
 
 
 class _S3StreamingResponse(StreamingResponse):
@@ -109,16 +128,27 @@ class S3Storage:
         with _s3_errors("read", key):
             client = _client(self._region)
             range_options: dict[str, str] = {}
-            # S3 supports one byte range per request. Other range requests may
-            # legally be ignored, in which case return the complete object.
+            # S3 supports one range. Ignore other range requests and serve the full object.
             if SINGLE_BYTE_RANGE.fullmatch(requested_range):
                 range_options["Range"] = requested_range.lower()
-                if if_range is not None:
-                    metadata = client.head_object(**params)
-                    etag = metadata["ETag"]
-                    if if_range in (etag, _http_date(metadata["LastModified"])):
-                        # Prevent a replacement between HEAD and GET from sending
-                        # a partial response from a different object version.
+
+            # Evaluate cache validators before Range. Share the metadata lookup
+            # with If-Range and avoid opening an S3 body for a cache hit.
+            revalidate = (
+                "if-none-match" in request_headers or "if-modified-since" in request_headers
+            )
+            if revalidate or (range_options and if_range is not None):
+                metadata = client.head_object(**params)
+                etag = metadata["ETag"]
+                modified = metadata["LastModified"]
+                if _not_modified(request_headers, etag, modified):
+                    return Response(
+                        status_code=304,
+                        headers={**headers, "ETag": etag, "Last-Modified": _http_date(modified)},
+                    )
+                if range_options and if_range is not None:
+                    if if_range in (etag, _http_date(modified)):
+                        # Pin the range to the version we just checked.
                         range_options["IfMatch"] = etag
                     else:
                         range_options.clear()
