@@ -1,12 +1,14 @@
 import asyncio
 import logging
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
+from typing import TypeVar
 
+import anyio
 import imagehash
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
@@ -15,6 +17,8 @@ from app.config import get_settings
 from app.services import background_removal
 from app.services.object_store import InvalidObjectKey, ObjectStore, get_object_store
 from app.utils.errors import Coded, CodedValueError
+
+PhotoResult = TypeVar("PhotoResult", bound=Mapping[str, str | None])
 
 logger = logging.getLogger(__name__)
 
@@ -138,6 +142,27 @@ class ImageService:
         image.save(output, format="JPEG", quality=variant.quality, optimize=True)
         return output.getvalue()
 
+    async def run_photo_write(self, write: Callable[[], PhotoResult]) -> PhotoResult:
+        """Run a blocking write and discard its unpublished variants on cancellation."""
+        task = asyncio.create_task(asyncio.to_thread(write))
+        try:
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            # Cancelling the waiter cannot stop the thread. Let it finish before
+            # cleanup so a later write cannot recreate an object we just deleted.
+            with anyio.CancelScope(shield=True):
+                try:
+                    paths = await task
+                    # A background removal may also return the existing original
+                    # as its backup. Only the freshly named variants belong to us.
+                    await asyncio.to_thread(
+                        self.delete_images,
+                        {v.path_field: paths.get(v.path_field) for v in VARIANTS},
+                    )
+                except Exception:
+                    logger.exception("Could not finish or discard a cancelled photo write")
+            raise
+
     async def process_and_store(
         self, user_id: uuid.UUID, image_data: bytes, original_filename: str
     ) -> dict[str, str]:
@@ -152,8 +177,8 @@ class ImageService:
             "image_hash": "c3d4...",
         }
         """
-        return await asyncio.to_thread(
-            self._process_and_store, user_id, image_data, original_filename
+        return await self.run_photo_write(
+            lambda: self._process_and_store(user_id, image_data, original_filename)
         )
 
     def _process_and_store(

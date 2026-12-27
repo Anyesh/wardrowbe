@@ -174,6 +174,7 @@ async def split_item(
     source = await _owned_item(item_service, item_id, current_user)
     stored: list[dict[str, str]] = []
     created: list[ClothingItem] = []
+    committing = False
     try:
         for box in body.boxes:
             try:
@@ -199,8 +200,12 @@ async def split_item(
                 )
             )
         await item_service.archive(source, SPLIT_ARCHIVE_REASON)
+        committing = True
         await db.commit()
-    except Exception:
+    except (Exception, asyncio.CancelledError) as exc:
+        # A cancelled commit may already have published the photos.
+        if committing and isinstance(exc, asyncio.CancelledError):
+            raise
         await db.rollback()
         for paths in stored:
             await asyncio.to_thread(image_service.delete_images, paths)

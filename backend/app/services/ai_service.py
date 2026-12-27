@@ -5,7 +5,7 @@ import json
 import logging
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Literal
 
 import httpx
@@ -735,11 +735,11 @@ class AIService:
             last_error.retryable = True
         return None, last_error, None
 
-    def _preprocess_extra_images(self, photos: Sequence[bytes]) -> list[str]:
+    def _preprocess_extra_images(self, photos: Sequence[Callable[[], bytes]]) -> list[str]:
         images = []
-        for photo in photos:
+        for read_photo in photos:
             try:
-                images.append(self._preprocess_image(photo, EXTRA_PHOTO_MAX_PX))
+                images.append(self._preprocess_image(read_photo(), EXTRA_PHOTO_MAX_PX))
             except Exception as e:
                 # The extra photos only add detail, so one that cannot be read must not
                 # cost the item its analysis.
@@ -748,14 +748,14 @@ class AIService:
 
     async def analyze_image(
         self,
-        image_data: bytes,
+        read_image: Callable[[], bytes],
         *,
         locale: str,
-        extra_images: Sequence[bytes] = (),
+        extra_images: Sequence[Callable[[], bytes]] = (),
     ) -> ClothingTags:
-        # PIL preprocessing is CPU-bound and synchronous; run off the event loop so
-        # concurrent tagging jobs don't stall each other's in-flight HTTP reads.
-        main_image = await asyncio.to_thread(self._preprocess_image, image_data)
+        # Read and resize one photo at a time off the event loop. Only the
+        # resized encodings need to survive until the model has answered.
+        main_image = await asyncio.to_thread(lambda: self._preprocess_image(read_image()))
         processed_extras = await asyncio.to_thread(self._preprocess_extra_images, extra_images)
 
         messages_tags, single_image_tags = _analysis_messages(
