@@ -4,10 +4,10 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.item import ClothingItem, ItemStatus
+from app.models.item import ClothingItem, ItemImage, ItemStatus
 from app.services.ai_service import (
     AIDisabledError,
     AIResponseTruncatedError,
@@ -17,6 +17,7 @@ from app.services.ai_service import (
     _AIProviderResponseError,
 )
 from app.services.filesystem_storage import FileSystemStorage
+from app.workers import tagging
 from app.workers.tagging import analysis_failure, tag_item_image, update_item_status_to_error
 from tests.test_error_codes import ERRORS_EN, icu_arguments
 
@@ -196,4 +197,118 @@ class TestMissingPhoto:
             result = await tag_item_image({"job_try": 1}, str(item.id), str(tmp_path / queued_key))
 
         assert result["status"] == "success"
-        analyze.assert_awaited_once_with(b"queued image", locale="en")
+        analyze.assert_awaited_once_with(b"queued image", locale="en", extra_images=[])
+
+
+@pytest.fixture
+def photo_storage(tmp_path, monkeypatch):
+    store = FileSystemStorage(tmp_path)
+    for name in ("front.jpg", "back.jpg", "label.jpg"):
+        store.write(f"u/{name}", name.encode())
+    monkeypatch.setattr(tagging, "get_object_store", lambda: store)
+    return tmp_path
+
+
+@pytest.fixture
+def photos_sent(monkeypatch):
+    seen: dict = {}
+
+    class _RecordingAI:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def analyze_image(self, path, *, locale, extra_images=()):
+            seen["main"] = path
+            seen["extra"] = extra_images
+            return ClothingTags(type="shirt", primary_color="navy")
+
+    monkeypatch.setattr(tagging, "AIService", _RecordingAI)
+    monkeypatch.setattr(tagging, "_tagging_call_budget", lambda _svc: 30)
+    return seen
+
+
+class TestExtraPhotos:
+    @pytest.mark.asyncio
+    async def test_extra_photos_reach_the_ai_in_their_order(
+        self, db_session: AsyncSession, test_user, photo_storage, photos_sent
+    ):
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="shirt",
+            image_path="u/front.jpg",
+            status=ItemStatus.processing,
+        )
+        db_session.add(item)
+        await db_session.flush()
+        db_session.add_all(
+            [
+                ItemImage(item_id=item.id, image_path="u/label.jpg", position=1),
+                ItemImage(item_id=item.id, image_path="u/back.jpg", position=0),
+                # A file lost from storage is skipped rather than failing the analysis.
+                ItemImage(item_id=item.id, image_path="u/gone.jpg", position=2),
+            ]
+        )
+        await db_session.commit()
+
+        photos = photo_storage / "u"
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+        ):
+            await tag_item_image({"job_try": 1}, str(item.id), str(photos / "front.jpg"))
+
+        assert photos_sent == {
+            "main": b"front.jpg",
+            "extra": [b"back.jpg", b"label.jpg"],
+        }
+        refreshed = await _get_item(db_session, item.id)
+        assert refreshed.primary_color == "navy"
+
+    @pytest.mark.asyncio
+    async def test_choosing_another_main_photo_mid_read_never_sends_a_photo_twice(
+        self, db_session: AsyncSession, session_maker, test_user, photo_storage, photos_sent
+    ):
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="shirt",
+            image_path="u/front.jpg",
+            status=ItemStatus.processing,
+        )
+        db_session.add(item)
+        await db_session.flush()
+        extra = ItemImage(item_id=item.id, image_path="u/back.jpg", position=0)
+        db_session.add(extra)
+        await db_session.commit()
+
+        read = db_session.execute
+        swapped = False
+
+        async def read_then_swap(*args, **kwargs):
+            nonlocal swapped
+            result = await read(*args, **kwargs)
+            if not swapped:
+                swapped = True
+                async with session_maker() as other:
+                    await other.execute(
+                        update(ClothingItem)
+                        .where(ClothingItem.id == item.id)
+                        .values(image_path="u/back.jpg")
+                    )
+                    await other.execute(
+                        update(ItemImage)
+                        .where(ItemImage.id == extra.id)
+                        .values(image_path="u/front.jpg")
+                    )
+                    await other.commit()
+            return result
+
+        photos = photo_storage / "u"
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+            patch.object(db_session, "execute", read_then_swap),
+        ):
+            await tag_item_image({"job_try": 1}, str(item.id), str(photos / "front.jpg"))
+
+        assert swapped
+        assert photos_sent == {"main": b"front.jpg", "extra": [b"back.jpg"]}

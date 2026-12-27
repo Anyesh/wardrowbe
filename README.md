@@ -53,7 +53,7 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 - **Analytics** - See what you wear, what you don't, color distribution
 - **Fully self-hosted** - Your data stays on your hardware
 - **Works with any AI** - OpenAI, Ollama, LocalAI, or any OpenAI-compatible API
-- **8 languages** - English, Chinese (Simplified & Traditional), Korean, Japanese, French, German, Italian. Pick one in Settings or let it follow your browser; to add or improve a translation, see [Internationalization](CONTRIBUTING.md#internationalization)
+- **9 languages** - English, Chinese (Simplified & Traditional), Korean, Japanese, French, German, Italian, Turkish. Pick one in Settings or let it follow your browser; to add or improve a translation, see [Internationalization](CONTRIBUTING.md#internationalization)
 
 ## Screenshots
 
@@ -360,7 +360,7 @@ See [.env.example](.env.example) for all options.
 
 ### Photo storage
 
-Wardrobe photos, their display variants, and undo backups are stored on disk under
+Item and outfit photos, their display variants, and undo backups are stored on disk under
 `STORAGE_PATH`. The API and both workers must use the same path and shared uploads
 volume. Existing installations can keep that volume and its files when upgrading.
 

@@ -464,7 +464,7 @@ class TestWorkerTaggingOrigin:
             def __init__(self, *args, **kwargs):
                 pass
 
-            async def analyze_image(self, path, locale="en"):
+            async def analyze_image(self, path, locale="en", extra_images=()):
                 analyzed["locale"] = locale
                 return stub_tags
 
@@ -504,7 +504,7 @@ class TestWorkerTaggingOrigin:
             def __init__(self, *args, **kwargs):
                 pass
 
-            async def analyze_image(self, path, locale="en"):
+            async def analyze_image(self, path, locale="en", extra_images=()):
                 analyzed_locales.append(locale)
                 if len(analyzed_locales) == 1:
                     raise RuntimeError("temporary AI failure")
@@ -552,7 +552,7 @@ class TestWorkerTaggingOrigin:
             def __init__(self, *args, **kwargs):
                 pass
 
-            async def analyze_image(self, path, locale="en"):
+            async def analyze_image(self, path, locale="en", extra_images=()):
                 return stub_tags
 
         monkeypatch.setattr(tagging, "AIService", _StubAI)

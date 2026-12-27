@@ -41,6 +41,15 @@ updates:
       tanstack:
         patterns:
           - "@tanstack/*"
+    ignore:
+      # TypeScript 7 has no JS API, which Next 14 and typescript-eslint need; drop this with the Next upgrade
+      - dependency-name: "typescript"
+        versions: [">=7"]
+      # jest-dom 8 requires vitest 5; drop this when vitest is upgraded
+      - dependency-name: "@testing-library/jest-dom"
+        versions: [">=8"]
+      - dependency-name: "lucide-react"
+        update-types: ["version-update:semver-major"]
 
   # Docker dependencies
   - package-ecosystem: "docker"

@@ -315,7 +315,7 @@ class TestQueuedTaggingAfterABackgroundRemoval:
             def __init__(self, *args, **kwargs):
                 pass
 
-            async def analyze_image(self, data, locale="en"):
+            async def analyze_image(self, data, locale="en", extra_images=()):
                 analysed.append(data)
                 return ClothingTags(type="shirt", primary_color="blue", colors=["blue"])
 
@@ -351,7 +351,7 @@ class TestQueuedTaggingAfterARotate:
             def __init__(self, *args, **kwargs):
                 pass
 
-            async def analyze_image(self, data, locale="en"):
+            async def analyze_image(self, data, locale="en", extra_images=()):
                 analysed.append(data)
                 return ClothingTags(type="shirt", primary_color="blue", colors=["blue"])
 

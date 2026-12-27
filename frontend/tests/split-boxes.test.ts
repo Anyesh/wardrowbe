@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampBox, MIN_BOX_SIDE, moveBox, newBox, resizeBox, type Box } from '@/lib/split-boxes'
+import { clampBox, MIN_BOX_SIDE, moveBox, newBox, padBox, resizeBox, type Box } from '@/lib/split-boxes'
 
 const box: Box = { left: 0.2, top: 0.2, width: 0.4, height: 0.5 }
 
@@ -87,5 +87,25 @@ describe('newBox', () => {
       expect(b.left + b.width).toBeLessThanOrEqual(1 + 1e-9)
       expect(b.top + b.height).toBeLessThanOrEqual(1 + 1e-9)
     }
+  })
+})
+
+describe('padBox', () => {
+  it('adds a tenth of the box on each side', () => {
+    expect(padBox({ left: 0.2, top: 0.3, width: 0.5, height: 0.4 })).toEqual({
+      left: 0.15,
+      top: 0.26,
+      width: 0.6,
+      height: 0.48,
+    })
+  })
+
+  it('stops at the edges of the photo', () => {
+    expect(padBox({ left: 0.02, top: 0, width: 0.96, height: 1 })).toEqual({
+      left: 0,
+      top: 0,
+      width: 1,
+      height: 1,
+    })
   })
 })
