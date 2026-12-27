@@ -431,8 +431,8 @@ below is complete.
 3. Set `IMAGE_STORAGE_BACKEND=s3` and start the API and both workers together.
    Keep the former uploads volume for recovery.
 
-The copy verifies the original, display variants, undo backups, and additional
-photos referenced by PostgreSQL. It can resume after interruption and stops if
+The copy verifies item and outfit photos, display variants, undo backups, and
+additional photos referenced by PostgreSQL. It can resume after interruption and stops if
 an existing destination file has different contents. The same image keys work
 with either backend. For production Compose, add `-f docker-compose.prod.yml` to
 the commands.

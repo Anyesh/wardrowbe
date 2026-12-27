@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.config import get_settings
 from app.database import async_session_maker, engine
 from app.models.item import ClothingItem, ItemImage
+from app.models.outfit import Outfit
 from app.services.filesystem_storage import FileSystemStorage
 from app.services.object_store import ObjectStore
 from app.services.s3_storage import S3Storage
@@ -48,6 +49,12 @@ async def copy_photos(
         select(ItemImage.image_path),
         select(ItemImage.medium_path),
         select(ItemImage.thumbnail_path),
+        select(Outfit.photo_path),
+        select(Outfit.photo_medium_path),
+        select(Outfit.photo_thumbnail_path),
+        select(Outfit.worn_photo_path),
+        select(Outfit.worn_photo_medium_path),
+        select(Outfit.worn_photo_thumbnail_path),
     ).subquery()
     keys = await db.stream_scalars(
         select(inventory.c.key)

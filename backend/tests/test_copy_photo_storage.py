@@ -15,6 +15,12 @@ async def test_copy_and_verify_preserves_every_photo_key_and_refuses_overwrites(
         "owner/backup.jpg",
         "owner/extra.jpg",
         "owner/extra-thumb.jpg",
+        "owner/look.jpg",
+        "owner/look-medium.jpg",
+        "owner/look-thumb.jpg",
+        "owner/worn.jpg",
+        "owner/worn-medium.jpg",
+        "owner/worn-thumb.jpg",
     }
     for key in keys:
         local.write(key, key.encode())
@@ -29,6 +35,16 @@ async def test_copy_and_verify_preserves_every_photo_key_and_refuses_overwrites(
             )
             await conn.exec_driver_sql(
                 "CREATE TABLE item_images (image_path TEXT, medium_path TEXT, thumbnail_path TEXT)"
+            )
+            await conn.exec_driver_sql(
+                "CREATE TABLE outfits (photo_path TEXT, photo_medium_path TEXT, "
+                "photo_thumbnail_path TEXT, worn_photo_path TEXT, worn_photo_medium_path TEXT, "
+                "worn_photo_thumbnail_path TEXT)"
+            )
+            await conn.exec_driver_sql(
+                "INSERT INTO outfits VALUES "
+                "('owner/look.jpg', 'owner/look-medium.jpg', 'owner/look-thumb.jpg', "
+                "'owner/worn.jpg', 'owner/worn-medium.jpg', 'owner/worn-thumb.jpg')"
             )
             await conn.exec_driver_sql(
                 "INSERT INTO clothing_items VALUES "
