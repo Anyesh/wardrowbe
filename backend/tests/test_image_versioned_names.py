@@ -1,6 +1,4 @@
-import asyncio
 from io import BytesIO
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -178,10 +176,10 @@ class TestRotateJob:
             user_id=test_user.id, image_data=_jpeg_bytes(), original_filename="new.jpg"
         )
         written: dict[str, str] = {}
-        real_to_thread = asyncio.to_thread
+        run_write = ImageService.run_photo_write
 
-        async def rotate_while_the_photo_is_replaced(func, *args, **kwargs):
-            written.update(await real_to_thread(func, *args, **kwargs))
+        async def rotate_while_the_photo_is_replaced(self, write):
+            written.update(await run_write(self, write))
             await db_session.execute(
                 update(ClothingItem)
                 .where(ClothingItem.id == item.id)
@@ -189,10 +187,7 @@ class TestRotateJob:
             )
             return written
 
-        with patch(
-            "app.workers.rotation.asyncio",
-            SimpleNamespace(to_thread=rotate_while_the_photo_is_replaced),
-        ):
+        with patch.object(ImageService, "run_photo_write", rotate_while_the_photo_is_replaced):
             result = await _run_rotate_job(db_session, item.id)
 
         assert result["status"] == "success"
@@ -316,7 +311,7 @@ class TestQueuedTaggingAfterABackgroundRemoval:
                 pass
 
             async def analyze_image(self, data, locale="en", extra_images=()):
-                analysed.append(data)
+                analysed.append(data())
                 return ClothingTags(type="shirt", primary_color="blue", colors=["blue"])
 
         with (
@@ -352,7 +347,7 @@ class TestQueuedTaggingAfterARotate:
                 pass
 
             async def analyze_image(self, data, locale="en", extra_images=()):
-                analysed.append(data)
+                analysed.append(data())
                 return ClothingTags(type="shirt", primary_color="blue", colors=["blue"])
 
         with (

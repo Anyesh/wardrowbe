@@ -1,4 +1,6 @@
+import asyncio
 import os
+import threading
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from io import BytesIO
@@ -93,6 +95,85 @@ async def test_failed_variant_write_discards_unpublished_objects():
     assert not store.data
 
 
+async def test_cancelled_upload_waits_for_writes_and_discards_all_variants():
+    started = asyncio.Event()
+    release = threading.Event()
+    loop = asyncio.get_running_loop()
+
+    class PausedStore(MemoryStore):
+        def write(self, key: str, data: bytes) -> None:
+            super().write(key, data)
+            if key.endswith("_medium.jpg"):
+                loop.call_soon_threadsafe(started.set)
+                assert release.wait(5)
+
+    store = PausedStore()
+    service = ImageService(store)
+    upload = asyncio.create_task(service.process_and_store(uuid4(), _jpeg(), "photo.jpg"))
+    try:
+        await asyncio.wait_for(started.wait(), 5)
+        upload.cancel()
+        await asyncio.sleep(0)
+        assert not upload.done()
+    finally:
+        release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await upload
+    assert not store.data
+
+
+async def test_cancelled_edit_keeps_the_existing_backup():
+    store = MemoryStore()
+    store.write("owner/backup.jpg", b"original")
+    task = asyncio.current_task()
+    loop = asyncio.get_running_loop()
+
+    def edit():
+        store.write("owner/edited.jpg", b"edited")
+        loop.call_soon_threadsafe(task.cancel)
+        return {"image_path": "owner/edited.jpg", "original_image_path": "owner/backup.jpg"}
+
+    with pytest.raises(asyncio.CancelledError):
+        await ImageService(store).run_photo_write(edit)
+    assert store.data == {"owner/backup.jpg": b"original"}
+
+
+@pytest.mark.parametrize("byte_range", [None, "bytes=1-3"])
+async def test_thumbnail_replacement_keeps_headers_and_body_on_the_same_version(
+    client, tmp_path, monkeypatch, byte_range
+):
+    store = FileSystemStorage(tmp_path)
+    monkeypatch.setattr("app.api.images.get_object_store", lambda: store)
+    key = f"{uuid4()}/photo_thumb.jpg"
+    url = sign_image_url(key)
+    store.write(key, b"original")
+    first = await client.get(url)
+    serve = store.get_response
+
+    def replace_before_streaming(*args, **kwargs):
+        response = serve(*args, **kwargs)
+        store.write(key, b"new")
+        return response
+
+    headers = {"Range": byte_range, "If-Range": first.headers["etag"]} if byte_range else {}
+    with monkeypatch.context() as patch:
+        patch.setattr(store, "get_response", replace_before_streaming)
+        response = await client.get(url, headers=headers)
+
+    assert response.headers["etag"] == first.headers["etag"]
+    assert response.headers["last-modified"] == first.headers["last-modified"]
+    if byte_range:
+        assert response.status_code == 206 and response.content == b"rig"
+        assert response.headers["content-range"] == "bytes 1-3/8"
+        assert response.headers["content-length"] == "3"
+    else:
+        assert response.status_code == 200 and response.content == b"original"
+        assert response.headers["content-length"] == "8"
+    latest = await client.get(url, headers=headers)
+    assert latest.status_code == 200 and latest.content == b"new"
+    assert latest.headers["etag"] != first.headers["etag"]
+
+
 async def test_signed_local_images_keep_validators_and_byte_ranges(client, tmp_path, monkeypatch):
     store = FileSystemStorage(tmp_path)
     serve = Mock(wraps=store.get_response)
@@ -161,7 +242,8 @@ async def test_photo_lifecycle_with_no_filesystem_paths(
     served = await client.get(item["image_url"])
     assert served.status_code == 200 and served.content == original
     assert (await tagging.tag_item_image(worker, item["id"], original_key))["status"] == "success"
-    analyzed.assert_awaited_once_with(original, locale="en", extra_images=[])
+    analyzed.assert_awaited_once()
+    assert analyzed.await_args.args[0]() == original
 
     removal = await client.post(
         f"{item_url}/remove-background", headers=auth_headers, json={"bg_color": "#ffffff"}

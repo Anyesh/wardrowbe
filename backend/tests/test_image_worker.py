@@ -1,6 +1,4 @@
-import asyncio
 from io import BytesIO
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -300,10 +298,10 @@ class TestImageJobFinish:
     ):
         item = await _make_item(db_session, test_user, processing_kind="background_removal")
         item_id = item.id
-        real_to_thread = asyncio.to_thread
+        run_write = ImageService.run_photo_write
 
-        async def _work_then_cancel(fn, *args):
-            out = await real_to_thread(fn, *args)
+        async def _work_then_cancel(self, write):
+            out = await run_write(self, write)
             await db_session.execute(
                 update(ClothingItem)
                 .where(ClothingItem.id == item_id)
@@ -312,9 +310,7 @@ class TestImageJobFinish:
             await db_session.commit()
             return out
 
-        with patch(
-            "app.workers.background_removal.asyncio", SimpleNamespace(to_thread=_work_then_cancel)
-        ):
+        with patch.object(ImageService, "run_photo_write", _work_then_cancel):
             result = await _run("background_removal", db_session, item_id, final_status="error")
 
         assert result["status"] == "success"
