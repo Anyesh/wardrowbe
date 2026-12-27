@@ -17,7 +17,6 @@ from app.services.ai_service import (
     _AIProviderResponseError,
 )
 from app.services.filesystem_storage import FileSystemStorage
-from app.workers import tagging
 from app.workers.tagging import analysis_failure, tag_item_image, update_item_status_to_error
 from tests.test_error_codes import ERRORS_EN, icu_arguments
 
@@ -158,11 +157,11 @@ class TestMissingPhoto:
             patch("app.workers.tagging.get_db_session", return_value=db_session),
             patch("app.workers.tagging.get_object_store", return_value=store),
             patch.object(db_session, "close", new_callable=AsyncMock),
-            patch.object(AIService, "analyze_image", new_callable=AsyncMock) as analyze,
+            patch.object(AIService, "_call_with_fallback", new_callable=AsyncMock) as call,
         ):
             await tag_item_image({"job_try": 1}, str(item.id), str(tmp_path / queued_key))
 
-        analyze.assert_not_awaited()
+        call.assert_not_awaited()
         refreshed = await _get_item(db_session, item.id)
         assert refreshed.status == ItemStatus.error
         assert refreshed.ai_raw_response == {
@@ -197,7 +196,8 @@ class TestMissingPhoto:
             result = await tag_item_image({"job_try": 1}, str(item.id), str(tmp_path / queued_key))
 
         assert result["status"] == "success"
-        analyze.assert_awaited_once_with(b"queued image", locale="en", extra_images=[])
+        analyze.assert_awaited_once()
+        assert analyze.await_args.args[0]() == b"queued image"
 
 
 @pytest.fixture
@@ -205,7 +205,7 @@ def photo_storage(tmp_path, monkeypatch):
     store = FileSystemStorage(tmp_path)
     for name in ("front.jpg", "back.jpg", "label.jpg"):
         store.write(f"u/{name}", name.encode())
-    monkeypatch.setattr(tagging, "get_object_store", lambda: store)
+    monkeypatch.setattr("app.workers.tagging.get_object_store", lambda: store)
     return tmp_path
 
 
@@ -213,17 +213,25 @@ def photo_storage(tmp_path, monkeypatch):
 def photos_sent(monkeypatch):
     seen: dict = {}
 
-    class _RecordingAI:
-        def __init__(self, *args, **kwargs):
-            pass
+    def record(data, max_size=None):
+        if max_size is None:
+            seen["main"] = data
+        else:
+            seen["extra"].append(data)
+        return "encoded"
 
-        async def analyze_image(self, path, *, locale, extra_images=()):
-            seen["main"] = path
-            seen["extra"] = extra_images
-            return ClothingTags(type="shirt", primary_color="navy")
-
-    monkeypatch.setattr(tagging, "AIService", _RecordingAI)
-    monkeypatch.setattr(tagging, "_tagging_call_budget", lambda _svc: 30)
+    seen["extra"] = []
+    monkeypatch.setattr(AIService, "_preprocess_image", staticmethod(record))
+    monkeypatch.setattr(
+        AIService,
+        "_call_with_fallback",
+        AsyncMock(
+            side_effect=[
+                ('{"type":"shirt","primary_color":"navy"}', None, None),
+                ("A shirt", None, None),
+            ]
+        ),
+    )
     return seen
 
 

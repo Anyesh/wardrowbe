@@ -206,7 +206,8 @@ async def test_photo_lifecycle_with_no_filesystem_paths(
     served = await client.get(item["image_url"])
     assert served.status_code == 200 and served.content == original
     assert (await tagging.tag_item_image(worker, item["id"], original_key))["status"] == "success"
-    analyzed.assert_awaited_once_with(original, locale="en", extra_images=[])
+    analyzed.assert_awaited_once()
+    assert analyzed.await_args.args[0]() == original
 
     removal = await client.post(
         f"{item_url}/remove-background", headers=auth_headers, json={"bg_color": "#ffffff"}

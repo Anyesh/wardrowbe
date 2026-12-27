@@ -311,7 +311,7 @@ class TestQueuedTaggingAfterABackgroundRemoval:
                 pass
 
             async def analyze_image(self, data, locale="en", extra_images=()):
-                analysed.append(data)
+                analysed.append(data())
                 return ClothingTags(type="shirt", primary_color="blue", colors=["blue"])
 
         with (
@@ -347,7 +347,7 @@ class TestQueuedTaggingAfterARotate:
                 pass
 
             async def analyze_image(self, data, locale="en", extra_images=()):
-                analysed.append(data)
+                analysed.append(data())
                 return ClothingTags(type="shirt", primary_color="blue", colors=["blue"])
 
         with (

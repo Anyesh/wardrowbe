@@ -62,7 +62,7 @@ class TestLocalizedDescription:
             patch.object(service, "_preprocess_image", return_value="image-data"),
             patch.object(service, "_call_with_fallback", call),
         ):
-            tags = await service.analyze_image("unused.jpg", locale=locale)
+            tags = await service.analyze_image(lambda: b"unused", locale=locale)
 
         tagging_messages = call.call_args_list[0].args[0]
         description_messages = call.call_args_list[1].args[0]
@@ -84,7 +84,7 @@ class TestLocalizedDescription:
             patch.object(service, "_preprocess_image", return_value="image-data"),
             patch.object(service, "_call_with_fallback", call),
         ):
-            await service.analyze_image("unused.jpg", locale="unexpected")
+            await service.analyze_image(lambda: b"unused", locale="unexpected")
 
         assert "in English" in call.call_args_list[1].args[0][0]["content"]
 
@@ -119,7 +119,7 @@ class TestLocalizedDescription:
             patch.object(service, "_preprocess_image", return_value="image-data"),
             patch.object(service, "_call_with_fallback", call),
         ):
-            tags = await service.analyze_image("unused.jpg", locale="en")
+            tags = await service.analyze_image(lambda: b"unused", locale="en")
 
         assert tags.description == expected
 
@@ -148,11 +148,45 @@ class TestMultiViewAnalysis:
             patch.object(service, "_call_with_fallback", call),
         ):
             await service.analyze_image(
-                b"front.jpg",
+                lambda: b"front.jpg",
                 locale="en",
-                extra_images=[name.encode() for name in extra_photo_names],
+                extra_images=[name.encode for name in extra_photo_names],
             )
         return call
+
+    @pytest.mark.asyncio
+    async def test_each_photo_is_resized_before_reading_the_next(self):
+        events = []
+
+        def read(name):
+            events.append(("read", name))
+            return name.encode()
+
+        def preprocess(data, max_size=None):
+            events.append(("resize", data.decode()))
+            return "encoded"
+
+        service = AIService()
+        with (
+            patch.object(service, "_preprocess_image", side_effect=preprocess),
+            patch.object(
+                service, "_call_with_fallback", return_value=('{"type":"shirt"}', None, None)
+            ),
+        ):
+            await service.analyze_image(
+                lambda: read("front"),
+                locale="en",
+                extra_images=[lambda: read("back"), lambda: read("label")],
+            )
+
+        assert events == [
+            ("read", "front"),
+            ("resize", "front"),
+            ("read", "back"),
+            ("resize", "back"),
+            ("read", "label"),
+            ("resize", "label"),
+        ]
 
     @pytest.mark.asyncio
     async def test_both_passes_see_every_photo_in_order(self):
@@ -222,9 +256,9 @@ class TestMultiViewAnalysis:
 
         with patch.object(service, "_call_with_fallback", call):
             await service.analyze_image(
-                (tmp_path / "front.jpg").read_bytes(),
+                (tmp_path / "front.jpg").read_bytes,
                 locale="en",
-                extra_images=[(tmp_path / "label.jpg").read_bytes()],
+                extra_images=[(tmp_path / "label.jpg").read_bytes],
             )
 
         for sent in call.call_args_list:
@@ -443,7 +477,7 @@ class TestMultipleImagesRejection:
             patch.object(service, "_preprocess_image", side_effect=_photo_data),
         ):
             tags = await service.analyze_image(
-                b"front.jpg", locale="en", extra_images=[b"back.jpg"]
+                lambda: b"front.jpg", locale="en", extra_images=[lambda: b"back.jpg"]
             )
 
         assert tags.description == "A navy shirt"
@@ -952,7 +986,7 @@ class TestEmptyCompletion:
             patch.object(AIService, "_preprocess_image", return_value="base64data"),
         ):
             with pytest.raises(expected_error, match=message) as exc_info:
-                await service.analyze_image("/fake/image.jpg", locale="en")
+                await service.analyze_image(lambda: b"unused", locale="en")
 
         assert type(exc_info.value) is expected_error
         assert getattr(exc_info.value, "retryable", True) is retryable
@@ -978,7 +1012,7 @@ class TestEmptyCompletion:
             ),
             patch.object(AIService, "_preprocess_image", return_value="base64data"),
         ):
-            tags = await service.analyze_image("/fake/image.jpg", locale="en")
+            tags = await service.analyze_image(lambda: b"unused", locale="en")
 
         assert tags.type == "unknown"
         for field, value in expected.items():
