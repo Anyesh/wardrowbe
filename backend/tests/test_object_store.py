@@ -1,4 +1,6 @@
+import asyncio
 import os
+import threading
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from io import BytesIO
@@ -91,6 +93,49 @@ async def test_failed_variant_write_discards_unpublished_objects():
     with pytest.raises(OSError, match="Write interrupted"):
         await ImageService(store).process_and_store(uuid4(), _jpeg(), "photo.jpg")
     assert not store.data
+
+
+async def test_cancelled_upload_waits_for_writes_and_discards_all_variants():
+    started = asyncio.Event()
+    release = threading.Event()
+    loop = asyncio.get_running_loop()
+
+    class PausedStore(MemoryStore):
+        def write(self, key: str, data: bytes) -> None:
+            super().write(key, data)
+            if key.endswith("_medium.jpg"):
+                loop.call_soon_threadsafe(started.set)
+                assert release.wait(5)
+
+    store = PausedStore()
+    service = ImageService(store)
+    upload = asyncio.create_task(service.process_and_store(uuid4(), _jpeg(), "photo.jpg"))
+    try:
+        await asyncio.wait_for(started.wait(), 5)
+        upload.cancel()
+        await asyncio.sleep(0)
+        assert not upload.done()
+    finally:
+        release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await upload
+    assert not store.data
+
+
+async def test_cancelled_edit_keeps_the_existing_backup():
+    store = MemoryStore()
+    store.write("owner/backup.jpg", b"original")
+    task = asyncio.current_task()
+    loop = asyncio.get_running_loop()
+
+    def edit():
+        store.write("owner/edited.jpg", b"edited")
+        loop.call_soon_threadsafe(task.cancel)
+        return {"image_path": "owner/edited.jpg", "original_image_path": "owner/backup.jpg"}
+
+    with pytest.raises(asyncio.CancelledError):
+        await ImageService(store).run_photo_write(edit)
+    assert store.data == {"owner/backup.jpg": b"original"}
 
 
 async def test_signed_local_images_keep_validators_and_byte_ranges(client, tmp_path, monkeypatch):
