@@ -1,0 +1,132 @@
+from datetime import date
+from random import Random
+from unittest.mock import AsyncMock
+from uuid import uuid4
+
+import pytest
+
+from app.models.item import ClothingItem
+from app.services.ai_service import TextGenerationResult
+from app.services.item_scorer import MAX_ACCESSORIES, TOP_N, score_items
+from app.services.recommendation_service import (
+    RecommendationService,
+    format_outerwear_text,
+    order_options,
+)
+from app.services.weather_service import WeatherData
+from app.utils.garment_vocabulary import ITEM_ROLE
+from app.utils.outfit_style import outfit_conflicts, outfit_doubts
+
+
+def _item(type_: str, **kwargs) -> ClothingItem:
+    kwargs.setdefault("tags", {})
+    return ClothingItem(id=uuid4(), type=type_, wear_count=0, formality="casual", **kwargs)
+
+
+def _weather(temperature: float) -> WeatherData:
+    return WeatherData(
+        temperature=temperature,
+        feels_like=temperature,
+        humidity=50,
+        precipitation_chance=0,
+        precipitation_mm=0,
+        wind_speed=0,
+        condition="cloudy",
+        condition_code=3,
+        is_day=True,
+        uv_index=0,
+        timestamp=None,
+    )
+
+
+def _score(items, temperature=18.0, rotation=None):
+    return score_items(
+        items, _weather(temperature), "casual", None, date(2026, 12, 22), "winter", None, {}, {},
+        rotation=rotation,
+    )  # fmt: skip
+
+
+def test_a_crowded_category_does_not_push_out_layers_and_shoes():
+    items = [_item("shirt") for _ in range(100)]
+    items += [
+        _item(type_, season=["summer"])
+        for type_, n in (("jacket", 7), ("cardigan", 6), ("sneakers", 8), ("pants", 14))
+        for _ in range(n)
+    ]
+    kept = _score(items)
+    roles = [ITEM_ROLE[s.item.type] for s in kept]
+    assert len(kept) == TOP_N
+    assert (roles.count("outer_layer"), roles.count("mid_layer")) == (7, 6)
+    assert (roles.count("footwear"), roles.count("bottom")) == (8, 14)
+
+
+def test_bags_never_lead_the_list():
+    kept = _score([_item("bag") for _ in range(10)] + [_item("shirt") for _ in range(50)])
+    assert kept[0].item.type == "shirt"
+    assert sum(s.item.type == "bag" for s in kept) == MAX_ACCESSORIES
+
+
+def test_rotation_varies_items_that_suit_the_day_equally():
+    items = [_item("shirt") for _ in range(60)]
+    orders = {tuple(s.item.id for s in _score(items, rotation=Random(n))) for n in range(3)}
+    assert len(orders) == 3
+
+
+async def test_a_malformed_answer_is_asked_for_again():
+    ai = AsyncMock()
+    ai.generate_text.side_effect = [
+        TextGenerationResult(content='{"outfits": [{"items": [1', model="m", endpoint="e"),
+        TextGenerationResult(content='{"outfits": [{"items": [1]}]}', model="m", endpoint="e"),
+    ]
+    service = RecommendationService(AsyncMock())
+    _, parsed = await service._generate_parsed(ai, "p", service._parse_multi_outfit_response)
+    assert parsed == [{"items": [1]}]
+    assert ai.generate_text.await_count == 2
+
+
+async def test_two_malformed_answers_still_fail():
+    ai = AsyncMock()
+    ai.generate_text.return_value = TextGenerationResult(content="{", model="m", endpoint="e")
+    service = RecommendationService(AsyncMock())
+    with pytest.raises(ValueError):
+        await service._generate_parsed(ai, "p", service._parse_multi_outfit_response)
+    assert ai.generate_text.await_count == 2
+
+
+def test_two_patterns_clash_but_a_patterned_shoe_does_not_count():
+    plaid = {"pattern": "plaid"}
+    assert outfit_conflicts([("jacket", plaid), ("shirt", {"pattern": "solid"}), ("pants", plaid)])
+    assert not outfit_conflicts([("jacket", plaid), ("jeans", {}), ("sneakers", plaid)])
+
+
+@pytest.mark.parametrize(("fit", "doubtful"), [("relaxed", True), ("slim", False), (None, False)])
+def test_boots_under_loose_trousers_are_doubtful(fit, doubtful):
+    assert bool(outfit_doubts([("pants", {"fit": fit}), ("boots", {})])) is doubtful
+
+
+def test_options_with_fresh_shoes_and_no_doubts_come_first():
+    boots, sneakers, loose, slim, jeans = (uuid4() for _ in range(5))
+    types = {boots: "boots", sneakers: "sneakers", loose: "pants", slim: "pants", jeans: "jeans"}
+    tags = {i: {} for i in types} | {loose: {"fit": "relaxed"}}
+    doubtful, first = ({"n": 1}, [loose, boots]), ({"n": 2}, [slim, boots])
+    repeat, fresh = ({"n": 3}, [slim, boots]), ({"n": 4}, [jeans, sneakers])
+    ordered = order_options([doubtful, first, repeat, fresh], types, tags)
+    assert [od["n"] for od, _ in ordered][:2] == [2, 4]
+    assert len(ordered) == 4
+
+
+def test_a_clash_goes_last_but_is_never_dropped():
+    shirt, plaid, tee, jeans = (uuid4() for _ in range(4))
+    types = {shirt: "shirt", plaid: "pants", tee: "t-shirt", jeans: "jeans"}
+    tags = {shirt: {"pattern": "plaid"}, plaid: {"pattern": "plaid"}, tee: {}, jeans: {}}
+    clash, fine = ({"n": 1}, [shirt, plaid]), ({"n": 2}, [tee, jeans])
+    assert [od["n"] for od, _ in order_options([clash, fine], types, tags)] == [2, 1]
+
+
+@pytest.mark.parametrize(
+    ("temperature", "expected"), [(8, "It is cold"), (15.5, ""), (19, "no parka"), (28, "no parka")]
+)
+def test_the_prompt_says_what_outerwear_the_day_needs(temperature, expected):
+    text = format_outerwear_text(_weather(temperature), None)
+    assert expected in text
+    assert bool(text) is bool(expected)
