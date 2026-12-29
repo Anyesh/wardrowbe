@@ -1,0 +1,42 @@
+{
+  "card": {
+    "accept": "Kabul et",
+    "acceptFailed": "Kombin kabul edilemedi",
+    "didntWearThis": "Bunu giymedim",
+    "dismiss": "Geç",
+    "dismissFailed": "Kombin geçilemedi",
+    "familyLabel": "Aile:",
+    "itemFallback": "Parça",
+    "outfitAccepted": "Kombin kabul edildi",
+    "outfitDismissed": "Kombin geçildi",
+    "rate": "Puanla",
+    "tip": "İpucu:",
+    "update": "Güncelle",
+    "viewItemDetails": "Parça ayrıntılarını gör",
+    "woreInstead": "Onun yerine giyilen:"
+  },
+  "empty": {
+    "description": "Öneri almaya başladığında kombin geçmişin burada görünecek.",
+    "getFirstSuggestion": "İlk Önerini Al",
+    "title": "Öneri geçmişi yok"
+  },
+  "filters": {
+    "allOccasions": "Tüm ortamlar",
+    "allStatus": "Tüm durumlar"
+  },
+  "loadError": "Geçmiş yüklenemedi. Lütfen tekrar dene.",
+  "noOutfitsForDate": "{date} için kombin yok",
+  "outfitCount": "{count, plural, one {# kombin} other {# kombin}}",
+  "status": {
+    "accepted": "Kabul edildi",
+    "expired": "Süresi doldu",
+    "pending": "Bekliyor",
+    "rejected": "Reddedildi",
+    "sent": "Gönderildi",
+    "skipped": "Atlandı",
+    "viewed": "Görüldü",
+    "worn": "Giyildi"
+  },
+  "subtitle": "Geçmiş kombin önerilerini gör",
+  "title": "Geçmiş"
+}

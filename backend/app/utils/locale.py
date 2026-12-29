@@ -20,6 +20,8 @@ LANGUAGE_NAMES = {
     "fr": "French",
     "de": "German",
     "it": "Italian",
+    "tr": "Turkish",
+    "es": "Spanish",
 }
 
 

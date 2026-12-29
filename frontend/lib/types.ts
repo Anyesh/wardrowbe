@@ -153,11 +153,19 @@ export interface StyleProfile {
 }
 
 export interface AIEndpoint {
+  // Assigned by the server on save; ties the edited copy to the stored endpoint and its key.
+  id?: string | null;
   name: string;
   url: string;
-  vision_model: string;
-  text_model: string;
+  // Blank (null) when this server does not host that kind of model, so it is skipped for it.
+  vision_model: string | null;
+  text_model: string | null;
   enabled: boolean;
+  // Write-only: sent only when the user types a new key ('' removes the saved one).
+  api_key?: string;
+  has_api_key?: boolean;
+  // Saved before endpoints had keys of their own, so the server's AI_API_KEY is still sent.
+  uses_server_key?: boolean;
 }
 
 export interface Preferences {
@@ -278,9 +286,12 @@ export interface OutfitItem {
   image_path: string | null;
   thumbnail_path: string | null;
   image_url: string | null;
+  medium_url?: string | null;
   thumbnail_url: string | null;
   layer_type: string | null;
   position: number;
+  /** Where the item sits on the Studio board; null until the outfit is laid out. */
+  board?: { cx: number; cy: number; w: number; z: number } | null;
 }
 
 export interface WeatherData {
@@ -362,6 +373,14 @@ export interface Outfit {
   is_starter_suggestion: boolean;
   wear_count?: number | null;
   last_worn_at?: string | null;
+  /** A photo of the look laid out, kept beside its board as a reference. */
+  photo_url?: string | null;
+  photo_medium_url?: string | null;
+  photo_thumbnail_url?: string | null;
+  /** A photo taken wearing the outfit. */
+  worn_photo_url?: string | null;
+  worn_photo_medium_url?: string | null;
+  worn_photo_thumbnail_url?: string | null;
   created_at: string;
 }
 

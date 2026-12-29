@@ -1,8 +1,12 @@
+import type { BoardLayout } from '@/lib/studio/board-layout';
+
 const DRAFT_KEY = 'studio_draft_v1';
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 
 export interface StudioDraft {
   items: string[];
+  /** Absent in drafts saved before the board existed. */
+  layout?: BoardLayout;
   name: string;
   occasion: string | null;
   /** Absent in drafts saved before outfits had seasons. */

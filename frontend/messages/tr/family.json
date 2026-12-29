@@ -1,0 +1,102 @@
+{
+  "createFamily": "Aile Oluştur",
+  "createFamilyDesc": "Yeni bir aile kur ve üyeleri davet et",
+  "editName": "Adı Düzenle",
+  "familyName": "Aile Adı",
+  "familyNameExample": "ör. Yılmaz Ailesi",
+  "familyNamePlaceholder": "Aile adı",
+  "familyOutfits": {
+    "description": "Aile üyelerinin kombinlerine göz at ve puanla",
+    "openFeed": "Aile Akışını Aç",
+    "title": "Aile Kombinleri"
+  },
+  "feed": {
+    "lookbook": "Kombin Albümü",
+    "noFamily": {
+      "description": "Birbirinizin kombinlerine göz atıp puanlamak için bir aile oluştur ya da bir aileye katıl.",
+      "setUpFamily": "Aile Kur",
+      "title": "Önce bir aileye katıl"
+    },
+    "noMembers": {
+      "description": "Birbirinizin kombinlerine göz atıp puanlamaya başlamak için aile üyelerini davet et.",
+      "inviteMembers": "Üye Davet Et",
+      "manageFamily": "Aileyi Yönet",
+      "title": "Henüz başka üye yok"
+    },
+    "noOutfits": {
+      "description": "{member} henüz hiç kombin önerisi almadı. Daha sonra tekrar bak!",
+      "title": "Henüz kombin yok"
+    },
+    "rateOutfit": "{member} kişisinin kombinini puanla",
+    "ratingCount": "({count, plural, one {{count} puan} other {{count} puan}})",
+    "subtitle": "Aile üyelerinin kombinlerine göz at ve puanla",
+    "title": "Aile Akışı",
+    "unknownMember": "Bu üye",
+    "unknownMemberShort": "onun"
+  },
+  "invalidInviteCode": "Davet kodu geçersiz. Lütfen kontrol edip tekrar dene.",
+  "inviteCode": "Davet Kodu",
+  "inviteCodeExample": "ör. ABC123XY",
+  "inviteCodeSection": {
+    "copyCode": "Davet kodunu kopyala",
+    "description": "Aile üyelerinin katılabilmesi için bu kodu onlarla paylaş",
+    "regenerateCode": "Yeni davet kodu oluştur",
+    "title": "Davet Kodu"
+  },
+  "inviteEmailPlaceholder": "eposta@ornek.com",
+  "joinFamily": "Aileye Katıl",
+  "joinFamilyDesc": "Davet koduyla mevcut bir aileye katıl",
+  "leaveConfirm": {
+    "description": "{name} adlı aileden ayrılmak istediğine emin misin? Daha sonra davet koduyla tekrar katılabilirsin.",
+    "title": "Aileden Ayrıl?"
+  },
+  "leaveFamily": "Aileden Ayrıl",
+  "members": {
+    "description": "Ailendeki kişiler",
+    "removeConfirm": {
+      "description": "{name} adlı üyeyi aileden çıkarmak istediğine emin misin?",
+      "title": "Üyeyi Çıkar?"
+    },
+    "removeMember": "Üyeyi çıkar: {name}",
+    "title": "Üyeler"
+  },
+  "pendingInvites": {
+    "cancelInvite": "{email} davetini iptal et",
+    "description": "Henüz kabul edilmemiş davetler",
+    "expires": "Son geçerlilik: {date}",
+    "title": "Bekleyen Davetler"
+  },
+  "ratings": {
+    "addComment": "Yorum ekle (isteğe bağlı)",
+    "ratingRemoved": "Puan kaldırıldı",
+    "ratingSubmitted": "Puan gönderildi!",
+    "ratingUpdated": "Puan güncellendi!",
+    "removeError": "Puan kaldırılamadı",
+    "removeRating": "Puanını kaldır",
+    "selectRating": "Lütfen bir puan seç",
+    "submitError": "Puan gönderilemedi",
+    "submitRating": "Puanı Gönder",
+    "updateRating": "Puanı Güncelle",
+    "yourRating": "Puanın:"
+  },
+  "roles": {
+    "admin": "Yönetici",
+    "member": "Üye"
+  },
+  "sendInvite": "Davet Gönder",
+  "sendInviteDesc": "Birini e-postayla davet et",
+  "subtitle": "Gardırop deneyimini paylaşmak için bir aile oluştur ya da bir aileye katıl",
+  "title": "Aile",
+  "toasts": {
+    "codeRegenerateFailed": "Yeni kod oluşturulamadı. Lütfen tekrar dene.",
+    "codeRegenerated": "Yeni davet kodu oluşturuldu!",
+    "createFailed": "Aile oluşturulamadı. Lütfen tekrar dene.",
+    "created": "Aile oluşturuldu!",
+    "inviteFailed": "Davet gönderilemedi",
+    "inviteNotEmailed": "Davet kaydedildi ama e-posta gönderilemedi. Bunun yerine davet kodunu paylaş.",
+    "inviteSent": "Davet gönderildi!",
+    "joined": "Aileye katıldın!",
+    "nameUpdateFailed": "Aile adı güncellenemedi",
+    "nameUpdated": "Aile adı güncellendi"
+  }
+}
