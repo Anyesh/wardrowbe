@@ -21,6 +21,7 @@ export const LOCALE_METADATA: Record<SupportedLocale, { name: string; nativeName
   de: { name: 'German', nativeName: 'Deutsch', dir: 'ltr' },
   it: { name: 'Italian', nativeName: 'Italiano', dir: 'ltr' },
   tr: { name: 'Turkish', nativeName: 'Türkçe', dir: 'ltr' },
+  es: { name: 'Spanish', nativeName: 'Español', dir: 'ltr' },
 };
 
 export const NAMESPACES = [
