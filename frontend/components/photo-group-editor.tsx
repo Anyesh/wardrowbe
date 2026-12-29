@@ -191,7 +191,7 @@ export function PhotoGroupEditor({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <p className="mr-auto text-sm font-medium" aria-live="polite">
           {t('summary', { photos: photos.length, items: groups.length })}
         </p>
