@@ -1,0 +1,53 @@
+{
+  "clearSearch": "Clear search",
+  "close": "Close",
+  "count": "{count, plural, one {# outfit} other {# outfits}}",
+  "empty": "No outfits yet",
+  "enter": "Kiosk mode",
+  "exit": "Leave kiosk mode",
+  "loadError": "The outfits could not be loaded",
+  "loading": "Loading outfits",
+  "lock": "Lock: {slot}",
+  "modes": {
+    "all": "All outfits",
+    "label": "View",
+    "mix": "Mix"
+  },
+  "next": "Next outfit",
+  "nextGarment": "Next: {slot}",
+  "nextPicture": "Next picture",
+  "noResults": "No outfit matches this search",
+  "occasions": "Occasion",
+  "open": "Open {title}",
+  "photoAlt": {
+    "look": "Photo of {title} laid out",
+    "worn": "Photo of {title} being worn"
+  },
+  "previous": "Previous outfit",
+  "previousGarment": "Previous: {slot}",
+  "previousPicture": "Previous picture",
+  "retry": "Try again",
+  "searchLabel": "Search outfits",
+  "searchPlaceholder": "Search by name, garment or colour",
+  "seasons": "Season",
+  "showAll": "Show all",
+  "shuffle": "Surprise me",
+  "slots": {
+    "bag": "Bag",
+    "bottom": "Bottom",
+    "hosiery": "Hosiery",
+    "jacket": "Jacket",
+    "knit": "Sweaters and hoodies",
+    "onePiece": "Dress or suit",
+    "other": "Accessories and more",
+    "shoes": "Shoes",
+    "top": "Shirts and tees"
+  },
+  "title": "Outfits",
+  "views": {
+    "board": "Board",
+    "label": "Shown as",
+    "look": "Laid out",
+    "worn": "Worn"
+  }
+}

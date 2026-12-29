@@ -1,0 +1,53 @@
+{
+  "clearSearch": "Suche löschen",
+  "close": "Schließen",
+  "count": "{count, plural, one {# Outfit} other {# Outfits}}",
+  "empty": "Noch keine Outfits",
+  "enter": "Kioskmodus",
+  "exit": "Kioskmodus verlassen",
+  "loadError": "Die Outfits konnten nicht geladen werden",
+  "loading": "Outfits werden geladen",
+  "lock": "Sperren: {slot}",
+  "modes": {
+    "all": "Alle Outfits",
+    "label": "Ansicht",
+    "mix": "Kombinieren"
+  },
+  "next": "Nächstes Outfit",
+  "nextGarment": "Weiter: {slot}",
+  "nextPicture": "Nächstes Bild",
+  "noResults": "Kein Outfit passt zu dieser Suche",
+  "occasions": "Anlass",
+  "open": "{title} öffnen",
+  "photoAlt": {
+    "look": "Foto von {title}, ausgelegt",
+    "worn": "Foto von {title}, getragen"
+  },
+  "previous": "Vorheriges Outfit",
+  "previousGarment": "Zurück: {slot}",
+  "previousPicture": "Vorheriges Bild",
+  "retry": "Erneut versuchen",
+  "searchLabel": "Outfits suchen",
+  "searchPlaceholder": "Nach Name, Kleidungsstück oder Farbe suchen",
+  "seasons": "Jahreszeit",
+  "showAll": "Alle anzeigen",
+  "shuffle": "Überrasch mich",
+  "slots": {
+    "bag": "Tasche",
+    "bottom": "Unterteil",
+    "hosiery": "Strümpfe",
+    "jacket": "Jacke",
+    "knit": "Pullover und Sweats",
+    "onePiece": "Kleid oder Anzug",
+    "other": "Accessoires und mehr",
+    "shoes": "Schuhe",
+    "top": "Hemden und T-Shirts"
+  },
+  "title": "Outfits",
+  "views": {
+    "board": "Tafel",
+    "label": "Anzeigen als",
+    "look": "Ausgelegt",
+    "worn": "Getragen"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "clearSearch": "Cancella ricerca",
+  "close": "Chiudi",
+  "count": "{count, plural, one {# outfit} other {# outfit}}",
+  "empty": "Non ci sono ancora outfit",
+  "enter": "Modalità kiosk",
+  "exit": "Esci dalla modalità kiosk",
+  "loadError": "Non è stato possibile caricare gli outfit",
+  "loading": "Caricamento degli outfit",
+  "lock": "Blocca: {slot}",
+  "modes": {
+    "all": "Tutti gli outfit",
+    "label": "Vista",
+    "mix": "Componi"
+  },
+  "next": "Outfit successivo",
+  "nextGarment": "Successivo: {slot}",
+  "nextPicture": "Immagine successiva",
+  "noResults": "Nessun outfit corrisponde alla ricerca",
+  "occasions": "Occasione",
+  "open": "Apri {title}",
+  "photoAlt": {
+    "look": "Foto di {title} composto",
+    "worn": "Foto di {title} indossato"
+  },
+  "previous": "Outfit precedente",
+  "previousGarment": "Precedente: {slot}",
+  "previousPicture": "Immagine precedente",
+  "retry": "Riprova",
+  "searchLabel": "Cerca outfit",
+  "searchPlaceholder": "Cerca per nome, capo o colore",
+  "seasons": "Stagione",
+  "showAll": "Mostra tutti",
+  "shuffle": "Sorprendimi",
+  "slots": {
+    "bag": "Borsa",
+    "bottom": "Sotto",
+    "hosiery": "Calze",
+    "jacket": "Giacca",
+    "knit": "Maglie e felpe",
+    "onePiece": "Abito",
+    "other": "Accessori e altro",
+    "shoes": "Scarpe",
+    "top": "Camicie e t-shirt"
+  },
+  "title": "Outfit",
+  "views": {
+    "board": "Tavola",
+    "label": "Mostra come",
+    "look": "Composizione",
+    "worn": "Indossato"
+  }
+}

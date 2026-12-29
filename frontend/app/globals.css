@@ -58,6 +58,10 @@
     overflow-x: hidden;
     max-width: 100vw;
   }
+  /* Hidden on both, body scrolls apart from the page and nothing sticky holds; html is enough. */
+  body:has([data-kiosk]) {
+    overflow-x: visible;
+  }
 }
 
 /* Prevent iOS Safari zoom on input focus (requires 16px minimum) */

@@ -1,0 +1,53 @@
+{
+  "clearSearch": "清除搜索",
+  "close": "关闭",
+  "count": "{count, plural, other {# 套穿搭}}",
+  "empty": "还没有穿搭",
+  "enter": "展示模式",
+  "exit": "退出展示模式",
+  "loadError": "无法加载穿搭",
+  "loading": "正在加载穿搭",
+  "lock": "锁定：{slot}",
+  "modes": {
+    "all": "全部穿搭",
+    "label": "视图",
+    "mix": "搭配"
+  },
+  "next": "下一套穿搭",
+  "nextGarment": "下一件：{slot}",
+  "nextPicture": "下一张图片",
+  "noResults": "没有符合搜索的穿搭",
+  "occasions": "场合",
+  "open": "打开{title}",
+  "photoAlt": {
+    "look": "{title}的平铺照片",
+    "worn": "{title}的上身照片"
+  },
+  "previous": "上一套穿搭",
+  "previousGarment": "上一件：{slot}",
+  "previousPicture": "上一张图片",
+  "retry": "重试",
+  "searchLabel": "搜索穿搭",
+  "searchPlaceholder": "按名称、单品或颜色搜索",
+  "seasons": "季节",
+  "showAll": "显示全部",
+  "shuffle": "随机推荐",
+  "slots": {
+    "bag": "包",
+    "bottom": "下装",
+    "hosiery": "袜子",
+    "jacket": "外套",
+    "knit": "毛衣和卫衣",
+    "onePiece": "连衣裙或套装",
+    "other": "配饰及其他",
+    "shoes": "鞋子",
+    "top": "衬衫和T恤"
+  },
+  "title": "穿搭",
+  "views": {
+    "board": "画板",
+    "label": "显示方式",
+    "look": "平铺",
+    "worn": "上身"
+  }
+}

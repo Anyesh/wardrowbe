@@ -1,0 +1,53 @@
+{
+  "clearSearch": "검색어 지우기",
+  "close": "닫기",
+  "count": "{count, plural, other {코디 #개}}",
+  "empty": "아직 코디가 없습니다",
+  "enter": "키오스크 모드",
+  "exit": "키오스크 모드 종료",
+  "loadError": "코디를 불러오지 못했습니다",
+  "loading": "코디 불러오는 중",
+  "lock": "고정: {slot}",
+  "modes": {
+    "all": "모든 코디",
+    "label": "보기",
+    "mix": "조합"
+  },
+  "next": "다음 코디",
+  "nextGarment": "다음: {slot}",
+  "nextPicture": "다음 이미지",
+  "noResults": "검색과 일치하는 코디가 없습니다",
+  "occasions": "상황",
+  "open": "{title} 열기",
+  "photoAlt": {
+    "look": "{title} 펼쳐 놓은 사진",
+    "worn": "{title} 착용 사진"
+  },
+  "previous": "이전 코디",
+  "previousGarment": "이전: {slot}",
+  "previousPicture": "이전 이미지",
+  "retry": "다시 시도",
+  "searchLabel": "코디 검색",
+  "searchPlaceholder": "이름, 옷, 색상으로 검색",
+  "seasons": "계절",
+  "showAll": "모두 보기",
+  "shuffle": "랜덤 추천",
+  "slots": {
+    "bag": "가방",
+    "bottom": "하의",
+    "hosiery": "양말·타이츠",
+    "jacket": "아우터",
+    "knit": "니트·스웨트",
+    "onePiece": "원피스·정장",
+    "other": "액세서리 및 기타",
+    "shoes": "신발",
+    "top": "셔츠·티셔츠"
+  },
+  "title": "코디",
+  "views": {
+    "board": "보드",
+    "label": "보기 방식",
+    "look": "펼쳐 놓은 모습",
+    "worn": "착용"
+  }
+}

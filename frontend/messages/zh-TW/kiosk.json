@@ -1,0 +1,53 @@
+{
+  "clearSearch": "清除搜尋",
+  "close": "關閉",
+  "count": "{count, plural, other {# 套穿搭}}",
+  "empty": "還沒有穿搭",
+  "enter": "展示模式",
+  "exit": "離開展示模式",
+  "loadError": "無法載入穿搭",
+  "loading": "正在載入穿搭",
+  "lock": "鎖定：{slot}",
+  "modes": {
+    "all": "全部穿搭",
+    "label": "檢視",
+    "mix": "搭配"
+  },
+  "next": "下一套穿搭",
+  "nextGarment": "下一件：{slot}",
+  "nextPicture": "下一張圖片",
+  "noResults": "沒有符合搜尋的穿搭",
+  "occasions": "場合",
+  "open": "開啟{title}",
+  "photoAlt": {
+    "look": "{title}的平鋪照片",
+    "worn": "{title}的上身照片"
+  },
+  "previous": "上一套穿搭",
+  "previousGarment": "上一件：{slot}",
+  "previousPicture": "上一張圖片",
+  "retry": "重試",
+  "searchLabel": "搜尋穿搭",
+  "searchPlaceholder": "依名稱、單品或顏色搜尋",
+  "seasons": "季節",
+  "showAll": "顯示全部",
+  "shuffle": "隨機推薦",
+  "slots": {
+    "bag": "包包",
+    "bottom": "下身",
+    "hosiery": "襪子",
+    "jacket": "外套",
+    "knit": "毛衣和大學T",
+    "onePiece": "洋裝或套裝",
+    "other": "配件及其他",
+    "shoes": "鞋子",
+    "top": "襯衫和T恤"
+  },
+  "title": "穿搭",
+  "views": {
+    "board": "畫板",
+    "label": "顯示方式",
+    "look": "平鋪",
+    "worn": "上身"
+  }
+}
