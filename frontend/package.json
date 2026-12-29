@@ -67,6 +67,6 @@
     "postcss": "^8.5.35",
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^5.7",
-    "vitest": "^4.0.17"
+    "vitest": "^5.1.2"
   }
 }
