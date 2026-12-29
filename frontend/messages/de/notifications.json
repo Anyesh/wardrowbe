@@ -70,6 +70,7 @@
   "schedule": {
     "addFailed": "Zeitplan konnte nicht hinzugefügt werden",
     "addSchedule": "Zeitplan hinzufügen",
+    "aiOff": "Die eingebaute KI, die diese Outfits auswählt, ist auf diesem Server ausgeschaltet, daher senden diese Zeitpläne nichts, bis sie wieder eingeschaltet wird.",
     "dayLabel": "Tag",
     "deleteConfirm": {
       "description": "Dieser Zustellungszeitplan wird entfernt.",

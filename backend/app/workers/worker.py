@@ -57,7 +57,12 @@ async def recover_stale_processing_items(ctx: dict) -> None:
     db = get_db_session(ctx)
     try:
         candidates = await db.execute(
-            select(ClothingItem.id, ClothingItem.ai_job_id, ClothingItem.processing_kind).where(
+            select(
+                ClothingItem.id,
+                ClothingItem.ai_job_id,
+                ClothingItem.processing_kind,
+                ClothingItem.is_archived,
+            ).where(
                 ClothingItem.status == ItemStatus.processing,
                 or_(
                     and_(
@@ -72,18 +77,25 @@ async def recover_stale_processing_items(ctx: dict) -> None:
             )
         )
         condemned = 0
-        for item_id, ai_job_id, processing_kind in candidates.all():
+        for item_id, ai_job_id, processing_kind, is_archived in candidates.all():
             lost = ai_job_id is None
             if not lost:
                 queue_name = queue_for_kind(processing_kind)
                 job_status = await Job(ai_job_id, redis, _queue_name=queue_name).status()
                 lost = job_status in (JobStatus.not_found, JobStatus.complete)
             if lost:
-                # A rotation or background-removal row never touched AI tagging,
-                # so condemning it must not write ai_raw_response/ai_failed_at -
-                # doing so would start a bogus AI retry cooldown
-                # (claim_error_items_for_retry keys off ai_failed_at).
-                if processing_kind in IMAGE_PROCESSING_KINDS:
+                if is_archived:
+                    values = {
+                        "status": ItemStatus.archived,
+                        "processing_kind": None,
+                        "ai_job_id": None,
+                        "ai_started_at": None,
+                    }
+                elif processing_kind in IMAGE_PROCESSING_KINDS:
+                    # A rotation or background-removal row never touched AI tagging,
+                    # so condemning it must not write ai_raw_response/ai_failed_at -
+                    # doing so would start a bogus AI retry cooldown
+                    # (claim_error_items_for_retry keys off ai_failed_at).
                     values = {"status": ItemStatus.error}
                 else:
                     values = {
@@ -103,7 +115,7 @@ async def recover_stale_processing_items(ctx: dict) -> None:
                 condemned += result.rowcount
         await db.commit()
         if condemned:
-            logger.warning("Marked %d stale processing items as error", condemned)
+            logger.warning("Settled %d stale processing items", condemned)
     finally:
         await db.close()
 

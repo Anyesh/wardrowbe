@@ -2,10 +2,12 @@
 
 import pytest
 from httpx import AsyncClient
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.item import ClothingItem, ItemStatus
+from app.schemas.item import ItemCreate
 from app.utils.garment_vocabulary import FITS, FORMALITY, MATERIALS, PATTERNS, SEASONS, STYLES
 from app.utils.tag_validation import normalize_tag_edits
 
@@ -610,3 +612,58 @@ class TestOffListStyleAlreadyOnTheItem:
     def test_the_check_accepts_values_the_item_already_has(self):
         cleaned = normalize_tag_edits({"season": ["Monsoon", "summer"]}, {"season": ["monsoon"]})
         assert cleaned == {"season": ["monsoon", "summer"]}
+
+
+class TestColourNameLength:
+    LONG = "a" * 51
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"primary_color": LONG},
+            {"colors": ["white", LONG]},
+            {"tags": {"primary_color": LONG}},
+            {"tags": {"colors": [LONG]}},
+        ],
+        ids=["primary", "colours", "tags-primary", "tags-colours"],
+    )
+    async def test_a_colour_name_over_50_characters_is_rejected_with_a_code(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession, body
+    ):
+        item = await _make_item(
+            db_session,
+            test_user,
+            primary_color="white",
+            colors=["white"],
+            tags={"primary_color": "white", "colors": ["white"]},
+        )
+
+        response = await _patch(client, auth_headers, item.id, body)
+
+        assert response.status_code == 422
+        assert response.json()["error_code"] == "VALIDATION_ERROR"
+        done = await _reload(db_session, item.id)
+        assert done.primary_color == "white"
+        assert done.colors == ["white"]
+        assert done.tags == {"primary_color": "white", "colors": ["white"]}
+
+    @pytest.mark.asyncio
+    async def test_a_colour_name_of_50_characters_saves(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        item = await _make_item(db_session, test_user, colors=["white"], tags={"colors": ["white"]})
+        name = "b" * 50
+
+        response = await _patch(client, auth_headers, item.id, {"primary_color": name})
+
+        assert response.status_code == 200
+        done = await _reload(db_session, item.id)
+        assert done.primary_color == name
+        assert done.colors == [name]
+
+    def test_the_create_schema_rejects_a_long_colour_name(self):
+        with pytest.raises(ValidationError):
+            ItemCreate(primary_color=self.LONG)
+        with pytest.raises(ValidationError):
+            ItemCreate(colors=[self.LONG])

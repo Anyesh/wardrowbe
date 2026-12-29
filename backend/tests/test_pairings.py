@@ -416,6 +416,8 @@ class TestGeneratePairingsPreservesSource:
             ("sneakers", ["dress", "suit"], ["source", "dress"]),
             ("shirt", [["pants"], ["sneakers"]], ["source", "pants", "sneakers"]),
             ("shirt", ["source", "source", "pants", "sneakers"], ["source", "pants", "sneakers"]),
+            ("sweater", ["dress", "sneakers"], None),
+            ("sweater", ["shirt", "pants", "sneakers"], ["source", "shirt", "pants", "sneakers"]),
         ],
     )
     async def test_source_survives_a_conflicting_answer(

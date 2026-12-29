@@ -14,6 +14,7 @@ from app.services.studio_service import (
     OutfitWornImmutableError,
     StudioService,
 )
+from app.utils.timezone import get_user_today
 
 
 @pytest_asyncio.fixture
@@ -95,7 +96,7 @@ async def test_create_from_scratch_with_authoring_attributes(
         scheduled_for=None,
         mark_worn=False,
         source_item_id=None,
-        season="summer",
+        seasons=["summer"],
         formality="smart-casual",
         palette=["blue", "white"],
         notes="Composed for the lake trip",
@@ -103,7 +104,7 @@ async def test_create_from_scratch_with_authoring_attributes(
     await db_session.commit()
 
     assert outfit.source == OutfitSource.manual
-    assert outfit.season == "summer"
+    assert outfit.seasons == ["summer"]
     assert outfit.formality == "smart-casual"
     assert outfit.palette == ["blue", "white"]
     assert outfit.notes == "Composed for the lake trip"
@@ -127,7 +128,7 @@ async def test_create_from_scratch_leaves_authoring_attributes_unset(
     )
     await db_session.commit()
 
-    assert outfit.season is None
+    assert outfit.seasons == []
     assert outfit.formality is None
     assert outfit.palette is None
     assert outfit.notes is None
@@ -136,7 +137,7 @@ async def test_create_from_scratch_leaves_authoring_attributes_unset(
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("scheduled_for", "worn_on"),
-    [(date(2020, 1, 2), date(2020, 1, 2)), (None, date(2019, 12, 31))],
+    [(date(2019, 12, 30), date(2019, 12, 30)), (None, date(2019, 12, 31))],
     ids=["dated", "undated-is-the-users-today"],
 )
 async def test_create_from_scratch_mark_worn(
@@ -284,7 +285,7 @@ async def test_wear_today(db_session, studio_user, wardrobe_items):
     )
     await db_session.commit()
 
-    today = date.today()
+    today = get_user_today(studio_user)
     wear = await service.wear_today(user=studio_user, template_id=template.id, scheduled_for=today)
     await db_session.commit()
 

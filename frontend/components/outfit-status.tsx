@@ -1,6 +1,6 @@
 'use client';
 
-import { Clock, Eye, SkipForward, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { BookmarkCheck, Clock, Eye, SkipForward, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   Select,
@@ -23,6 +23,17 @@ const STATUS_ICONS: Record<OutfitStatus, { icon: typeof Clock; className: string
 };
 
 const ALL = 'all';
+
+export function OutfitWornIcon() {
+  const t = useTranslations('history.status');
+  const label = t('worn');
+
+  return (
+    <span role="img" aria-label={label} title={label}>
+      <BookmarkCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+    </span>
+  );
+}
 
 export function OutfitStatusIcon({ status }: { status: OutfitStatus }) {
   const t = useTranslations('history.status');

@@ -70,6 +70,7 @@
   "schedule": {
     "addFailed": "Failed to add schedule",
     "addSchedule": "Add Schedule",
+    "aiOff": "The built-in AI that picks these outfits is turned off on this server, so these schedules send nothing until it is turned back on.",
     "dayLabel": "Day",
     "deleteConfirm": {
       "description": "This will remove this delivery schedule.",

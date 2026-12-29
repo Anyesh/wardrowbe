@@ -8,9 +8,16 @@ from uuid import UUID
 import httpx
 from arq import Retry
 from sqlalchemy import select, update
+from sqlalchemy.orm import joinedload
 
 from app.config import get_settings
-from app.models.item import TAG_COLUMNS, ClothingItem, ItemStatus, TaggedBy, TaggingStatus
+from app.models.item import (
+    TAG_COLUMNS,
+    ClothingItem,
+    ItemStatus,
+    TaggedBy,
+    TaggingStatus,
+)
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import (
@@ -19,6 +26,7 @@ from app.services.ai_service import (
     ClothingTags,
     repeats_identically,
 )
+from app.services.item_service import status_unless_archived
 from app.utils.errors import Coded
 from app.utils.locale import DEFAULT_LOCALE
 from app.workers.db import get_db_session
@@ -70,6 +78,20 @@ def _tagging_call_budget(ai_service: AIService) -> float:
         MIN_CALL_BUDGET_SECONDS,
         min(raw, worker_job_timeout_seconds() - CALL_BUDGET_MARGIN_SECONDS),
     )
+
+
+def _extra_photo_paths(item: ClothingItem) -> list[Path]:
+    """The item's extra photos (back, fabric, label) in their gallery order, skipping any
+    whose file is gone, since a missing extra photo must not fail the analysis."""
+    storage = Path(get_settings().storage_path)
+    images = sorted(item.additional_images, key=lambda image: (image.position, image.created_at))
+    paths = [storage / image.image_path for image in images]
+    present = [path for path in paths if path.exists()]
+    if len(present) < len(paths):
+        logger.warning(
+            f"{len(paths) - len(present)} extra photo(s) of item {item.id} missing from storage"
+        )
+    return present
 
 
 async def _clear_ai_started_at(ctx: dict, item_id: str) -> None:
@@ -148,7 +170,7 @@ async def mark_item_tagging_skipped(ctx: dict, item_id: str) -> None:
         result = await db.execute(select(ClothingItem).where(ClothingItem.id == UUID(item_id)))
         item = result.scalar_one_or_none()
         if item and item.status == ItemStatus.processing:
-            item.status = ItemStatus.ready
+            item.status = ItemStatus.archived if item.is_archived else ItemStatus.ready
             item.tagging_status = TaggingStatus.pending
             await db.commit()
     finally:
@@ -203,7 +225,7 @@ async def update_item_status_to_error(ctx: dict, item_id: str, failure: dict[str
                     ClothingItem.id == UUID(item_id), ClothingItem.status == ItemStatus.processing
                 )
                 .values(
-                    status=ItemStatus.error,
+                    status=status_unless_archived(ItemStatus.error),
                     ai_raw_response=failure,
                     ai_failed_at=datetime.now(UTC),
                 )
@@ -261,24 +283,38 @@ async def tag_item_image(
         await mark_item_tagging_skipped(ctx, item_id)
         return {"status": "skipped", "reason": "vision disabled", "item_id": item_id}
 
+    path = Path(image_path)
     try:
-        # Verify image exists
-        path = Path(image_path)
-        if not path.exists():
-            logger.error(f"Image not found for item {item_id}: {image_path}")
-            await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
-            return {"status": "error", "error": "Image not found"}
-
         # Get user's AI endpoints from preferences, and mark this attempt as started
         ai_endpoints = None
         locale = DEFAULT_LOCALE
+        extra_paths: list[Path] = []
         db = get_db_session(ctx)
         try:
-            # Get the item to find user_id
-            result = await db.execute(select(ClothingItem).where(ClothingItem.id == UUID(item_id)))
-            item = result.scalar_one_or_none()
+            # Joined, not a second query: choosing another main photo swaps it with an extra
+            # one, and a swap between two reads would send one photo twice and drop the other.
+            result = await db.execute(
+                select(ClothingItem)
+                .options(joinedload(ClothingItem.additional_images))
+                .where(ClothingItem.id == UUID(item_id))
+            )
+            item = result.unique().scalar_one_or_none()
             if item is None:
                 raise ItemVanishedError(f"Item {item_id} not visible to worker")
+
+            # The queued path predates any photo change since queueing; a background
+            # removal leaves the old file behind as the backup, so existence proves nothing.
+            current = (
+                Path(get_settings().storage_path) / item.image_path if item.image_path else None
+            )
+            if current and current.exists():
+                path = current
+            if not path.exists():
+                logger.error(f"Image not found for item {item_id}: {path}")
+                await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
+                return {"status": "error", "error": "Image not found"}
+
+            extra_paths = _extra_photo_paths(item)
 
             locale_result = await db.execute(select(User.locale).where(User.id == item.user_id))
             locale = locale_result.scalar_one_or_none() or DEFAULT_LOCALE
@@ -308,7 +344,8 @@ async def tag_item_image(
         # Analyze with AI (uses custom endpoints if available)
         ai_service = AIService(endpoints=ai_endpoints)
         tags = await asyncio.wait_for(
-            ai_service.analyze_image(path, locale=locale), timeout=_tagging_call_budget(ai_service)
+            ai_service.analyze_image(path, locale=locale, extra_image_paths=extra_paths),
+            timeout=_tagging_call_budget(ai_service),
         )
 
         logger.info(
@@ -452,7 +489,7 @@ async def tag_item_image(
         # as success. arq only reschedules on Retry, so a plain re-raise would
         # surface the failure but still never retry.
         if _is_final_attempt(ctx) or repeats_identically(e):
-            await update_item_status_to_error(ctx, item_id, analysis_failure(e, Path(image_path)))
+            await update_item_status_to_error(ctx, item_id, analysis_failure(e, path))
             raise
         await clear_ai_started_at(ctx, item_id)
         raise Retry(defer=retry_delay_seconds(ctx)) from e

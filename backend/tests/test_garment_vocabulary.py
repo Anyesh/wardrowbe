@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from app.models.outfit import PAIRING_OCCASION
 from app.schemas.item import DEFAULT_WASH_INTERVALS
 from app.services.ai_service import (
     TAGGING_PROMPT,
@@ -26,7 +27,6 @@ from app.services.item_scorer import (
     RAIN_LAYER_TYPES,
     WARM_LAYER_TYPES,
 )
-from app.services.pairing_service import PAIRING_OCCASION
 from app.utils.garment_vocabulary import (
     COLOR_ALIASES,
     COLORS,
@@ -178,6 +178,25 @@ def test_types_for_role_is_derived_from_the_vocabulary():
 def test_outfit_prompt_template_tokens_are_all_rendered():
     for name in ("recommendation", "item_pairing"):
         assert "<<" not in render_outfit_prompt(load_prompt(name))
+
+
+def test_only_tops_are_layerable():
+    data = json.loads(
+        (Path(__file__).parent.parent / "app" / "data" / "garment_vocabulary.json").read_text()
+    )
+    layerable = {entry["value"] for entry in data["types"] if entry.get("layerable")}
+    assert layerable == {"sweater", "sweatshirt"}
+    assert {ITEM_ROLE[t] for t in layerable} == {"base_top"}
+
+
+def test_recommendation_prompt_lets_a_layerable_top_go_over_the_top():
+    prompt = render_outfit_prompt(load_prompt("recommendation"))
+    assert "ONE layerable top (sweater, sweatshirt)" in prompt
+
+
+def test_recommendation_prompt_offers_a_mid_layer_over_the_top():
+    prompt = render_outfit_prompt(load_prompt("recommendation"))
+    assert "ONE mid layer (hoodie, vest, cardigan) over the top and under any outerwear" in prompt
 
 
 @pytest.mark.parametrize("prompt_name", ["recommendation", "item_pairing"])

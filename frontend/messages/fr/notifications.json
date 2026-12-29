@@ -70,6 +70,7 @@
   "schedule": {
     "addFailed": "Échec de l'ajout de l'horaire",
     "addSchedule": "Ajouter un horaire",
+    "aiOff": "L'IA intégrée qui choisit ces tenues est désactivée sur ce serveur : ces horaires n'envoient rien tant qu'elle n'est pas réactivée.",
     "dayLabel": "Jour",
     "deleteConfirm": {
       "description": "Cela supprimera ce programme de livraison.",

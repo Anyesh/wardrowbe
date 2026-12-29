@@ -39,6 +39,11 @@ describe('canonicalItemOrder', () => {
     expect(sorted.map((i) => i.id)).toEqual(['a', 'b', 'c']);
   });
 
+  it('puts a tee before the sweater worn over it', () => {
+    const items = [makeItem('1', 'sweater'), makeItem('2', 'jeans'), makeItem('3', 't-shirt')];
+    expect(canonicalItemOrder(items).map((i) => i.id)).toEqual(['3', '1', '2']);
+  });
+
   it('handles empty list', () => {
     expect(canonicalItemOrder([])).toEqual([]);
   });
@@ -206,6 +211,26 @@ describe('mergeAiAssist', () => {
     expect(skipped.map((s) => [s.item.id, s.conflict.id])).toEqual([['2', '1']]);
   });
 
+  it('layers a sweater from the AI over a tee on the canvas and skips a second one', () => {
+    const canvas = [makeItem('1', 'sweater'), makeItem('2', 'jeans')];
+    const aiItems = [makeItem('3', 't-shirt'), makeItem('4', 'sweatshirt'), makeItem('5', 'polo')];
+    const { merged, skipped } = mergeAiAssist(canvas, aiItems);
+    expect(merged.map((item) => item.id)).toEqual(['3', '1', '2']);
+    expect(skipped.map((s) => [s.item.id, s.conflict.id])).toEqual([
+      ['4', '1'],
+      ['5', '3'],
+    ]);
+  });
+
+  it.each([
+    ['dress', 'sweater'],
+    ['sweater', 'dress'],
+  ])('keeps a %s on the canvas and skips a %s from the AI', (onCanvas, fromAi) => {
+    const { merged, skipped } = mergeAiAssist([makeItem('1', onCanvas)], [makeItem('2', fromAi)]);
+    expect(merged.map((item) => item.id)).toEqual(['1']);
+    expect(skipped.map((s) => [s.item.id, s.conflict.id])).toEqual([['2', '1']]);
+  });
+
   it('skips items already on canvas', () => {
     const canvas = [makeItem('1', 'shirt')];
     const aiItems = [makeItem('1', 'shirt')];
@@ -241,6 +266,12 @@ describe('computeWarnings with a layer worn alone', () => {
 
   it('asks for bottoms when a hoodie is the only piece', () => {
     expect(computeWarnings([makeItem('1', 'hoodie')], t)).toContain('warnings.noBottoms');
+  });
+
+  it('counts a sweater worn alone or over a tee as the top', () => {
+    const alone = [makeItem('1', 'sweater'), makeItem('2', 'jeans'), makeItem('3', 'sneakers')];
+    expect(computeWarnings(alone, t)).toEqual([]);
+    expect(computeWarnings([makeItem('4', 't-shirt'), ...alone], t)).toEqual([]);
   });
 
   it('still asks for a top under a coat', () => {
