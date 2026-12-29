@@ -1,0 +1,69 @@
+{
+  "clearSearch": "Borrar búsqueda",
+  "close": "Cerrar",
+  "count": "{count, plural, one {# conjunto} other {# conjuntos}}",
+  "empty": "Todavía no hay conjuntos",
+  "enter": "Modo kiosk",
+  "exit": "Salir de kiosk",
+  "install": {
+    "add": "Elige «Añadir a pantalla de inicio».",
+    "body": "Se abre a pantalla completa, directamente aquí.",
+    "install": "Instalar",
+    "later": "Ahora no",
+    "share": "Toca Compartir <icon></icon>. Si no lo ves, abre primero el menú del navegador.",
+    "title": "Añade el modo kiosk a la pantalla de inicio"
+  },
+  "loadError": "No se han podido cargar los conjuntos",
+  "loading": "Cargando conjuntos",
+  "lock": "Bloquear: {slot}",
+  "modes": {
+    "all": "Todos los conjuntos",
+    "label": "Vista",
+    "mix": "Combinar"
+  },
+  "newMix": "Nueva combinación",
+  "next": "Conjunto siguiente",
+  "nextGarment": "Siguiente: {slot}",
+  "nextPicture": "Imagen siguiente",
+  "noResults": "Ningún conjunto coincide con esta búsqueda",
+  "occasions": "Ocasión",
+  "open": "Abrir {title}",
+  "photoAlt": {
+    "look": "Foto de {title} extendido",
+    "worn": "Foto de {title} puesto"
+  },
+  "previous": "Conjunto anterior",
+  "previousGarment": "Anterior: {slot}",
+  "previousPicture": "Imagen anterior",
+  "retry": "Reintentar",
+  "save": "Guardar",
+  "saveError": "No se ha podido guardar el conjunto",
+  "saved": "Conjunto guardado",
+  "searchLabel": "Buscar conjuntos",
+  "searchPlaceholder": "Busca por nombre, prenda o color",
+  "seasons": "Temporada",
+  "showAll": "Mostrar todo",
+  "shuffle": "Sorpréndeme",
+  "slots": {
+    "bag": "Bolso",
+    "bottom": "Parte de abajo",
+    "hosiery": "Calcetines y medias",
+    "jacket": "Chaqueta",
+    "knit": "Jerséis y sudaderas",
+    "onePiece": "Vestido o traje",
+    "other": "Accesorios y más",
+    "shoes": "Zapatos",
+    "top": "Camisas y camisetas"
+  },
+  "title": "Conjuntos",
+  "views": {
+    "board": "Tablero",
+    "label": "Mostrar como",
+    "look": "Extendido",
+    "worn": "Puesto"
+  },
+  "wear": "Me lo pongo",
+  "wearError": "No se ha podido marcar como usado",
+  "wearLogged": "Marcado como usado hoy",
+  "wornToday": "Lo llevas hoy"
+}
