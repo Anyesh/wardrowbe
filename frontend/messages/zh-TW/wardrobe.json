@@ -281,7 +281,9 @@
       "secondaryColor": "次要顏色",
       "style": "風格",
       "tertiaryColor": "第三顏色",
-      "title": "AI 標籤"
+      "title": "AI 標籤",
+      "weight": "厚度",
+      "sleeve": "袖長"
     },
     "titles": {
       "analysisInProgress": "分析進行中...",
@@ -406,5 +408,20 @@
     "daysAgo": "{days} 天前穿過",
     "today": "今天穿過",
     "yesterday": "昨天穿過"
+  },
+  "fabricReview": {
+    "all": "全部",
+    "back": "返回衣櫥",
+    "confirm": "確認",
+    "description": "照片不一定能看出布料。修正 AI 的判斷並確認後，就不會再被覆蓋。",
+    "done": "所有布料都已核對",
+    "open": "核對布料",
+    "remaining": "{count, plural, other {還有 # 件待核對}}",
+    "saveFailed": "無法儲存布料",
+    "title": "核對布料",
+    "material": "材質",
+    "weight": "厚度",
+    "sleeve": "袖長",
+    "none": "無"
   }
 }

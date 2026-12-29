@@ -21,11 +21,14 @@ from app.utils.garment_vocabulary import (
     COLORS,
     FITS,
     FORMALITY,
+    MATERIAL_WEIGHTS,
     MATERIALS,
     PATTERNS,
     SEASONS,
+    SLEEVES,
     STYLES,
     TYPES,
+    WEIGHTS,
     normalize_color,
     render_tagging_prompt,
 )
@@ -67,6 +70,8 @@ class ClothingTags(BaseModel):
     formality: str | None = None
     season: list[str] = []
     fit: str | None = None
+    weight: str | None = None
+    sleeve: str | None = None
     confidence: float = 0.0
     logprobs_confidence: float | None = None
     description: str | None = None
@@ -89,6 +94,8 @@ class ClothingTags(BaseModel):
             or self.style
             or self.season
             or self.fit
+            or self.weight
+            or self.sleeve
         )
 
 
@@ -110,6 +117,8 @@ VALID_PATTERNS = set(PATTERNS)
 VALID_MATERIALS = set(MATERIALS)
 VALID_FORMALITY = set(FORMALITY)
 VALID_FIT = set(FITS)
+VALID_WEIGHTS = set(WEIGHTS)
+VALID_SLEEVES = set(SLEEVES)
 VALID_STYLES = set(STYLES)
 VALID_SEASONS = set(SEASONS)
 
@@ -528,6 +537,13 @@ class AIService:
         tags.style = validate_list(data.get("style", []), VALID_STYLES)
         tags.season = validate_list(data.get("season", []), VALID_SEASONS)
         tags.fit = validate_value(data.get("fit"), VALID_FIT)
+        tags.weight = validate_value(data.get("weight"), VALID_WEIGHTS)
+        # Some fabrics are summer or winter ones by nature, and the model is surer of the fabric
+        # than of its weight (it calls tropical wool medium).
+        usual_weight = MATERIAL_WEIGHTS.get(tags.material or "")
+        if usual_weight in ("light", "heavy"):
+            tags.weight = usual_weight
+        tags.sleeve = validate_value(data.get("sleeve"), VALID_SLEEVES)
         tags.confidence = compute_tag_completeness(tags)
 
         logger.info(

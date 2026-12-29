@@ -127,6 +127,14 @@ export function useFitLabel() {
   return useCatalogLabel(useTranslations('constants.fits'));
 }
 
+export function useWeightLabel() {
+  return useCatalogLabel(useTranslations('constants.weights'));
+}
+
+export function useSleeveLabel() {
+  return useCatalogLabel(useTranslations('constants.sleeves'));
+}
+
 export function useSeasonLabel() {
   return useCatalogLabel(useTranslations('constants.seasons'));
 }

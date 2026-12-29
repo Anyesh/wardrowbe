@@ -39,20 +39,36 @@
   },
   "materials": {
     "canvas": "Kanvas",
+    "cashmere": "Kaşmir",
+    "chambray": "Şambre",
+    "corduroy": "Fitilli kadife",
     "cotton": "Pamuk",
     "denim": "Kot",
     "down": "Kaz tüyü",
+    "faux-leather": "Suni deri",
+    "flannel": "Flanel",
     "fleece": "Polar",
-    "knit": "Örgü",
+    "jersey": "Jarse",
+    "knit": "Örgü (lifi bilinmiyor)",
     "leather": "Deri",
     "linen": "Keten",
+    "mohair": "Moher",
     "nylon": "Naylon",
+    "pique": "Pike",
     "polyester": "Polyester",
+    "poplin": "Poplin",
+    "satin": "Saten",
     "shearling": "Kürklü deri",
     "silk": "İpek",
     "suede": "Süet",
+    "technical": "Teknik kumaş",
+    "tropical-wool": "Tropikal yün",
+    "tweed": "Tüvit",
+    "twill": "Dimi",
     "velvet": "Kadife",
-    "wool": "Yün"
+    "viscose": "Viskon",
+    "wool": "Yün",
+    "wool-blend": "Yün karışımı"
   },
   "occasions": {
     "beach": "Plaj",
@@ -283,5 +299,15 @@
     "thunderstorm": "Gök Gürültülü Fırtına",
     "thunderstorm-with-hail": "Dolulu Fırtına",
     "unknown": "Bilinmiyor"
+  },
+  "weights": {
+    "heavy": "Kalın",
+    "light": "İnce",
+    "medium": "Orta"
+  },
+  "sleeves": {
+    "long": "Uzun",
+    "short": "Kısa",
+    "sleeveless": "Kolsuz"
   }
 }

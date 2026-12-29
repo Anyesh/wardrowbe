@@ -43,7 +43,10 @@
     {"value": "poncho", "role": "outer_layer", "wash_interval": 8},
     {"value": "watch", "role": "accessory", "wash_interval": 20}
   ],
-  "materials": ["cotton", "denim", "leather", "wool", "polyester", "silk", "linen", "knit", "fleece", "suede", "velvet", "nylon", "canvas", "down", "shearling"],
+  "materials": ["cotton", "denim", "leather", "wool", "polyester", "silk", "linen", "knit", "fleece", "suede", "velvet", "nylon", "canvas", "down", "shearling", "poplin", "chambray", "satin", "viscose", "tropical-wool", "jersey", "pique", "twill", "wool-blend", "corduroy", "flannel", "tweed", "cashmere", "mohair", "faux-leather", "technical"],
+  "weights": ["light", "medium", "heavy"],
+  "material_weights": {"linen": "light", "silk": "light", "poplin": "light", "chambray": "light", "satin": "light", "viscose": "light", "tropical-wool": "light", "jersey": "light", "pique": "light", "denim": "medium", "twill": "medium", "canvas": "medium", "wool-blend": "medium", "corduroy": "heavy", "velvet": "heavy", "flannel": "heavy", "tweed": "heavy", "wool": "heavy", "cashmere": "heavy", "mohair": "heavy", "fleece": "heavy", "down": "heavy", "shearling": "heavy"},
+  "sleeves": ["sleeveless", "short", "long"],
   "formality": ["very-casual", "casual", "smart-casual", "business-casual", "formal", "very-formal"],
   "patterns": ["solid", "striped", "plaid", "checkered", "floral", "graphic", "geometric", "polka-dot", "camouflage", "animal-print"],
   "styles": ["casual", "classic", "sporty", "minimalist", "bohemian", "preppy", "streetwear", "elegant", "athletic", "vintage", "modern", "rugged"],

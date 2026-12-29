@@ -667,3 +667,32 @@ class TestColourNameLength:
             ItemCreate(primary_color=self.LONG)
         with pytest.raises(ValidationError):
             ItemCreate(colors=[self.LONG])
+
+
+class TestFabricConfirmation:
+    async def test_confirming_unchanged_values_protects_them(
+        self, client, db_session, test_user, auth_headers
+    ):
+        item = await _make_item(
+            db_session, test_user, tags={"material": "cotton", "weight": "light"}, material="cotton"
+        )
+        response = await _patch(
+            client,
+            auth_headers,
+            item.id,
+            {"tags": {"material": "cotton", "weight": "light", "fabric_confirmed": True}},
+        )
+        assert response.status_code == 200
+        kept = (await _reload(db_session, item.id)).tags["user_edited_keys"]
+        assert {"material", "weight", "sleeve"} <= set(kept)
+
+    async def test_the_review_list_holds_unchecked_garments_only(
+        self, client, db_session, test_user, auth_headers
+    ):
+        waiting = await _make_item(db_session, test_user, type="pants")
+        await _make_item(db_session, test_user, type="pants", tags={"fabric_confirmed": True})
+        await _make_item(db_session, test_user, type="sneakers")
+        response = await client.get(
+            "/api/v1/items", params={"fabric_confirmed": "false"}, headers=auth_headers
+        )
+        assert [i["id"] for i in response.json()["items"]] == [str(waiting.id)]
