@@ -92,31 +92,28 @@ async def item_with_image(db_session: AsyncSession, test_user: User) -> Clothing
 
 class TestRemoveBackgroundBackup:
     @pytest.mark.asyncio
-    async def test_backup_file_created(self, item_with_image: ClothingItem):
+    async def test_the_untouched_photo_becomes_the_backup(self, item_with_image: ClothingItem):
         svc = ImageService()
         original_bytes = svc.get_image_path(item_with_image.image_path).read_bytes()
 
         with patch("app.services.background_removal.get_provider", return_value=_mock_provider()):
             result = svc.remove_background(item_with_image.image_path)
 
-        backup_path = result["original_backup_path"]
-        assert backup_path.endswith("_orig.jpg")
-        backup_full = svc.get_image_path(backup_path)
-        assert backup_full.exists()
-        assert backup_full.read_bytes() == original_bytes
-        assert _close(_pixel(svc.get_image_path(item_with_image.image_path)), BLUE)
+        assert result["original_image_path"] == item_with_image.image_path
+        assert svc.get_image_path(item_with_image.image_path).read_bytes() == original_bytes
+        assert _close(_pixel(svc.get_image_path(result["image_path"])), BLUE)
 
     @pytest.mark.asyncio
-    async def test_double_removal_keeps_first_backup(self, item_with_image: ClothingItem):
+    async def test_a_later_removal_keeps_the_existing_backup(self, item_with_image: ClothingItem):
         svc = ImageService()
         original_bytes = svc.get_image_path(item_with_image.image_path).read_bytes()
 
         with patch("app.services.background_removal.get_provider", return_value=_mock_provider()):
             first = svc.remove_background(item_with_image.image_path)
-            second = svc.remove_background(item_with_image.image_path)
+            second = svc.remove_background(first["image_path"], first["original_image_path"])
 
-        assert first["original_backup_path"] == second["original_backup_path"]
-        backup_full = svc.get_image_path(first["original_backup_path"])
+        assert second["original_image_path"] == first["original_image_path"]
+        backup_full = svc.get_image_path(second["original_image_path"])
         assert backup_full.read_bytes() == original_bytes
 
     @pytest.mark.asyncio
@@ -125,21 +122,18 @@ class TestRemoveBackgroundBackup:
         with patch("app.services.background_removal.get_provider", return_value=_mock_provider()):
             result = svc.remove_background(item_with_image.image_path)
 
-        restored = svc.restore_original(item_with_image.image_path, result["original_backup_path"])
+        restored = svc.restore_original(result["original_image_path"])
 
-        assert restored["image_path"] == item_with_image.image_path
-        assert _close(_pixel(svc.get_image_path(item_with_image.image_path)), GREEN)
+        assert set(restored) == {"image_path", "medium_path", "thumbnail_path"}
+        assert _close(_pixel(svc.get_image_path(restored["image_path"])), GREEN)
         assert _close(_pixel(svc.get_image_path(restored["medium_path"])), GREEN)
         assert _close(_pixel(svc.get_image_path(restored["thumbnail_path"])), GREEN)
-        assert not svc.get_image_path(result["original_backup_path"]).exists()
 
     @pytest.mark.asyncio
     async def test_restore_missing_backup_raises(self, item_with_image: ClothingItem):
         svc = ImageService()
         with pytest.raises(ValueError, match="Backup not found"):
-            svc.restore_original(
-                item_with_image.image_path, f"{item_with_image.user_id}/missing_orig.jpg"
-            )
+            svc.restore_original(f"{item_with_image.user_id}/missing_orig.jpg")
 
 
 class TestRemoveBackgroundEndpointBackup:
@@ -151,10 +145,11 @@ class TestRemoveBackgroundEndpointBackup:
         db_session: AsyncSession,
         item_with_image: ClothingItem,
     ):
+        untouched_path = item_with_image.image_path
+
         backup_path = await _remove_background(client, auth_headers, db_session, item_with_image.id)
 
-        assert backup_path is not None
-        assert backup_path.endswith("_orig.jpg")
+        assert backup_path == untouched_path
         assert ImageService().get_image_path(backup_path).exists()
 
 
@@ -178,7 +173,7 @@ class TestRestoreOriginalEndpoint:
         data = response.json()
         assert data["original_image_path"] is None
         svc = ImageService()
-        assert _close(_pixel(svc.get_image_path(item_with_image.image_path)), GREEN)
+        assert _close(_pixel(svc.get_image_path(data["image_path"])), GREEN)
         assert not svc.get_image_path(backup_path).exists()
 
     @pytest.mark.asyncio

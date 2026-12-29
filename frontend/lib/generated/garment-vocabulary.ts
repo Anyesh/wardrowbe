@@ -10,6 +10,7 @@ export const FIT_VALUES = ['slim', 'regular', 'relaxed', 'oversized', 'tailored'
 export const OCCASION_VALUES = ['casual', 'office', 'work', 'formal', 'smart-casual', 'business-casual', 'date', 'party', 'sporty', 'sport', 'outdoor', 'travel', 'lounge', 'beach', 'interview', 'wedding', 'dinner', 'brunch', 'gym', 'running', 'hiking', 'weekend'] as const;
 export const ROLE_VALUES = ['full_body', 'base_top', 'mid_layer', 'suit', 'outer_layer', 'bottom', 'legwear', 'footwear', 'socks', 'neckwear', 'accessory'] as const;
 export const WORN_ALONE_TYPES: readonly string[] = ['hoodie'] as const;
+export const LAYERABLE_TOP_TYPES: readonly string[] = ['sweater', 'sweatshirt'] as const;
 
 export const ITEM_ROLE: Record<string, string> = {
   shirt: 'base_top',

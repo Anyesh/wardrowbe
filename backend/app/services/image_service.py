@@ -1,6 +1,6 @@
 import logging
-import shutil
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from io import BytesIO
@@ -65,6 +65,10 @@ def _flatten_to_rgb(image: Image.Image) -> Image.Image:
     if image.mode != "RGB":
         return image.convert("RGB")
     return image
+
+
+def _folder_of(image_path: str) -> str:
+    return image_path.rsplit("/", 1)[0]
 
 
 def _missing_image(image_path: str) -> CodedValueError:
@@ -167,15 +171,8 @@ class ImageService:
         # transposed here or they end up sideways in storage and in AI tagging.
         image = ImageOps.exif_transpose(image)
 
-        base_name = self._generate_filename(".jpg").rsplit(".", 1)[0]
-        user_path = self._get_user_path(user_id)
-        paths = {}
-
-        for variant in VARIANTS:
-            filename = f"{base_name}{variant.suffix}.jpg"
-            (user_path / filename).write_bytes(self.encode_variant(image, variant))
-            paths[variant.path_field] = f"{user_id}/{filename}"
-
+        self._get_user_path(user_id)
+        paths: dict[str, str] = self._write_variants(image, str(user_id))
         paths["image_hash"] = self._phash_of(image)
         return paths
 
@@ -211,7 +208,19 @@ class ImageService:
         """Get full path for an image."""
         return self.storage_path / relative_path
 
-    def delete_images(self, paths: dict[str, str | None]) -> None:
+    def delete_superseded(
+        self, old: Mapping[str, str | None], new: Mapping[str, str | None]
+    ) -> None:
+        """Delete the files of the columns `new` rewrites that `new` no longer names.
+
+        Columns `new` leaves out (a rotate keeps the backup) are untouched. Call it
+        only after `new` is committed, so a failed commit never leaves a row
+        pointing at a deleted file.
+        """
+        kept = {path for path in new.values() if path}
+        self.delete_images({key: old[key] for key in new if key in old and old[key] not in kept})
+
+    def delete_images(self, paths: Mapping[str, str | None]) -> None:
         """Delete all image files for an item."""
         for path in paths.values():
             if path:
@@ -284,77 +293,53 @@ class ImageService:
         """
         return ImageService.hash_distance(hash1, hash2) <= threshold
 
-    def _save_all_sizes(self, image: Image.Image, image_path: str) -> dict[str, str]:
-        base_path = image_path.rsplit(".", 1)[0]
+    def _write_variants(self, image: Image.Image, folder: str) -> dict[str, str]:
+        # Every rewrite gets a fresh base name, because clients cache images by URL.
+        base_name = self._generate_filename(".jpg").rsplit(".", 1)[0]
         paths = {}
         for variant in VARIANTS:
-            # The original is written back to image_path itself so that the stored path stays valid.
-            path = image_path if variant is ORIGINAL else f"{base_path}{variant.suffix}.jpg"
+            path = f"{folder}/{base_name}{variant.suffix}.jpg"
             (self.storage_path / path).write_bytes(self.encode_variant(image, variant))
             paths[variant.path_field] = path
         return paths
 
+    def _source(self, image_path: str) -> Path:
+        full = self.storage_path / image_path
+        if not full.exists():
+            raise _missing_image(image_path)
+        return full
+
     def remove_background(
         self,
         image_path: str,
+        backup_path: str | None = None,
         bg_color: tuple[int, int, int] = (255, 255, 255),
     ) -> dict[str, str]:
-        base_path = image_path.rsplit(".", 1)[0]
-        original_full = self.storage_path / image_path
+        """Write the cut-out photo under new names and return its columns.
 
-        if not original_full.exists():
-            raise _missing_image(image_path)
+        The first removal keeps the untouched photo as the backup, so a later
+        removal never replaces the true original with a processed one.
+        """
+        image = Image.open(self._source(image_path)).convert("RGB")
+        result = background_removal.get_provider().remove(image)
 
-        backup_path = f"{base_path}_orig.jpg"
-        backup_full = self.storage_path / backup_path
-        # First removal wins: a second removal must not overwrite the true
-        # original with an already-processed image
-        if not backup_full.exists():
-            shutil.copy2(original_full, backup_full)
-
-        image = Image.open(original_full).convert("RGB")
-        provider = background_removal.get_provider()
-        result = provider.remove(image)
-
-        # Composite onto solid color background
         background = Image.new("RGBA", result.size, (*bg_color, 255))
         background.paste(result, mask=result.split()[3])
-        final = background.convert("RGB")
 
-        paths = self._save_all_sizes(final, image_path)
-        paths["original_backup_path"] = backup_path
+        paths = self._write_variants(background.convert("RGB"), _folder_of(image_path))
+        paths["original_image_path"] = backup_path or image_path
         return paths
 
-    def restore_original(self, image_path: str, backup_path: str) -> dict[str, str]:
+    def restore_original(self, backup_path: str) -> dict[str, str]:
         backup_full = self.storage_path / backup_path
         if not backup_full.exists():
             raise CodedValueError(f"Backup not found: {backup_path}", code="ORIGINAL_IMAGE_MISSING")
 
         image = Image.open(backup_full).convert("RGB")
-        paths = self._save_all_sizes(image, image_path)
-        backup_full.unlink()
-        return paths
+        return self._write_variants(image, _folder_of(backup_path))
 
     def rotate_image(self, image_path: str, direction: str = "cw") -> dict[str, str]:
-        """
-        Rotate an image and regenerate all sizes.
-
-        Args:
-            image_path: Relative path to the original image (e.g., "user_id/filename.jpg")
-            direction: "cw" for clockwise 90°, "ccw" for counter-clockwise 90°
-
-        Returns:
-            dict with updated paths (same as input since we overwrite)
-        """
-        original_full = self.storage_path / image_path
-
-        if not original_full.exists():
-            raise _missing_image(image_path)
-
-        angle = -90 if direction == "cw" else 90  # PIL rotates counter-clockwise by default
-
-        image = _flatten_to_rgb(Image.open(original_full))
-
-        rotated = image.rotate(angle, expand=True)
-
-        return self._save_all_sizes(rotated, image_path)
+        """Rotate 90 degrees ("cw" or "ccw") and write every size under new names."""
+        angle = -90 if direction == "cw" else 90
+        image = _flatten_to_rgb(Image.open(self._source(image_path)))
+        return self._write_variants(image.rotate(angle, expand=True), _folder_of(image_path))

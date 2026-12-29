@@ -13,12 +13,18 @@ import {
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 
-export function usePairings(pageSize = DEFAULT_PAGE_SIZE, sourceType?: string) {
+export interface PairingFilters {
+  sourceType?: string;
+  itemId?: string;
+}
+
+export function usePairings(pageSize = DEFAULT_PAGE_SIZE, filters: PairingFilters = {}) {
   const { status } = useSession();
   useSetTokenIfAvailable();
+  const { sourceType, itemId } = filters;
 
   return useInfiniteQuery({
-    queryKey: queryKeys.pairings.list(pageSize, sourceType),
+    queryKey: queryKeys.pairings.list(pageSize, { sourceType, itemId }),
     queryFn: async ({ pageParam }) => {
       const params: Record<string, string> = {
         page: String(pageParam),
@@ -26,6 +32,9 @@ export function usePairings(pageSize = DEFAULT_PAGE_SIZE, sourceType?: string) {
       };
       if (sourceType) {
         params.source_type = sourceType;
+      }
+      if (itemId) {
+        params.item_id = itemId;
       }
       return api.get<PairingListResponse>('/pairings', { params });
     },

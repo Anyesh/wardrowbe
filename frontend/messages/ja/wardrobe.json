@@ -233,6 +233,9 @@
       "imageReplaced": "画像を置き換えました",
       "imageRotateError": "画像の回転に失敗しました",
       "imageRotated": "画像を回転しました",
+      "imageAddedHint": "再分析すると、AIが新しい写真も参考にします。",
+      "imageAddedBusyHint": "このアイテムはまだ処理中のため、AIが新しい写真を見落とす可能性があります。完了後に再分析してください。",
+      "reanalyze": "再分析",
       "markWashed": "洗濯済みにする",
       "originalRestoreError": "元の画像の復元に失敗しました",
       "originalRestored": "元の画像を復元しました",
@@ -241,7 +244,8 @@
       "logWear": "着用を記録",
       "wearLogged": "着用を記録しました",
       "wearLogError": "着用の記録に失敗しました",
-      "washed": "洗濯済みにしました"
+      "washed": "洗濯済みにしました",
+      "logEarlierWear": "以前の日付で着用を記録"
     },
     "brand": "ブランド",
     "name": "名前",
@@ -300,6 +304,14 @@
     },
     "type": "タイプ",
     "unrecognizedType": "AIは「{value}」と判定しましたが、対応していない種類です。下から最も近い種類を選んでください。「{value}」はサブタイプとして残せます。",
+    "usage": {
+      "empty": "まだどのコーデや組み合わせにも含まれていません。",
+      "loadFailed": "このアイテムの使用先をすべて読み込めませんでした。",
+      "lookbook": "ルックブック",
+      "outfits": "コーデ（{count}）",
+      "pairings": "組み合わせ（{count}）",
+      "title": "使用先"
+    },
     "view": {
       "addedDate": "{date}に追加",
       "aiAnalysis": "AI分析",

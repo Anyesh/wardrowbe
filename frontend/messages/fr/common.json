@@ -74,5 +74,9 @@
   "viewAll": "Tout voir",
   "wardrobePrivate": "Votre garde-robe est privée — jamais partagée ni vendue",
   "you": "Vous",
-  "youreOffline": "Vous êtes hors ligne"
+  "youreOffline": "Vous êtes hors ligne",
+  "wornDate": {
+    "future": "Choisissez aujourd'hui ou une date antérieure.",
+    "label": "Date de port"
+  }
 }

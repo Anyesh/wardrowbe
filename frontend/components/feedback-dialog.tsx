@@ -21,6 +21,7 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { StarRatingInput } from '@/components/shared/star-rating';
 import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import { useDescribeError } from '@/lib/errors';
 
 export type FeedbackTarget = Pick<Outfit, 'id' | 'items'> & {
   feedback: Pick<FeedbackSummary, 'rating' | 'comment'> | null;
@@ -39,6 +40,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
   const typeLabel = useTypeLabel();
   const t = useTranslations('suggest.feedback');
   const tc = useTranslations('common');
+  const describeError = useDescribeError();
   const [step, setStep] = useState<FeedbackStep>('wear-question');
   const [actuallyWorn, setActuallyWorn] = useState<boolean | null>(null);
   const [rating, setRating] = useState(0);
@@ -141,8 +143,8 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
       });
       toast.success(t('submitted'));
       onClose();
-    } catch {
-      toast.error(t('submitError'));
+    } catch (error) {
+      toast.error(describeError(error, t('submitError')));
     }
   };
 
@@ -156,8 +158,8 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
       });
       toast.success(t('submitted'));
       onClose();
-    } catch {
-      toast.error(t('submitError'));
+    } catch (error) {
+      toast.error(describeError(error, t('submitError')));
     }
   };
 
@@ -292,7 +294,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
                       type="button"
                       onClick={() => toggleItemSelection(item.id)}
                       className={cn(
-                        'relative aspect-square rounded-lg overflow-hidden border-2 transition-all',
+                        'relative aspect-square rounded-lg overflow-hidden border-2 bg-white transition-all',
                         selectedItems.includes(item.id)
                           ? 'border-primary ring-2 ring-primary/20'
                           : 'border-border hover:border-muted-foreground/50'
@@ -302,7 +304,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
                         src={item.thumbnail_url || item.image_url || item.image_path}
                         alt={item.name || typeLabel(item.type)}
                         fill
-                        className="object-cover"
+                        className="object-contain"
                         sizes="(max-width: 640px) 33vw, 25vw"
                         loading="lazy"
                       />
@@ -358,7 +360,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
                 {tc('back')}
               </Button>
               <div className="flex gap-2">
-                <Button variant="outline" onClick={handleSkipWoreInstead}>
+                <Button variant="outline" onClick={handleSkipWoreInstead} disabled={submitFeedback.isPending}>
                   {tc('skip')}
                 </Button>
                 <Button

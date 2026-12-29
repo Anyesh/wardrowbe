@@ -14,6 +14,7 @@ import { formatDateKey } from '@/lib/utils';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/lib/pagination';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { invalidateEveryItemWearCache, invalidateOutfitCaches } from '@/lib/hooks/cache-invalidation';
+import { SUGGESTION_SOURCES } from '@/lib/outfits/outfit-response';
 
 export type {
   FeedbackSummary,
@@ -33,6 +34,8 @@ export interface OutfitListResponse {
   has_more: boolean;
 }
 
+export type OutfitSort = 'least_worn' | 'worn_longest_ago';
+
 export interface OutfitFilters {
   status?: OutfitStatus;
   occasion?: string;
@@ -43,9 +46,14 @@ export interface OutfitFilters {
   is_replacement?: boolean;
   has_source_item?: boolean;
   worn?: boolean;
+  not_worn?: boolean;
+  sort_by?: OutfitSort;
   search?: string;
   occasions?: string[];
   cloned_from_outfit_id?: string;
+  item_id?: string;
+  is_pairing?: boolean;
+  season?: string;
 }
 
 export interface FeedbackData {
@@ -94,10 +102,15 @@ function outfitListParams(filters: OutfitFilters, page: number, pageSize: number
   if (filters.has_source_item !== undefined)
     params.has_source_item = String(filters.has_source_item);
   if (filters.worn !== undefined) params.worn = String(filters.worn);
+  if (filters.not_worn !== undefined) params.not_worn = String(filters.not_worn);
+  if (filters.sort_by) params.sort_by = filters.sort_by;
   if (filters.search) params.search = filters.search;
   if (filters.occasions?.length) params.occasions = filters.occasions.join(',');
   if (filters.cloned_from_outfit_id)
     params.cloned_from_outfit_id = filters.cloned_from_outfit_id;
+  if (filters.item_id) params.item_id = filters.item_id;
+  if (filters.is_pairing !== undefined) params.is_pairing = String(filters.is_pairing);
+  if (filters.season) params.season = filters.season;
 
   return params;
 }
@@ -164,6 +177,9 @@ export function useAcceptOutfit() {
     onSuccess: (_, outfitId) => {
       invalidateOutfitCaches(queryClient, outfitId);
     },
+    onError: (_, outfitId) => {
+      invalidateOutfitCaches(queryClient, outfitId);
+    },
   });
 }
 
@@ -173,6 +189,9 @@ export function useRejectOutfit() {
   return useMutation({
     mutationFn: (outfitId: string) => api.post<Outfit>(`/outfits/${outfitId}/reject`),
     onSuccess: (_, outfitId) => {
+      invalidateOutfitCaches(queryClient, outfitId);
+    },
+    onError: (_, outfitId) => {
       invalidateOutfitCaches(queryClient, outfitId);
     },
   });
@@ -186,7 +205,7 @@ export function useSubmitFeedback() {
       api.post<FeedbackResponse>(`/outfits/${outfitId}/feedback`, feedback),
     onSuccess: (_, { outfitId, feedback }) => {
       invalidateOutfitCaches(queryClient, outfitId);
-      if (feedback.worn) invalidateEveryItemWearCache(queryClient);
+      if (feedback.worn || feedback.actually_worn === false) invalidateEveryItemWearCache(queryClient);
     },
   });
 }
@@ -303,6 +322,8 @@ export function usePendingOutfits(limit = 3) {
     page: '1',
     page_size: String(limit),
     status: 'pending',
+    source: SUGGESTION_SOURCES.join(','),
+    worn: 'false',
   };
 
   return useQuery({

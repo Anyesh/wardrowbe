@@ -233,6 +233,9 @@
       "imageReplaced": "Bild ersetzt",
       "imageRotateError": "Bild konnte nicht gedreht werden",
       "imageRotated": "Bild gedreht",
+      "imageAddedHint": "Analysiere neu, damit die KI auch das neue Foto berücksichtigt.",
+      "imageAddedBusyHint": "Dieser Artikel wird noch verarbeitet, daher übersieht die KI das neue Foto möglicherweise. Analysiere ihn neu, sobald das abgeschlossen ist.",
+      "reanalyze": "Neu analysieren",
       "markWashed": "Als gewaschen markieren",
       "originalRestoreError": "Originalbild konnte nicht wiederhergestellt werden",
       "originalRestored": "Originalbild wiederhergestellt",
@@ -241,7 +244,8 @@
       "logWear": "Tragen erfassen",
       "wearLogged": "Tragen erfasst",
       "wearLogError": "Tragen konnte nicht erfasst werden",
-      "washed": "Stück als gewaschen markiert"
+      "washed": "Stück als gewaschen markiert",
+      "logEarlierWear": "Tragen an einem früheren Datum erfassen"
     },
     "brand": "Marke",
     "name": "Name",
@@ -263,7 +267,7 @@
     "replaceAnalysis": {
       "alreadyQueued": "Dieser Artikel wird bereits analysiert, daher wurde nichts ersetzt. Versuche es erneut, wenn die Analyse fertig ist.",
       "confirm": "Neu analysieren und ersetzen",
-      "description": "Die KI betrachtet das Foto erneut und ersetzt ihre früheren Einschätzungen. Tags, die du selbst bearbeitet hast, bleiben erhalten. Manche Änderungen aus älteren Versionen wurden nicht erfasst und können deshalb ebenfalls ersetzt werden.",
+      "description": "Die KI betrachtet die Fotos erneut und ersetzt ihre früheren Einschätzungen. Tags, die du selbst bearbeitet hast, bleiben erhalten. Manche Änderungen aus älteren Versionen wurden nicht erfasst und können deshalb ebenfalls ersetzt werden.",
       "title": "KI-Tags neu analysieren und ersetzen?"
     },
     "subtype": "Untertyp",
@@ -300,6 +304,14 @@
     },
     "type": "Typ",
     "unrecognizedType": "Die KI hat „{value}“ erkannt, das ist kein unterstützter Typ. Wähle unten den passendsten Typ; „{value}“ kannst du als Untertyp behalten.",
+    "usage": {
+      "empty": "Noch in keinem Outfit und keiner Kombination.",
+      "loadFailed": "Nicht alle Stellen, an denen dieses Teil verwendet wird, konnten geladen werden.",
+      "lookbook": "Lookbook",
+      "outfits": "Outfits ({count})",
+      "pairings": "Kombinationen ({count})",
+      "title": "Verwendet in"
+    },
     "view": {
       "addedDate": "Hinzugefügt am {date}",
       "aiAnalysis": "KI-Analyse",

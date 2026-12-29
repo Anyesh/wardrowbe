@@ -278,9 +278,12 @@ export interface OutfitItem {
   image_path: string | null;
   thumbnail_path: string | null;
   image_url: string | null;
+  medium_url?: string | null;
   thumbnail_url: string | null;
   layer_type: string | null;
   position: number;
+  /** Where the item sits on the Studio board; null until the outfit is laid out. */
+  board?: { cx: number; cy: number; w: number; z: number } | null;
 }
 
 export interface WeatherData {
@@ -346,6 +349,8 @@ export interface Outfit {
   source: OutfitSource;
   reasoning: string | null;
   style_notes: string | null;
+  seasons?: string[];
+  /** Deprecated: the first of seasons. */
   season: string | null;
   formality: string | null;
   palette: string[] | null;
@@ -358,6 +363,16 @@ export interface Outfit {
   family_rating_average: number | null;
   family_rating_count: number | null;
   is_starter_suggestion: boolean;
+  wear_count?: number | null;
+  last_worn_at?: string | null;
+  /** A photo of the look laid out, kept beside its board as a reference. */
+  photo_url?: string | null;
+  photo_medium_url?: string | null;
+  photo_thumbnail_url?: string | null;
+  /** A photo taken wearing the outfit. */
+  worn_photo_url?: string | null;
+  worn_photo_medium_url?: string | null;
+  worn_photo_thumbnail_url?: string | null;
   created_at: string;
 }
 

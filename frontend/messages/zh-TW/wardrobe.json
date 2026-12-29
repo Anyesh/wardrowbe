@@ -233,6 +233,9 @@
       "imageReplaced": "圖片已替換",
       "imageRotateError": "旋轉圖片失敗",
       "imageRotated": "圖片已旋轉",
+      "imageAddedHint": "重新分析後，AI 會把新照片也納入考量。",
+      "imageAddedBusyHint": "此單品仍在處理中，AI 可能看不到新照片。請在處理完成後重新分析。",
+      "reanalyze": "重新分析",
       "markWashed": "標記為已洗",
       "originalRestoreError": "還原原圖失敗",
       "originalRestored": "原圖已還原",
@@ -241,7 +244,8 @@
       "logWear": "記錄穿著",
       "wearLogged": "已記錄穿著",
       "wearLogError": "記錄穿著失敗",
-      "washed": "單品已標記為已洗"
+      "washed": "單品已標記為已洗",
+      "logEarlierWear": "記錄更早日期的穿著"
     },
     "brand": "品牌",
     "name": "名稱",
@@ -300,6 +304,14 @@
     },
     "type": "類型",
     "unrecognizedType": "AI 辨識為「{value}」，但這不是支援的類型。請在下方選擇最接近的類型；可以將「{value}」保留為子類型。",
+    "usage": {
+      "empty": "尚未出現在任何穿搭或穿搭組合中。",
+      "loadFailed": "無法完整載入此單品的使用情況。",
+      "lookbook": "造型冊",
+      "outfits": "穿搭（{count}）",
+      "pairings": "穿搭組合（{count}）",
+      "title": "用於"
+    },
     "view": {
       "addedDate": "新增於 {date}",
       "aiAnalysis": "AI 分析",

@@ -8,21 +8,23 @@ from sqlalchemy import case, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.item import ClothingItem, ItemStatus
-from app.services.item_service import status_unless_archived
+from app.services.image_service import ImageService
+from app.services.item_service import IMAGE_PATH_COLUMNS, status_unless_archived
 
 logger = logging.getLogger(__name__)
 
-ImageWork = Callable[[str], Awaitable[dict[str, Any]]]
+ImagePaths = dict[str, str | None]
+ImageWork = Callable[[ImagePaths], Awaitable[dict[str, Any]]]
 
 
 def _owned_by_job(item_id: UUID, job_id: str):
     return (ClothingItem.id == item_id, ClothingItem.ai_job_id == job_id)
 
 
-async def _start(db: AsyncSession, item_id: UUID, job_id: str) -> str | None:
+async def _start(db: AsyncSession, item_id: UUID, job_id: str) -> ImagePaths | None:
     row = (
         await db.execute(
-            select(ClothingItem.image_path, ClothingItem.ai_job_id)
+            select(ClothingItem.ai_job_id, *IMAGE_PATH_COLUMNS)
             .where(ClothingItem.id == item_id)
             .with_for_update()
         )
@@ -38,7 +40,9 @@ async def _start(db: AsyncSession, item_id: UUID, job_id: str) -> str | None:
         .values(ai_started_at=datetime.now(UTC))
     )
     await db.commit()
-    return row.image_path
+    paths = row._asdict()
+    del paths["ai_job_id"]
+    return paths
 
 
 async def _finish(db: AsyncSession, item_id: UUID, job_id: str, final_status: ItemStatus) -> None:
@@ -84,35 +88,42 @@ async def run_image_job(
 ) -> dict:
     """Run one image job against the item its job id still owns.
 
-    `work` gets the image path and returns columns to write even if the item was
-    cancelled meanwhile, because the photo on disk has already changed. The
-    status is set only while the item still carries this job's id, and an item
-    archived during the job stays archived.
+    `work` gets the item's image paths and returns the columns of the files it
+    wrote. They are written even if the item was cancelled meanwhile, but only
+    while the item still shows the photo the job started from; otherwise the
+    job's files are dropped. The status is set only while the item still carries
+    this job's id, and an item archived during the job stays archived.
     """
     job_id = ctx["job_id"]
     item_uuid = UUID(item_id)
     try:
         try:
-            image_path = await _start(db, item_uuid, job_id)
+            started = await _start(db, item_uuid, job_id)
         except LookupError:
             logger.warning(f"Item {item_id} not found for {label} job")
             return {"status": "error", "error": "Item not found"}
-        if image_path is None:
+        if started is None:
             logger.info(f"Skipping {label} for item {item_id}: its job was cancelled")
             return {"status": "cancelled", "item_id": item_id}
 
         try:
-            written = await work(image_path)
+            written = await work(started)
         except Exception as e:
             logger.error(f"{label} failed for item {item_id}: {e}")
             await _fail(db, item_uuid, job_id)
             return {"status": "error", "error": str(e)}
 
-        if written:
-            await db.execute(
-                update(ClothingItem).where(ClothingItem.id == item_uuid).values(**written)
-            )
+        swapped = await db.execute(
+            update(ClothingItem)
+            .where(ClothingItem.id == item_uuid, ClothingItem.image_path == started["image_path"])
+            .values(**written)
+        )
         await _finish(db, item_uuid, job_id, ItemStatus(final_status))
+        if swapped.rowcount:
+            ImageService().delete_superseded(started, written)
+        else:
+            logger.info(f"Dropping {label} result for item {item_id}: its photo changed meanwhile")
+            ImageService().delete_superseded(written, started)
         return {"status": "success", "item_id": item_id}
     finally:
         await db.close()

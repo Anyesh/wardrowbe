@@ -640,3 +640,47 @@ def test_fill_dresses_all_three_regions():
     ranked, ranked_types = _typed("dress", "shirt", "jeans", "boots")
     filled = fill_missing_regions([bag], ranked, outfit_types | ranked_types)
     assert filled == [bag, ranked[0], ranked[3]]
+
+
+@pytest.mark.parametrize("plain_top", ["t-shirt", "shirt", "blouse"])
+@pytest.mark.parametrize("layer", ["sweater", "sweatshirt"])
+def test_a_sweater_layers_over_a_plain_top(plain_top, layer):
+    (top, sweater, jeans), item_type_map = _typed(plain_top, layer, "jeans")
+    assert deduplicate_by_body_slot([sweater, top, jeans], item_type_map) == [sweater, top, jeans]
+    assert deduplicate_by_body_slot(
+        [top, sweater, jeans], item_type_map, mandatory_item_ids={sweater}
+    ) == [top, sweater, jeans]
+
+
+def test_only_one_layerable_top_and_one_plain_top_survive():
+    (tee, sweater, polo, sweatshirt, jeans), item_type_map = _typed(
+        "t-shirt", "sweater", "polo", "sweatshirt", "jeans"
+    )
+    kept = deduplicate_by_body_slot([tee, sweater, polo, sweatshirt, jeans], item_type_map)
+    assert kept == [tee, sweater, jeans]
+
+
+def test_a_sweater_still_clashes_with_a_one_piece():
+    (dress, sweater, boots), item_type_map = _typed("dress", "sweater", "boots")
+    assert deduplicate_by_body_slot([sweater, dress, boots], item_type_map) == [dress, boots]
+    assert deduplicate_by_body_slot(
+        [sweater, dress, boots], item_type_map, mandatory_item_ids={sweater}
+    ) == [sweater, boots]
+
+
+def test_a_sweater_alone_dresses_the_upper_body():
+    outfit, item_type_map = _typed("sweater", "jeans", "sneakers")
+    _, wardrobe = _typed("t-shirt", "dress")
+    assert missing_regions(outfit, item_type_map | wardrobe) == []
+
+
+def test_fill_never_puts_a_dress_under_a_sweater():
+    (sweater, boots), outfit_types = _typed("sweater", "boots")
+    ranked, ranked_types = _typed("dress", "jeans")
+    filled = fill_missing_regions([sweater, boots], ranked, outfit_types | ranked_types)
+    assert filled == [sweater, boots, ranked[1]]
+
+
+def test_canonical_order_puts_the_plain_top_under_the_sweater():
+    (sweater, jeans, tee), item_type_map = _typed("sweater", "jeans", "t-shirt")
+    assert canonical_item_order([sweater, jeans, tee], item_type_map) == [tee, sweater, jeans]

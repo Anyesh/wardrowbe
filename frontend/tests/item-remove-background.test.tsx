@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { toast } from 'sonner'
 import { ItemDetailDialog } from '@/components/item-detail-dialog'
+import { emptyApiGet } from './api-mocks'
 import { api, ApiError } from '@/lib/api'
 import { queryKeys } from '@/lib/hooks/query-keys'
 import { useItem, useRemoveBackground } from '@/lib/hooks/use-items'
@@ -81,7 +82,7 @@ function invalidatedKeys(spy: MockInstance<QueryClient['invalidateQueries']>) {
 
 beforeEach(() => {
   vi.mocked(api.get).mockReset()
-  vi.mocked(api.get).mockResolvedValue([])
+  vi.mocked(api.get).mockImplementation(emptyApiGet)
   vi.mocked(api.post).mockReset()
   vi.mocked(api.post).mockResolvedValue({ status: 'queued', job_id: 'j1' })
   vi.mocked(toast.success).mockClear()
@@ -112,7 +113,7 @@ describe('useRemoveBackground', () => {
       status: 'processing',
       processing_kind: 'background_removal',
     })
-    expect(invalidatedKeys(invalidate)).toEqual([['items']])
+    expect(invalidatedKeys(invalidate)).toEqual([['items'], ['analytics'], ['item', 'i1']])
   })
 })
 
@@ -204,5 +205,38 @@ describe('remove background in the item dialog', () => {
 
     expect(invalidatedKeys(invalidate)).not.toContainEqual(['outfits'])
     expect(toast.error).not.toHaveBeenCalled()
+  })
+})
+
+describe('replace photo in the item dialog', () => {
+  const chooseFile = () => {
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['x'], 'new.jpg', { type: 'image/jpeg' })] } })
+  }
+
+  it('shows the translated reason when a photo job keeps the item busy', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ detail: 'busy', error_code: 'ITEM_BUSY' }), {
+          status: 409,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+    )
+    renderDialog(makeClient())
+    chooseFile()
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(errors.ITEM_BUSY))
+    vi.unstubAllGlobals()
+  })
+
+  it('falls back to the replace message for an unrecognised failure', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 500 })))
+    renderDialog(makeClient())
+    chooseFile()
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(itemDetail.actions.imageReplaceError))
+    vi.unstubAllGlobals()
   })
 })

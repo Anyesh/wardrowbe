@@ -3,8 +3,16 @@ from datetime import date, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, computed_field, field_validator
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -25,15 +33,35 @@ from app.models.outfit import (
 from app.models.user import User
 from app.schemas.outfit import (
     MAX_AUTHORING_TEXT_LENGTH,
+    BoardLayout,
+    BoardPlacement,
     Occasion,
     OutfitAttributeFields,
+    Season,
+    Seasons,
     stored_occasion_or_default,
 )
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
+from app.services.image_service import ImageService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
-from app.services.outfit_service import OutfitListFilters, OutfitService, parse_enum_csv
+from app.services.outfit_photos import (
+    PHOTO_PREFIX,
+    PHOTO_SIZES,
+    PhotoKind,
+    PhotoPaths,
+    all_photo_paths,
+    delete_photo_files,
+    photo_paths,
+)
+from app.services.outfit_service import (
+    OutfitListFilters,
+    OutfitService,
+    OutfitSort,
+    parse_enum_csv,
+    worn_outfit_clause,
+)
 from app.services.recommendation_service import (
     AIRecommendationError,
     InsufficientWardrobeError,
@@ -52,7 +80,8 @@ from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.scales import RATING_MAX, RATING_MIN
 from app.utils.signed_urls import sign_optional
-from app.utils.timezone import get_user_today
+from app.utils.timezone import WornDateInFutureError, get_user_today
+from app.utils.uploads import UploadTooLargeError, read_upload_within_limit
 
 logger = logging.getLogger(__name__)
 
@@ -108,14 +137,21 @@ class OutfitItemResponse(BaseModel):
     primary_color: str | None = None
     colors: list[str] = []
     image_path: str | None = None
+    medium_path: str | None = None
     thumbnail_path: str | None = None
     layer_type: str | None = None
     position: int
+    board: BoardPlacement | None = None
 
     @computed_field
     @property
     def image_url(self) -> str | None:
         return sign_optional(self.image_path)
+
+    @computed_field
+    @property
+    def medium_url(self) -> str | None:
+        return sign_optional(self.medium_path)
 
     @computed_field
     @property
@@ -169,7 +205,8 @@ class OutfitResponse(BaseModel):
     source: str
     reasoning: str | None = None
     style_notes: str | None = None
-    season: str | None = None
+    seasons: list[str] = Field(default_factory=list)
+    season: str | None = Field(None, description="Deprecated: the first of seasons")
     formality: str | None = None
     palette: list[str] | None = None
     notes: str | None = None
@@ -181,6 +218,15 @@ class OutfitResponse(BaseModel):
     family_rating_average: float | None = None
     family_rating_count: int | None = None
     is_starter_suggestion: bool = False
+    wear_count: int | None = None
+    last_worn_at: date | None = None
+    # The photo of the look laid out, and the one taken wearing it.
+    photo_url: str | None = None
+    photo_medium_url: str | None = None
+    photo_thumbnail_url: str | None = None
+    worn_photo_url: str | None = None
+    worn_photo_medium_url: str | None = None
+    worn_photo_thumbnail_url: str | None = None
     created_at: datetime
 
 
@@ -204,10 +250,14 @@ class BulkOutfitFilters(BaseModel):
     is_replacement: bool | None = None
     has_source_item: bool | None = None
     worn: bool | None = None
+    not_worn: bool | None = None
     item_type: str | None = None
     search: str | None = None
     occasions: Annotated[list[str] | None, Field(max_length=MAX_SEARCH_OCCASIONS)] = None
     cloned_from_outfit_id: UUID | None = None
+    item_id: UUID | None = None
+    is_pairing: bool | None = None
+    season: Season | None = None
 
     @field_validator("status", "source")
     @classmethod
@@ -273,6 +323,12 @@ class FeedbackRequest(BaseModel):
     wore_instead_items: list[UUID] | None = Field(
         None, description="Item IDs user wore instead of recommendation"
     )
+
+    @model_validator(mode="after")
+    def _worn_answers_agree(self) -> "FeedbackRequest":
+        if self.worn and self.actually_worn is False:
+            raise ValueError("worn and actually_worn=false contradict each other")
+        return self
 
 
 class FeedbackResponse(BaseModel):
@@ -342,6 +398,23 @@ async def fetch_wore_instead_items_map(
     return wore_instead_map
 
 
+def _board_placement(outfit_item: OutfitItem) -> BoardPlacement | None:
+    values = (
+        outfit_item.board_cx,
+        outfit_item.board_cy,
+        outfit_item.board_w,
+        outfit_item.board_z,
+    )
+    if any(v is None for v in values):
+        return None
+    try:
+        cx, cy, w, z = values
+        return BoardPlacement(cx=cx, cy=cy, w=w, z=z)
+    except ValueError:
+        # A stored placement out of range reads as not laid out rather than failing the outfit.
+        return None
+
+
 def outfit_to_response(
     outfit: Outfit,
     wore_instead_items_map: dict[str, list[WoreInsteadItem]] | None = None,
@@ -359,9 +432,11 @@ def outfit_to_response(
                 primary_color=item.primary_color,
                 colors=item.colors or [],
                 image_path=item.image_path,
+                medium_path=item.medium_path,
                 thumbnail_path=item.thumbnail_path,
                 layer_type=outfit_item.layer_type,
                 position=outfit_item.position,
+                board=_board_placement(outfit_item),
             )
         )
 
@@ -417,6 +492,7 @@ def outfit_to_response(
         source=outfit.source.value,
         reasoning=outfit.reasoning,
         style_notes=outfit.style_notes,
+        seasons=outfit.seasons,
         season=outfit.season,
         formality=outfit.formality,
         palette=outfit.palette,
@@ -429,6 +505,12 @@ def outfit_to_response(
         family_rating_average=family_rating_average,
         family_rating_count=family_rating_count,
         is_starter_suggestion=is_starter_suggestion,
+        photo_url=sign_optional(outfit.photo_path),
+        photo_medium_url=sign_optional(outfit.photo_medium_path),
+        photo_thumbnail_url=sign_optional(outfit.photo_thumbnail_path),
+        worn_photo_url=sign_optional(outfit.worn_photo_path),
+        worn_photo_medium_url=sign_optional(outfit.worn_photo_medium_path),
+        worn_photo_thumbnail_url=sign_optional(outfit.worn_photo_thumbnail_path),
         created_at=outfit.created_at,
     )
 
@@ -559,7 +641,7 @@ async def create_external_suggestion(
             scheduled_for=request.scheduled_for,
             reasoning=request.reasoning,
             style_notes=request.style_notes,
-            season=request.season,
+            seasons=request.resolved_seasons(),
             formality=request.formality,
             palette=request.palette,
             notes=request.notes,
@@ -596,6 +678,9 @@ async def list_outfits(
     is_replacement: bool | None = Query(None),
     has_source_item: bool | None = Query(None),
     worn: bool | None = Query(None, description="true for outfits with a wear date"),
+    not_worn: bool | None = Query(
+        None, description="true for outfits never worn, counting wears made from a template"
+    ),
     item_type: str | None = Query(None),
     source_type: str | None = Query(
         None, description="Legacy alias for item_type used by /pairings"
@@ -606,6 +691,14 @@ async def list_outfits(
     ),
     cloned_from_outfit_id: UUID | None = Query(
         None, description="Filter to wear instances of a specific template"
+    ),
+    item_id: UUID | None = Query(None, description="Outfits that contain this item"),
+    is_pairing: bool | None = Query(None, description="true for pairings only, false to omit them"),
+    season: Season | None = Query(
+        None, description="Outfits for this season, all-season ones included"
+    ),
+    sort_by: OutfitSort | None = Query(
+        None, description="Wear-based order; the default is newest first"
     ),
 ) -> OutfitListResponse:
     service = OutfitService(db)
@@ -625,6 +718,8 @@ async def list_outfits(
         is_replacement=is_replacement,
         has_source_item=has_source_item,
         worn=worn,
+        not_worn=not_worn,
+        sort_by=sort_by,
         item_type=item_type or source_type,
         family_member_view=family_member_id is not None,
         search=search,
@@ -632,13 +727,26 @@ async def list_outfits(
         if occasions
         else None,
         cloned_from_outfit_id=cloned_from_outfit_id,
+        item_id=item_id,
+        is_pairing=is_pairing,
+        season=season,
     )
 
     outfits, total = await service.list_with_filters(filters, pagination.page, pagination.page_size)
 
     wore_instead_map = await fetch_wore_instead_items_map(db, outfits, user_id=current_user.id)
 
-    outfit_responses = [outfit_to_response(o, wore_instead_map) for o in outfits]
+    wear_stats = await service.get_wear_stats(o.id for o in outfits)
+
+    outfit_responses = [
+        outfit_to_response(o, wore_instead_map).model_copy(
+            update={
+                "wear_count": wear_stats[o.id].count,
+                "last_worn_at": wear_stats[o.id].last_worn_at,
+            }
+        )
+        for o in outfits
+    ]
 
     return OutfitListResponse(
         outfits=outfit_responses,
@@ -688,12 +796,13 @@ async def bulk_delete_outfits(
                 {"limit": limit},
             )
 
+    photos: list[PhotoPaths] = []
     for outfit_id in outfit_ids:
         try:
             result = await db.execute(
-                select(Outfit).where(
-                    and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id)
-                )
+                select(Outfit)
+                .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
+                .with_for_update()
             )
             outfit = result.scalar_one_or_none()
             if not outfit:
@@ -701,7 +810,9 @@ async def bulk_delete_outfits(
                 failed += 1
                 continue
 
+            outfit_photos = all_photo_paths(outfit)
             await db.delete(outfit)
+            photos.extend(outfit_photos)
             deleted += 1
         except Exception as e:
             logger.error(f"Failed to delete outfit {outfit_id}: {e}")
@@ -709,6 +820,7 @@ async def bulk_delete_outfits(
             failed += 1
 
     await db.commit()
+    delete_photo_files(photos)
 
     return BulkDeleteOutfitsResponse(
         deleted=deleted,
@@ -746,15 +858,10 @@ async def get_outfit(
     )
 
 
-@router.post("/{outfit_id}/accept", response_model=OutfitResponse)
-async def accept_outfit(
-    outfit_id: UUID,
-    db: DbSession,
-    current_user: Annotated[User, Depends(get_current_user)],
-) -> OutfitResponse:
+async def get_outfit_awaiting_response(db: AsyncSession, outfit_id: UUID, user_id: UUID) -> Outfit:
     query = (
-        select(Outfit)
-        .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
+        select(Outfit, worn_outfit_clause())
+        .where(and_(Outfit.id == outfit_id, Outfit.user_id == user_id))
         .options(
             selectinload(Outfit.items).selectinload(OutfitItem.item),
             selectinload(Outfit.feedback),
@@ -762,16 +869,31 @@ async def accept_outfit(
         )
     )
 
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
+    row = (await db.execute(query)).one_or_none()
 
-    if not outfit:
+    if not row:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
+    outfit, is_worn = row
+    if is_worn or outfit.source == OutfitSource.manual:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT,
+            "OUTFIT_NOT_AWAITING_RESPONSE",
+            "Outfit is worn or made in the studio and cannot be accepted or dismissed",
+        )
+    return outfit
+
+
+@router.post("/{outfit_id}/accept", response_model=OutfitResponse)
+async def accept_outfit(
+    outfit_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitResponse:
+    outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
     outfit.status = OutfitStatus.accepted
     outfit.responded_at = datetime.utcnow()
     await db.commit()
-    await db.refresh(outfit)
 
     return outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)
@@ -784,26 +906,10 @@ async def reject_outfit(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> OutfitResponse:
-    query = (
-        select(Outfit)
-        .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
-        .options(
-            selectinload(Outfit.items).selectinload(OutfitItem.item),
-            selectinload(Outfit.feedback),
-            selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
-        )
-    )
-
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
-
-    if not outfit:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
-
+    outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
     outfit.status = OutfitStatus.rejected
     outfit.responded_at = datetime.utcnow()
     await db.commit()
-    await db.refresh(outfit)
 
     await clear_suggestions(current_user.id, outfit.occasion)
 
@@ -832,16 +938,11 @@ async def delete_outfit(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> None:
-    query = select(Outfit).where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
-
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
-
-    if not outfit:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
-
+    outfit = await _lock_own_outfit(db, outfit_id, current_user.id)
+    photos = all_photo_paths(outfit)
     await db.delete(outfit)
     await db.commit()
+    delete_photo_files(photos)
 
 
 @router.post("/{outfit_id}/feedback", response_model=FeedbackResponse)
@@ -852,18 +953,21 @@ async def submit_feedback(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> FeedbackResponse:
     query = (
-        select(Outfit)
+        select(Outfit, worn_outfit_clause())
         .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
         .options(
             selectinload(Outfit.feedback), selectinload(Outfit.items).selectinload(OutfitItem.item)
         )
+        .with_for_update(of=Outfit)
     )
 
-    result = await db.execute(query)
-    outfit = result.scalar_one_or_none()
+    row = (await db.execute(query)).one_or_none()
 
-    if not outfit:
+    if not row:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
+
+    outfit, was_worn = row
+    awaiting_response = not was_worn and outfit.source != OutfitSource.manual
 
     if outfit.feedback:
         feedback = outfit.feedback
@@ -872,7 +976,7 @@ async def submit_feedback(
         outfit.feedback = feedback
         db.add(feedback)
 
-    if request.accepted is not None:
+    if request.accepted is not None and awaiting_response:
         feedback.accepted = request.accepted
         outfit.status = OutfitStatus.accepted if request.accepted else OutfitStatus.rejected
         outfit.responded_at = datetime.utcnow()
@@ -885,6 +989,11 @@ async def submit_feedback(
         feedback.style_rating = request.style_rating
     if request.comment is not None:
         feedback.comment = request.comment
+    if request.actually_worn is False and feedback.worn_at:
+        await ItemService(db).undo_outfit_wears(current_user.id, outfit.id)
+        feedback.worn_at = None
+    if request.worn and feedback.actually_worn is False and request.actually_worn is None:
+        feedback.actually_worn = None
     if request.worn and not feedback.worn_at:
         user_today = get_user_today(current_user)
         feedback.worn_at = user_today
@@ -921,6 +1030,8 @@ async def submit_feedback(
                     "OUTFIT_ITEM_OWNERSHIP",
                     "One or more items do not belong to you",
                 ) from None
+            except WornDateInFutureError as e:
+                raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await db.refresh(feedback)
@@ -1126,6 +1237,7 @@ class StudioCreateRequest(OutfitAttributeFields):
     scheduled_for: date | None = None
     mark_worn: bool = False
     source_item_id: UUID | None = None
+    layout: BoardLayout | None = None
 
 
 class WoreInsteadRequest(BaseModel):
@@ -1154,6 +1266,8 @@ class PatchOutfitRequest(BaseModel):
 
     name: Annotated[str | None, Field(max_length=100)] = None
     items: Annotated[list[UUID] | None, Field(min_length=1, max_length=20)] = None
+    layout: BoardLayout | None = None
+    seasons: Seasons | None = None
 
 
 async def _run_learning_safely(db: AsyncSession, outfit_id: UUID, user_id: UUID) -> None:
@@ -1184,10 +1298,11 @@ async def create_studio_outfit(
             scheduled_for=request.scheduled_for,
             mark_worn=request.mark_worn,
             source_item_id=request.source_item_id,
-            season=request.season,
+            seasons=request.resolved_seasons(),
             formality=request.formality,
             palette=request.palette,
             notes=request.notes,
+            layout=request.layout,
         )
     except ItemOwnershipError:
         raise CodedHTTPException(
@@ -1195,6 +1310,8 @@ async def create_studio_outfit(
             "OUTFIT_ITEM_OWNERSHIP",
             "One or more items do not belong to you",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, outfit.id, current_user.id)
@@ -1236,6 +1353,8 @@ async def create_wore_instead_outfit(
             "OUTFIT_ITEM_OWNERSHIP",
             "One or more items do not belong to you",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, replacement.id, current_user.id)
@@ -1303,6 +1422,8 @@ async def wear_outfit_today(
             "OUTFIT_NOT_TEMPLATE",
             "wear-today requires a lookbook template",
         ) from None
+    except WornDateInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WORN_DATE_IN_FUTURE") from None
 
     await db.commit()
     await _run_learning_safely(db, wear.id, current_user.id)
@@ -1324,7 +1445,12 @@ async def patch_outfit_endpoint(
         str(current_user.id), "patch_outfit", max_requests=30, window_seconds=60
     )
 
-    if request.name is None and request.items is None:
+    if (
+        request.name is None
+        and request.items is None
+        and request.layout is None
+        and request.seasons is None
+    ):
         raise CodedHTTPException(status.HTTP_400_BAD_REQUEST, "PATCH_EMPTY", "No fields provided")
 
     service = StudioService(db)
@@ -1334,6 +1460,8 @@ async def patch_outfit_endpoint(
             outfit_id=outfit_id,
             name=request.name,
             items=request.items,
+            layout=request.layout,
+            seasons=request.seasons,
         )
     except LookupError:
         raise CodedHTTPException(
@@ -1356,6 +1484,109 @@ async def patch_outfit_endpoint(
 
     full = await service.get_full_outfit(updated.id)
     return outfit_to_response(full)
+
+
+async def _lock_own_outfit(db: AsyncSession, outfit_id: UUID, user_id: UUID) -> Outfit:
+    # Locked so that a photo change cannot overlap another one or the outfit's deletion and
+    # leave an upload behind with nothing pointing at it.
+    result = await db.execute(
+        select(Outfit)
+        .where(and_(Outfit.id == outfit_id, Outfit.user_id == user_id))
+        .with_for_update()
+    )
+    outfit = result.scalar_one_or_none()
+    if not outfit:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
+    return outfit
+
+
+async def _store_outfit_photo(
+    db: AsyncSession,
+    outfit: Outfit,
+    kind: PhotoKind,
+    new: dict[str, str | None],
+    image_service: ImageService,
+) -> OutfitResponse:
+    old = photo_paths(outfit, kind)
+    prefix = PHOTO_PREFIX[kind]
+    for size, suffix in PHOTO_SIZES.items():
+        setattr(outfit, prefix + suffix, new[size])
+    try:
+        await db.commit()
+    except Exception:
+        image_service.delete_images(new)
+        raise
+    # The old files go only after the outfit points at the new ones.
+    image_service.delete_superseded(old, new)
+
+    full = await StudioService(db).get_full_outfit(outfit.id)
+    return outfit_to_response(full)
+
+
+@router.put("/{outfit_id}/photos/{kind}", response_model=OutfitResponse)
+async def set_outfit_photo(
+    outfit_id: UUID,
+    kind: PhotoKind,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+    photo: UploadFile = File(...),
+) -> OutfitResponse:
+    _check_studio_kill_switch()
+    await rate_limit_by_user(
+        str(current_user.id), "outfit_photo", max_requests=20, window_seconds=60
+    )
+
+    try:
+        content = await read_upload_within_limit(photo, get_settings().max_upload_size_mb)
+    except UploadTooLargeError as e:
+        raise http_error(status.HTTP_413_CONTENT_TOO_LARGE, e, "IMAGE_TOO_LARGE") from None
+
+    image_service = ImageService()
+    if not image_service.validate_image(content, photo.content_type or "application/octet-stream"):
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "INVALID_IMAGE",
+            "Invalid image file. Supported formats: JPEG, PNG, WebP, HEIC",
+        )
+
+    outfit = await _lock_own_outfit(db, outfit_id, current_user.id)
+    try:
+        stored = await image_service.process_and_store(
+            user_id=current_user.id,
+            image_data=content,
+            original_filename=photo.filename or "upload.jpg",
+        )
+    except ValueError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
+
+    new: dict[str, str | None] = {
+        "image_path": stored["image_path"],
+        "medium_path": stored["medium_path"],
+        "thumbnail_path": stored["thumbnail_path"],
+    }
+    return await _store_outfit_photo(db, outfit, kind, new, image_service)
+
+
+@router.delete("/{outfit_id}/photos/{kind}", response_model=OutfitResponse)
+async def delete_outfit_photo(
+    outfit_id: UUID,
+    kind: PhotoKind,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitResponse:
+    _check_studio_kill_switch()
+    await rate_limit_by_user(
+        str(current_user.id), "outfit_photo", max_requests=20, window_seconds=60
+    )
+
+    outfit = await _lock_own_outfit(db, outfit_id, current_user.id)
+    return await _store_outfit_photo(
+        db,
+        outfit,
+        kind,
+        {"image_path": None, "medium_path": None, "thumbnail_path": None},
+        ImageService(),
+    )
 
 
 @router.delete("/{outfit_id}/family-rating", status_code=status.HTTP_204_NO_CONTENT)

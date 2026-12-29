@@ -9,13 +9,13 @@ from sqlalchemy import and_, select
 
 from app.api.pagination import PaginationParams
 from app.database import DbSession
-from app.models.outfit import Outfit
+from app.models.outfit import PAIRING_SOURCE_CLAUSE, Outfit
 from app.models.user import User
 from app.schemas.outfit import MAX_AUTHORING_TEXT_LENGTH, OutfitAttributeFields
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
+from app.services.outfit_photos import all_photo_paths, delete_photo_files
 from app.services.pairing_service import (
-    PAIRING_SOURCE_CLAUSE,
     AIGenerationError,
     InsufficientItemsError,
     PairingService,
@@ -103,7 +103,8 @@ class PairingResponse(BaseModel):
     source: str
     reasoning: str | None = None
     style_notes: str | None = None
-    season: str | None = None
+    seasons: list[str] = Field(default_factory=list)
+    season: str | None = Field(None, description="Deprecated: the first of seasons")
     formality: str | None = None
     palette: list[str] | None = None
     notes: str | None = None
@@ -208,6 +209,7 @@ def pairing_to_response(outfit: Outfit) -> PairingResponse:
         source=outfit.source.value,
         reasoning=outfit.reasoning,
         style_notes=outfit.style_notes,
+        seasons=outfit.seasons,
         season=outfit.season,
         formality=outfit.formality,
         palette=outfit.palette,
@@ -264,6 +266,7 @@ async def list_pairings(
     current_user: Annotated[User, Depends(get_current_user)],
     pagination: Annotated[PaginationParams, Depends()],
     source_type: str | None = Query(None, description="Filter by source item type"),
+    item_id: UUID | None = Query(None, description="Pairings that contain this item"),
 ) -> PairingListResponse:
     service = PairingService(db)
     pairings, total = await service.get_all_pairings(
@@ -271,6 +274,7 @@ async def list_pairings(
         page=pagination.page,
         page_size=pagination.page_size,
         source_type=source_type,
+        item_id=item_id,
     )
 
     return PairingListResponse(
@@ -348,7 +352,7 @@ async def create_external_pairing(
             scheduled_for=request.scheduled_for,
             reasoning=request.reasoning,
             style_notes=request.style_notes,
-            season=request.season,
+            seasons=request.resolved_seasons(),
             formality=request.formality,
             palette=request.palette,
             notes=request.notes,
@@ -374,12 +378,17 @@ async def delete_pairing(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> None:
-    query = select(Outfit).where(
-        and_(
-            Outfit.id == pairing_id,
-            Outfit.user_id == current_user.id,
-            PAIRING_SOURCE_CLAUSE,
+    # Locked so that a photo being uploaded is stored, and so deleted below, before this reads it.
+    query = (
+        select(Outfit)
+        .where(
+            and_(
+                Outfit.id == pairing_id,
+                Outfit.user_id == current_user.id,
+                PAIRING_SOURCE_CLAUSE,
+            )
         )
+        .with_for_update()
     )
 
     result = await db.execute(query)
@@ -390,5 +399,7 @@ async def delete_pairing(
             status.HTTP_404_NOT_FOUND, "PAIRING_NOT_FOUND", "Pairing not found"
         )
 
+    photos = all_photo_paths(pairing)
     await db.delete(pairing)
     await db.commit()
+    delete_photo_files(photos)

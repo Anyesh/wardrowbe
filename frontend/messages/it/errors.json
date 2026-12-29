@@ -78,7 +78,7 @@
   "ITEMS_NOT_FOUND": "Uno o più dei capi selezionati non sono stati trovati o non sono ancora pronti.",
   "ITEMS_REQUIRED": "Scegli almeno un capo.",
   "ITEM_ALREADY_CLEAN": "Questo capo è già pulito. Non è stato indossato dall'ultimo lavaggio.",
-  "ITEM_ARCHIVED": "Questo capo è archiviato, quindi la sua foto non può essere modificata.",
+  "ITEM_ARCHIVED": "Questo capo è archiviato. Ripristinalo per modificarlo.",
   "ITEM_BUSY": "Questo capo è ancora in elaborazione. Attendi un momento e riprova.",
   "ITEM_HAS_NO_IMAGE": "Questo capo non ha ancora una foto. Aggiungine una prima.",
   "ITEM_NOT_FOUND": "Capo non trovato.",
@@ -108,6 +108,7 @@
   "OUTFIT_INCOMPLETE": "L'IA ha suggerito un outfit che il tuo guardaroba non può completare. Riprova.",
   "OUTFIT_IS_TEMPLATE": "I modelli del lookbook non possono essere valutati. Indossa prima l'outfit.",
   "OUTFIT_ITEM_OWNERSHIP": "Uno o più di questi capi non sono nel tuo guardaroba.",
+  "OUTFIT_NOT_AWAITING_RESPONSE": "Questo outfit è già stato indossato o è stato creato nello studio, quindi non può essere accettato né scartato.",
   "OUTFIT_NOT_FOUND": "Outfit non trovato",
   "OUTFIT_NOT_TEMPLATE": "Da qui si possono indossare solo i modelli del lookbook.",
   "OUTFIT_WORN_IMMUTABLE": "Questo outfit è già stato indossato e non può essere modificato. Crea invece una nuova voce nel lookbook.",
@@ -144,5 +145,7 @@
   "pageLoad": {
     "description": "Si è verificato un errore durante il caricamento di questo contenuto. Potrebbe essere un problema temporaneo.",
     "title": "Caricamento della pagina fallito"
-  }
+  },
+  "WASH_DATE_IN_FUTURE": "Un lavaggio non può avere una data successiva a oggi.",
+  "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi."
 }

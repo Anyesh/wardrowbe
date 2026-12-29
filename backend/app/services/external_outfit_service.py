@@ -8,9 +8,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus
+from app.models.outfit import PAIRING_OCCASION, Outfit, OutfitItem, OutfitSource, OutfitStatus
 from app.models.user import User
-from app.services.pairing_service import PAIRING_OCCASION
 from app.services.studio_service import load_full_outfit, validate_item_ownership
 from app.utils.errors import CodedValueError
 from app.utils.timezone import get_user_today
@@ -34,7 +33,7 @@ class ExternalOutfitService:
         source_item_id: UUID | None = None,
         reasoning: str | None,
         style_notes: str | None,
-        season: str | None,
+        seasons: list[str] | None,
         formality: str | None,
         palette: list[str] | None,
         notes: str | None,
@@ -51,7 +50,7 @@ class ExternalOutfitService:
             source_item_id=source_item_id,
             reasoning=reasoning,
             style_notes=style_notes,
-            season=season,
+            seasons=seasons or [],
             formality=formality,
             palette=palette,
             notes=notes,
@@ -75,7 +74,7 @@ class ExternalOutfitService:
         scheduled_for: date | None = None,
         reasoning: str | None = None,
         style_notes: str | None = None,
-        season: str | None = None,
+        seasons: list[str] | None = None,
         formality: str | None = None,
         palette: list[str] | None = None,
         notes: str | None = None,
@@ -89,7 +88,7 @@ class ExternalOutfitService:
             scheduled_for=scheduled_for,
             reasoning=reasoning,
             style_notes=style_notes,
-            season=season,
+            seasons=seasons,
             formality=formality,
             palette=palette,
             notes=notes,
@@ -104,7 +103,7 @@ class ExternalOutfitService:
         scheduled_for: date | None = None,
         reasoning: str | None = None,
         style_notes: str | None = None,
-        season: str | None = None,
+        seasons: list[str] | None = None,
         formality: str | None = None,
         palette: list[str] | None = None,
         notes: str | None = None,
@@ -128,7 +127,7 @@ class ExternalOutfitService:
             source_item_id=source_item_id,
             reasoning=reasoning,
             style_notes=style_notes,
-            season=season,
+            seasons=seasons,
             formality=formality,
             palette=palette,
             notes=notes,
