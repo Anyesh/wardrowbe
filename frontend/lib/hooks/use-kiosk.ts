@@ -23,15 +23,23 @@ export function useKioskOutfits() {
     return () => clearInterval(timer);
   }, [refetch]);
 
-  const outfits = useMemo(() => {
+  const history = useMemo(() => {
     // An outfit saved between two page requests moves the others down and can repeat one.
     const byId = new Map(
       (data?.pages ?? []).flatMap((page) => page.outfits).map((outfit) => [outfit.id, outfit])
     );
-    return kioskOutfits(Array.from(byId.values()));
+    return Array.from(byId.values());
   }, [data]);
+  const outfits = useMemo(() => kioskOutfits(history), [history]);
 
-  return { outfits, isLoading: query.isPending, isError: query.isError && !data, retry: refetch };
+  return {
+    outfits,
+    /** The same with every worn copy. */
+    history,
+    isLoading: query.isPending,
+    isError: query.isError && !data,
+    retry: refetch,
+  };
 }
 
 const ACTIVITY_EVENTS = ['pointerdown', 'touchmove', 'keydown', 'scroll'] as const;

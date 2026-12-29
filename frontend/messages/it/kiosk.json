@@ -13,6 +13,7 @@
     "label": "Vista",
     "mix": "Componi"
   },
+  "newMix": "Nuovo abbinamento",
   "next": "Outfit successivo",
   "nextGarment": "Successivo: {slot}",
   "nextPicture": "Immagine successiva",
@@ -27,6 +28,9 @@
   "previousGarment": "Precedente: {slot}",
   "previousPicture": "Immagine precedente",
   "retry": "Riprova",
+  "save": "Salva",
+  "saveError": "Non è stato possibile salvare l'outfit",
+  "saved": "Outfit salvato",
   "searchLabel": "Cerca outfit",
   "searchPlaceholder": "Cerca per nome, capo o colore",
   "seasons": "Stagione",
@@ -49,5 +53,9 @@
     "label": "Mostra come",
     "look": "Composizione",
     "worn": "Indossato"
-  }
+  },
+  "wear": "Lo indosso",
+  "wearError": "Non è stato possibile segnarlo come indossato",
+  "wearLogged": "Segnato come indossato oggi",
+  "wornToday": "Lo indossi oggi"
 }

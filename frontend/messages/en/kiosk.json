@@ -13,6 +13,7 @@
     "label": "View",
     "mix": "Mix"
   },
+  "newMix": "New combination",
   "next": "Next outfit",
   "nextGarment": "Next: {slot}",
   "nextPicture": "Next picture",
@@ -27,6 +28,9 @@
   "previousGarment": "Previous: {slot}",
   "previousPicture": "Previous picture",
   "retry": "Try again",
+  "save": "Save",
+  "saveError": "Could not save the outfit",
+  "saved": "Outfit saved",
   "searchLabel": "Search outfits",
   "searchPlaceholder": "Search by name, garment or colour",
   "seasons": "Season",
@@ -49,5 +53,9 @@
     "label": "Shown as",
     "look": "Laid out",
     "worn": "Worn"
-  }
+  },
+  "wear": "I'll wear it",
+  "wearError": "Could not mark it as worn",
+  "wearLogged": "Marked as worn today",
+  "wornToday": "Wearing it today"
 }

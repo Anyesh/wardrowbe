@@ -1,3 +1,4 @@
+import { garmentKey } from '@/lib/outfits/kiosk-slots';
 import { ALL_SEASON } from '@/lib/studio/seasons';
 import type { Outfit } from '@/lib/types';
 
@@ -24,24 +25,20 @@ export interface OutfitLabels {
   color: (value: string) => string;
 }
 
-function garmentKey(outfit: Outfit): string {
-  return outfit.items.map((item) => item.id).sort().join();
-}
-
 /**
- * The outfits as the kiosk lists them: the lookbook first, then those with a date. Wearing a
- * lookbook outfit saves a dated copy, left out while it still has the same garments.
+ * The outfits as the kiosk lists them: the lookbook first, then those with a date. Wearing an
+ * outfit saves a dated copy, so one with a date is left out when its garments are already listed.
  */
 export function kioskOutfits(outfits: readonly Outfit[]): Outfit[] {
-  const byId = new Map(outfits.map((outfit) => [outfit.id, outfit]));
-  const listed = outfits.filter((outfit) => {
-    const original = byId.get(outfit.cloned_from_outfit_id ?? '');
-    return !original || garmentKey(original) !== garmentKey(outfit);
+  const lookbook = outfits.filter((outfit) => !outfit.scheduled_for);
+  const seen = new Set(lookbook.map((outfit) => garmentKey(outfit.items)));
+  const dated = outfits.filter((outfit) => {
+    const key = garmentKey(outfit.items);
+    if (!outfit.scheduled_for || seen.has(key)) return false;
+    seen.add(key);
+    return true;
   });
-  return [
-    ...listed.filter((outfit) => !outfit.scheduled_for),
-    ...listed.filter((outfit) => outfit.scheduled_for),
-  ];
+  return [...lookbook, ...dated];
 }
 
 /** Lower case and without accents, so that "eté" typed in a hurry still finds "Été". */

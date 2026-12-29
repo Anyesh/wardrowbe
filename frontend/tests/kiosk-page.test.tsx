@@ -10,11 +10,20 @@ vi.mock('@/lib/hooks/use-outfits', () => ({
     refetch: vi.fn(),
   }),
 }));
+const api = vi.hoisted(() => ({ wear: vi.fn(), create: vi.fn() }));
+vi.mock('@/lib/hooks/use-studio', () => ({
+  useWearToday: (id: string) => ({
+    isPending: false,
+    mutateAsync: (payload: object) => api.wear(id, payload),
+  }),
+  useCreateStudioOutfit: () => ({ isPending: false, mutateAsync: api.create }),
+}));
+vi.mock('@/lib/hooks/use-user', () => ({ useUserToday: () => () => '2026-12-29' }));
 vi.mock('@/lib/studio/cutout', () => ({ loadCutout: () => new Promise(() => {}) }));
 
 import KioskPage from '@/app/kiosk/page';
 import { NO_FILTERS, filterOutfits, foldText, indexOutfits, kioskOutfits } from '@/lib/outfits/kiosk-search';
-import { closestWith, matchLocks, shuffle, slotItems, slotOfType, slotOptions } from '@/lib/outfits/kiosk-slots';
+import { garmentKey, shuffle, shuffleSlots, slotItems, slotOfType, slotOptions, swapSlot } from '@/lib/outfits/kiosk-slots';
 import type { Outfit } from '@/lib/types';
 
 const garment = (id: string, type: string, primary_color = 'navy') => ({
@@ -68,9 +77,10 @@ describe('kiosk outfits', () => {
 });
 
 describe('kiosk slots', () => {
-  it('lists each garment once and leaves an empty slot empty', () => {
-    expect(slotOptions(ALL, 'top')).toEqual(['Polo', 'Tee']);
-    expect(slotOptions(ALL, 'shoes')).toEqual(['Boots']);
+  const names = (options: { id: string }[][]) => options.map((items) => garmentKey(items as never));
+  it('lists each garment once, the current one included', () => {
+    expect(names(slotOptions(ALL, 'top', A))).toEqual(['Polo', 'Tee']);
+    expect(names(slotOptions([A], 'top', B))).toEqual(['Polo', 'Tee']);
     expect(slotItems(A, 'shoes')).toEqual([]);
   });
   it('gives every garment a place, one without a known type included', () => {
@@ -79,13 +89,11 @@ describe('kiosk slots', () => {
       'top', 'knit', 'knit', 'jacket', 'bottom', 'onePiece', 'shoes', 'bag', 'hosiery', 'other', 'other',
     ]);
   });
-  it('keeps the outfits with every locked garment', () => {
-    expect(ids(matchLocks(ALL, { top: ['Polo'], bottom: ['Chinos'] }))).toEqual(['C']);
-    expect(ids(matchLocks(ALL, { top: ['Polo'], bottom: ['Chinos'] }, 'bottom'))).toEqual(['A', 'C']);
+  it('changes one slot and leaves the others', () => {
+    expect(garmentKey(swapSlot(C, 'top', slotItems(B, 'top')))).toBe('Blazer,Chinos,Tee');
   });
-  it('moves to the outfit that changes least', () => {
-    const near = outfit('near', [tee, chinos, blazer]);
-    expect(closestWith([B, near], 'top', 'Tee', C)?.id).toBe('near');
+  it('shuffles around what is locked', () => {
+    expect(garmentKey(shuffleSlots(ALL, A, ['top'], () => 0))).toBe('Chinos,Polo');
   });
   it('never shuffles to the same outfit', () => {
     expect(shuffle([A, B], 'A', () => 0)?.id).toBe('B');
@@ -103,11 +111,55 @@ describe('KioskPage', () => {
   const slot = (name: string) => within(screen.getByRole('region', { name: `slots.${name}` }));
   const heading = (name: string) => screen.getByRole('heading', { level: 2, name });
 
-  it('steps through garments and only shows saved outfits', () => {
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+  it('changes one garment, and saves the outfit only when there is none like it', async () => {
+    const D = outfit('D', [tee, chinos]);
+    book.outfits = [...ALL, D];
+    api.create.mockResolvedValue(outfit('Mine', [tee, jeans]));
     render(<KioskPage />);
-    expect(heading('A')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'wear' })).toBeEnabled();
     fireEvent.click(slot('top').getByRole('button', { name: 'nextGarment' }));
-    expect(heading('B')).toBeInTheDocument();
+    expect(heading('newMix')).toBeInTheDocument();
+    expect(slot('bottom').getByText('Jeans')).toBeInTheDocument();
+    await act(async () => press('save'));
+    expect(api.create).toHaveBeenCalledWith({
+      items: ['Tee', 'Jeans'], occasion: 'casual', seasons: ['summer'],
+    });
+    expect(heading('Mine')).toBeInTheDocument();
+    // Another pair of trousers makes an outfit that is already there.
+    fireEvent.click(slot('bottom').getByRole('button', { name: 'nextGarment' }));
+    expect(heading('D')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'wear' })).toBeEnabled();
+  });
+
+  it('marks an outfit as worn today, once', async () => {
+    api.wear.mockResolvedValue({});
+    render(<KioskPage />);
+    await act(async () => press('wear'));
+    expect(api.wear).toHaveBeenCalledWith('A', { scheduled_for: '2026-12-29' });
+    expect(screen.getByRole('button', { name: 'wornToday' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'open' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'A' }));
+    expect(dialog.getByRole('button', { name: 'wornToday' })).toBeDisabled();
+  });
+
+  it('knows an outfit is worn today from its copy, and wears a dated one as a new copy', async () => {
+    const copy = outfit('copy', [polo, jeans], {
+      scheduled_for: '2026-12-29', cloned_from_outfit_id: 'A', feedback: { worn_at: '2026-12-29' },
+    });
+    const paired = outfit('Paired', [tee, chinos], { scheduled_for: '2026-04-10', occasion: 'pairing' });
+    book.outfits = [copy, A, paired];
+    api.create.mockResolvedValue({});
+    render(<KioskPage />);
+    expect(screen.getByRole('button', { name: 'wornToday' })).toBeDisabled();
+    press('shuffle');
+    expect(heading('Paired')).toBeInTheDocument();
+    await act(async () => press('wear'));
+    expect(api.create).toHaveBeenLastCalledWith({
+      items: ['Tee', 'Chinos'], occasion: 'casual', seasons: ['summer'],
+      name: 'Paired', scheduled_for: '2026-12-29', mark_worn: true,
+    });
   });
 
   it('shows both pairs of shoes when an outfit has two, and steps past them together', () => {
@@ -118,7 +170,8 @@ describe('KioskPage', () => {
     expect(slot('shoes').getByText('Vans + Sandals')).toBeInTheDocument();
     expect(slot('shoes').getByText('1 / 2')).toBeInTheDocument();
     fireEvent.click(slot('shoes').getByRole('button', { name: 'nextGarment' }));
-    expect(heading('B')).toBeInTheDocument();
+    expect(slot('shoes').getByText('Boots')).toBeInTheDocument();
+    expect(slot('top').getByText('Polo')).toBeInTheDocument();
   });
 
   it('offers the photos beside the board and opens the one tapped', () => {
@@ -144,21 +197,22 @@ describe('KioskPage', () => {
   });
 
   it('shows a place only for what the outfit wears', () => {
+    book.outfits = [C, A];
     render(<KioskPage />);
     const places = () => screen.getAllByRole('region').map((el) => el.getAttribute('aria-label'));
-    expect(places()).toEqual(['slots.top', 'slots.bottom']);
-    fireEvent.click(slot('bottom').getByRole('button', { name: 'nextGarment' }));
-    expect(heading('C')).toBeInTheDocument();
     expect(places()).toEqual(['slots.top', 'slots.jacket', 'slots.bottom']);
+    press('shuffle');
+    expect(places()).toEqual(['slots.top', 'slots.bottom']);
   });
 
   it('keeps a locked garment and releases it with show all', () => {
     render(<KioskPage />);
     fireEvent.click(slot('top').getByRole('button', { name: 'lock' }));
     expect(slot('top').getByRole('button', { name: 'nextGarment' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'shuffle' }));
-    expect(heading('C')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'showAll' }));
+    press('shuffle');
+    expect(slot('top').getByText('Polo')).toBeInTheDocument();
+    expect(slot('bottom').getByText('Chinos')).toBeInTheDocument();
+    press('showAll');
     expect(slot('top').getByRole('button', { name: 'nextGarment' })).toBeEnabled();
   });
 

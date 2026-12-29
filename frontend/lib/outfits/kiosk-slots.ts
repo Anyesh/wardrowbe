@@ -15,9 +15,6 @@ export const SLOTS = [
 ] as const;
 export type Slot = (typeof SLOTS)[number];
 
-/** The garments locked in each slot, by id. */
-export type SlotLocks = Partial<Record<Slot, string[]>>;
-
 const SLOT_OF_ROLE: Record<string, Slot> = {
   full_body: 'onePiece',
   suit: 'onePiece',
@@ -42,48 +39,100 @@ export function slotOfType(type: string): Slot {
   return SLOT_OF_TYPE[type] ?? SLOT_OF_ROLE[ITEM_ROLE[type]] ?? 'other';
 }
 
-/** Every garment the outfit wears in a slot: a t-shirt under a sweater, or two pairs of shoes. */
-export function slotItems(outfit: Outfit, slot: Slot): OutfitItem[] {
-  return outfit.items.filter((item) => slotOfType(item.type) === slot);
-}
+type Garments = Pick<Outfit, 'items'>;
 
-export function slotKey(outfit: Outfit, slot: Slot): string {
-  return slotItems(outfit, slot)
+export function garmentKey(items: readonly OutfitItem[]): string {
+  return items
     .map((item) => item.id)
     .sort()
     .join();
 }
 
-/** The outfits that wear every locked garment; one slot's lock can be left out. */
-export function matchLocks(outfits: readonly Outfit[], locks: SlotLocks, except?: Slot): Outfit[] {
-  const ids = SLOTS.filter((slot) => slot !== except).flatMap((slot) => locks[slot] ?? []);
-  return outfits.filter((outfit) => ids.every((id) => outfit.items.some((item) => item.id === id)));
+/** Every garment the outfit wears in a slot: a t-shirt under another, or two pairs of shoes. */
+export function slotItems(outfit: Garments, slot: Slot): OutfitItem[] {
+  return outfit.items.filter((item) => slotOfType(item.type) === slot);
 }
 
-/** What the outfits wear in a slot, each different set of garments once, by its key. */
-export function slotOptions(outfits: readonly Outfit[], slot: Slot): string[] {
-  return Array.from(new Set(outfits.map((outfit) => slotKey(outfit, slot)))).filter(Boolean);
-}
-
-/** The outfit with these garments in the slot that keeps most of the current one's others. */
-export function closestWith(
-  outfits: readonly Outfit[],
+/** What the outfits wear in a slot, each different set of garments once, the current one included. */
+export function slotOptions(
+  outfits: readonly Garments[],
   slot: Slot,
-  key: string,
-  current: Outfit
-): Outfit | null {
-  const worn = new Set(current.items.map((item) => item.id));
-  let best: Outfit | null = null;
-  let bestShared = -1;
-  for (const outfit of outfits) {
-    if (slotKey(outfit, slot) !== key) continue;
-    const shared = outfit.items.filter((item) => worn.has(item.id)).length;
-    if (shared > bestShared) {
-      best = outfit;
-      bestShared = shared;
-    }
+  current: Garments
+): OutfitItem[][] {
+  const options = new Map<string, OutfitItem[]>();
+  for (const outfit of [...outfits, current]) {
+    const items = slotItems(outfit, slot);
+    const key = garmentKey(items);
+    if (key && !options.has(key)) options.set(key, items);
   }
-  return best;
+  return Array.from(options.values());
+}
+
+/** The garments with those of one slot changed and all the others left as they are. */
+export function swapSlot(outfit: Garments, slot: Slot, garments: OutfitItem[]): OutfitItem[] {
+  return SLOTS.flatMap((each) => (each === slot ? garments : slotItems(outfit, each)));
+}
+
+/** Other garments at random in every slot that is not locked, wherever there is a choice. */
+export function shuffleSlots(
+  outfits: readonly Garments[],
+  current: Garments,
+  locked: readonly Slot[],
+  random: () => number = Math.random
+): OutfitItem[] {
+  return SLOTS.flatMap((slot) => {
+    const items = slotItems(current, slot);
+    if (items.length === 0 || locked.includes(slot)) return items;
+    const others = slotOptions(outfits, slot, current).filter(
+      (option) => garmentKey(option) !== garmentKey(items)
+    );
+    return others[Math.floor(random() * others.length)] ?? items;
+  });
+}
+
+const NEW_MIX = 'new';
+
+/** An outfit not saved yet, for the occasion and seasons of the one it started from. */
+export function newMix(base: Outfit, items: readonly OutfitItem[], name: string): Outfit {
+  return {
+    id: NEW_MIX,
+    name,
+    occasion: base.occasion,
+    seasons: base.seasons,
+    season: base.season,
+    // Placed for other garments, so the board lays them out afresh.
+    items: items.map((item) => ({ ...item, board: null })),
+    scheduled_for: null,
+    status: 'pending',
+    source: 'manual',
+    replaces_outfit_id: null,
+    cloned_from_outfit_id: null,
+    reasoning: null,
+    style_notes: null,
+    formality: null,
+    palette: null,
+    notes: null,
+    highlights: null,
+    weather: null,
+    feedback: null,
+    family_ratings: null,
+    family_rating_average: null,
+    family_rating_count: null,
+    is_starter_suggestion: false,
+    created_at: '',
+  };
+}
+
+export function isNewMix(outfit: Outfit): boolean {
+  return outfit.id === NEW_MIX;
+}
+
+/** Whether these same garments were worn together on the day, given as YYYY-MM-DD. */
+export function wornOn(history: readonly Outfit[], outfit: Garments, day: string): boolean {
+  const key = garmentKey(outfit.items);
+  return history.some(
+    (other) => other.feedback?.worn_at?.slice(0, 10) === day && garmentKey(other.items) === key
+  );
 }
 
 /** A random outfit other than the current one, or null when there is no other. */

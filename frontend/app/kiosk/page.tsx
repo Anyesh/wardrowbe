@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Minimize2, Search, Shirt, Shuffle, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { KioskAction } from '@/components/kiosk/kiosk-action';
 import { KioskCard } from '@/components/kiosk/kiosk-card';
 import { KioskMixer } from '@/components/kiosk/kiosk-mixer';
 import { KioskViewer } from '@/components/kiosk/kiosk-viewer';
@@ -25,10 +26,21 @@ import {
   indexOutfits,
   type KioskFilters,
 } from '@/lib/outfits/kiosk-search';
-import { matchLocks, shuffle, type SlotLocks } from '@/lib/outfits/kiosk-slots';
+import {
+  SLOTS,
+  garmentKey,
+  isNewMix,
+  newMix,
+  shuffle,
+  shuffleSlots,
+  slotItems,
+  slotOptions,
+  type Slot,
+} from '@/lib/outfits/kiosk-slots';
 import type { OutfitView } from '@/lib/outfits/kiosk-views';
 import { GRID_PAGE_SIZE } from '@/lib/pagination';
 import { EACH_SEASON } from '@/lib/studio/seasons';
+import type { Outfit, OutfitItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 // Left alone this long, the kiosk goes back to the full list for whoever comes next.
@@ -47,10 +59,16 @@ export default function KioskPage() {
   const subtype = useSubtypeLabel();
   const color = useColorLabel();
 
-  const { outfits, isLoading, isError, retry } = useKioskOutfits();
+  const { outfits, history, isLoading, isError, retry } = useKioskOutfits();
   const [filters, setFilters] = useState<KioskFilters>(NO_FILTERS);
   const [view, setView] = useState<(typeof VIEWS)[number]>('mix');
-  const [locks, setLocks] = useState<SlotLocks>({});
+  const [locked, setLocked] = useState<Slot[]>([]);
+  // The garments picked one by one; null while the outfit on screen is a listed one.
+  const [mix, setMix] = useState<OutfitItem[] | null>(null);
+  // Shown at once, before the list has it.
+  const [created, setCreated] = useState<Outfit | null>(null);
+  // With its day rather than a flag: the page can stay open for weeks.
+  const [worn, setWorn] = useState<{ id: string; day: string } | null>(null);
   // The outfit on screen in the mixer, and the one last opened from the grid.
   const [currentId, setCurrentId] = useState<string | null>(null);
   // The picture the full-screen outfit starts on; null while it is closed.
@@ -62,10 +80,7 @@ export default function KioskPage() {
     () => indexOutfits(outfits, { title, occasion, season, type, subtype, color }),
     [outfits, title, occasion, season, type, subtype, color]
   );
-  const found = useMemo(() => filterOutfits(index, filters), [index, filters]);
-  const unlocked = useMemo(() => matchLocks(found, locks), [found, locks]);
-  // Locks belong to the mixer; the grid has no way to show or release them.
-  const results = view === 'mix' ? unlocked : found;
+  const results = useMemo(() => filterOutfits(index, filters), [index, filters]);
   const occasions = useMemo(
     () =>
       Array.from(new Set(outfits.map((outfit) => outfit.occasion))).sort((a, b) =>
@@ -76,13 +91,18 @@ export default function KioskPage() {
 
   const changeFilters = useCallback((next: Partial<KioskFilters>) => {
     setFilters((prev) => ({ ...prev, ...next }));
+    setMix(null);
+    setLocked([]);
     setShown(GRID_PAGE_SIZE);
     window.scrollTo({ top: 0 });
   }, []);
 
-  const showAll = () => {
-    changeFilters(NO_FILTERS);
-    setLocks({});
+  const showAll = () => changeFilters(NO_FILTERS);
+
+  const show = (id: string) => {
+    setCurrentId(id);
+    setMix(null);
+    setLocked([]);
   };
 
   useWakeLock();
@@ -109,18 +129,65 @@ export default function KioskPage() {
     // Observed again after each batch, because a sentinel still in view reports only once.
   }, [hasMore, shown, view]);
 
-  // Same fallback as the mixer: its first outfit is on screen before any is picked.
-  const currentIndex = results.findIndex((outfit) => outfit.id === currentId);
-  const openIndex = currentIndex === -1 && view === 'mix' && results.length > 0 ? 0 : currentIndex;
+  const mixName = t('newMix');
+  // What the mixer shows: a listed outfit, or the garments picked, which may make one again.
+  const current = useMemo(() => {
+    const known = created ? [...results, ...outfits, created] : [...results, ...outfits];
+    if (!mix) return results.find((outfit) => outfit.id === currentId) ?? results[0];
+    const key = garmentKey(mix);
+    const base = known.find((outfit) => outfit.id === currentId) ?? known[0];
+    return (
+      known.find((outfit) => garmentKey(outfit.items) === key) ?? (base && newMix(base, mix, mixName))
+    );
+  }, [results, outfits, created, mix, currentId, mixName]);
+
+  const openOutfit = view === 'mix' ? current : results.find((outfit) => outfit.id === currentId);
+  const openIndex = results.findIndex((outfit) => outfit.id === openOutfit?.id);
   const showInViewer = (at: number) => {
-    setCurrentId(results[at].id);
+    show(results[at].id);
     setOpen('board');
   };
+
+  const handleSaved = (outfit: Outfit) => {
+    setCreated(outfit);
+    setCurrentId(outfit.id);
+  };
+  const actionFor = (outfit: Outfit) => (
+    // Keyed so that one outfit's request never shows on the next.
+    <KioskAction
+      key={outfit.id}
+      outfit={outfit}
+      history={history}
+      markedOn={worn?.id === outfit.id ? worn.day : null}
+      onSaved={handleSaved}
+      onWorn={(day) => setWorn({ id: outfit.id, day })}
+    />
+  );
+
+  // With something locked, shuffling mixes the rest around it; otherwise it picks an outfit.
+  const canShuffle =
+    locked.length > 0 && current
+      ? SLOTS.some(
+          (slot) =>
+            !locked.includes(slot) &&
+            slotItems(current, slot).length > 0 &&
+            slotOptions(results, slot, current).length > 1
+        )
+      : results.length > 1;
+  const handleShuffle = () => {
+    if (locked.length > 0 && current) {
+      setMix(shuffleSlots(results, current, locked));
+      return;
+    }
+    const next = shuffle(results, current?.id);
+    if (next) show(next.id);
+  };
+
   const filtering = Boolean(
     filters.search.trim() ||
       filters.season ||
       filters.occasion ||
-      (view === 'mix' && Object.values(locks).some((ids) => ids?.length))
+      (view === 'mix' && (locked.length > 0 || (current && isNewMix(current))))
   );
   const showAllButton = filtering && (
     <Button variant="outline" size="lg" onClick={showAll}>
@@ -222,11 +289,8 @@ export default function KioskPage() {
               {results.length > 0 && showAllButton}
               <Button
                 size="lg"
-                disabled={results.length < 2}
-                onClick={() => {
-                  const next = shuffle(results, results[openIndex]?.id);
-                  if (next) setCurrentId(next.id);
-                }}
+                disabled={!canShuffle}
+                onClick={handleShuffle}
               >
                 <Shuffle className="mr-2 h-5 w-5" aria-hidden="true" />
                 {t('shuffle')}
@@ -253,13 +317,14 @@ export default function KioskPage() {
           <Message text={t('empty')} />
         ) : results.length === 0 ? (
           <Message text={t('noResults')}>{showAllButton}</Message>
-        ) : view === 'mix' ? (
+        ) : view === 'mix' && current ? (
           <KioskMixer
-            outfits={found}
-            currentId={currentId}
-            locks={locks}
-            onCurrent={setCurrentId}
-            onLocks={setLocks}
+            outfits={results}
+            current={current}
+            locked={locked}
+            action={actionFor(current)}
+            onChange={setMix}
+            onLocked={setLocked}
             onOpen={setOpen}
           />
         ) : (
@@ -276,7 +341,7 @@ export default function KioskPage() {
                   key={outfit.id}
                   outfit={outfit}
                   onOpen={() => {
-                    setCurrentId(outfit.id);
+                    show(outfit.id);
                     setOpen('board');
                   }}
                 />
@@ -287,12 +352,17 @@ export default function KioskPage() {
         )}
       </main>
 
-      {open && openIndex >= 0 && (
+      {open && openOutfit && (
         <KioskViewer
-          outfit={results[openIndex]}
+          outfit={openOutfit}
           initialView={open}
+          action={actionFor(openOutfit)}
           onPrevious={openIndex > 0 ? () => showInViewer(openIndex - 1) : undefined}
-          onNext={openIndex < results.length - 1 ? () => showInViewer(openIndex + 1) : undefined}
+          onNext={
+            openIndex >= 0 && openIndex < results.length - 1
+              ? () => showInViewer(openIndex + 1)
+              : undefined
+          }
           onClose={() => setOpen(null)}
         />
       )}

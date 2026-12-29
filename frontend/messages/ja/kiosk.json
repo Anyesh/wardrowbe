@@ -13,6 +13,7 @@
     "label": "表示",
     "mix": "組み合わせ"
   },
+  "newMix": "新しい組み合わせ",
   "next": "次のコーディネート",
   "nextGarment": "次へ: {slot}",
   "nextPicture": "次の画像",
@@ -27,6 +28,9 @@
   "previousGarment": "前へ: {slot}",
   "previousPicture": "前の画像",
   "retry": "再試行",
+  "save": "保存",
+  "saveError": "コーデを保存できませんでした",
+  "saved": "コーデを保存しました",
   "searchLabel": "コーディネートを検索",
   "searchPlaceholder": "名前・アイテム・色で検索",
   "seasons": "季節",
@@ -49,5 +53,9 @@
     "label": "表示方法",
     "look": "平置き",
     "worn": "着用"
-  }
+  },
+  "wear": "これを着る",
+  "wearError": "着用を記録できませんでした",
+  "wearLogged": "今日の着用として記録しました",
+  "wornToday": "今日着用"
 }

@@ -13,6 +13,7 @@
     "label": "Ansicht",
     "mix": "Kombinieren"
   },
+  "newMix": "Neue Kombination",
   "next": "Nächstes Outfit",
   "nextGarment": "Weiter: {slot}",
   "nextPicture": "Nächstes Bild",
@@ -27,6 +28,9 @@
   "previousGarment": "Zurück: {slot}",
   "previousPicture": "Vorheriges Bild",
   "retry": "Erneut versuchen",
+  "save": "Speichern",
+  "saveError": "Das Outfit konnte nicht gespeichert werden",
+  "saved": "Outfit gespeichert",
   "searchLabel": "Outfits suchen",
   "searchPlaceholder": "Nach Name, Kleidungsstück oder Farbe suchen",
   "seasons": "Jahreszeit",
@@ -49,5 +53,9 @@
     "label": "Anzeigen als",
     "look": "Ausgelegt",
     "worn": "Getragen"
-  }
+  },
+  "wear": "Ziehe ich an",
+  "wearError": "Konnte nicht als getragen markiert werden",
+  "wearLogged": "Als heute getragen markiert",
+  "wornToday": "Heute getragen"
 }

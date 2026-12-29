@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Lock, Shirt, Unlock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -14,48 +14,41 @@ import {
 } from '@/lib/hooks/use-translated-constants';
 import {
   SLOTS,
-  closestWith,
-  matchLocks,
+  garmentKey,
   slotItems,
-  slotKey,
   slotOptions,
+  swapSlot,
   type Slot,
-  type SlotLocks,
 } from '@/lib/outfits/kiosk-slots';
 import type { OutfitView } from '@/lib/outfits/kiosk-views';
 import type { Outfit, OutfitItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 interface KioskMixerProps {
-  /** The outfits left by the search and the chips; never empty. */
+  /** The outfits left by the search and the chips, whose garments the arrows go through. */
   outfits: Outfit[];
-  currentId: string | null;
-  locks: SlotLocks;
-  onCurrent: (id: string) => void;
-  onLocks: (locks: SlotLocks) => void;
+  current: Outfit;
+  locked: readonly Slot[];
+  /** The button for the outfit, beside its name. */
+  action: ReactNode;
+  onChange: (items: OutfitItem[]) => void;
+  onLocked: (locked: Slot[]) => void;
   onOpen: (view: OutfitView) => void;
 }
 
-/**
- * One saved outfit split into its garments. The arrows go to a saved outfit with another garment
- * in that slot, and a locked garment stays while the others change.
- */
+/** One outfit split into its garments. The arrows change one garment and leave the others. */
 export function KioskMixer({
   outfits,
-  currentId,
-  locks,
-  onCurrent,
-  onLocks,
+  current,
+  locked: lockedSlots,
+  action,
+  onChange,
+  onLocked,
   onOpen,
 }: KioskMixerProps) {
   const t = useTranslations('kiosk');
-  const getTitle = useOutfitTitle();
+  const title = useOutfitTitle()(current);
   const occasionLabel = useOccasionLabel();
-
-  const matches = matchLocks(outfits, locks);
-  const current = matches.find((outfit) => outfit.id === currentId) ?? matches[0];
-  if (!current) return null;
-  const title = getTitle(current);
 
   // Only what this outfit wears: an empty place for a dress would be there for most people for ever.
   const slots = SLOTS.filter((slot) => slotItems(current, slot).length > 0);
@@ -63,16 +56,13 @@ export function KioskMixer({
 
   const renderSlot = (slot: Slot, span: Span) => {
     const items = slotItems(current, slot);
-    // This slot's own lock is left out, so that its arrows never offer garments locked out elsewhere.
-    const candidates = matchLocks(outfits, locks, slot);
-    const options = slotOptions(candidates, slot);
-    const position = options.indexOf(slotKey(current, slot));
-    const locked = Boolean(locks[slot]?.length);
+    const options = slotOptions(outfits, slot, current);
+    const position = options.findIndex((option) => garmentKey(option) === garmentKey(items));
+    const locked = lockedSlots.includes(slot);
 
     const step = (delta: number) => {
       const next = options[(position + delta + options.length) % options.length];
-      const outfit = next && closestWith(candidates, slot, next, current);
-      if (outfit) onCurrent(outfit.id);
+      onChange(swapSlot(current, slot, next));
     };
 
     return (
@@ -86,11 +76,9 @@ export function KioskMixer({
         locked={locked}
         canStep={!locked && options.length > 1}
         onStep={step}
-        onToggleLock={() => {
-          // The outfit on screen has to stay, whichever one the wider or narrower results start with.
-          onCurrent(current.id);
-          onLocks({ ...locks, [slot]: locked ? undefined : items.map((item) => item.id) });
-        }}
+        onToggleLock={() =>
+          onLocked(locked ? lockedSlots.filter((each) => each !== slot) : [...lockedSlots, slot])
+        }
       />
     );
   };
@@ -101,8 +89,13 @@ export function KioskMixer({
       <section className="flex h-[45dvh] min-h-0 min-w-0 flex-col items-center landscape:sticky landscape:top-4 landscape:order-last landscape:h-[calc(100dvh-2rem)] tablet:h-auto tablet:landscape:static tablet:landscape:h-auto">
         {/* Keyed so that each outfit starts on its board. */}
         <KioskGallery key={current.id} outfit={current} title={title} onOpen={onOpen} />
-        <h2 className="mt-3 max-w-full truncate text-xl font-semibold">{title}</h2>
-        <p className="text-muted-foreground">{occasionLabel(current.occasion)}</p>
+        <div className="mt-3 flex w-full items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="truncate text-xl font-semibold">{title}</h2>
+            <p className="truncate text-muted-foreground">{occasionLabel(current.occasion)}</p>
+          </div>
+          {action}
+        </div>
         <Palette items={current.items} />
       </section>
 
@@ -222,7 +215,7 @@ function Palette({ items }: { items: OutfitItem[] }) {
   const colors = Array.from(new Set(items.flatMap((item) => item.primary_color || [])));
   if (colors.length === 0) return null;
   return (
-    <ul className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+    <ul className="mt-2 flex w-full flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
       {colors.map((color) => (
         <li key={color} className="flex items-center gap-1.5">
           <span

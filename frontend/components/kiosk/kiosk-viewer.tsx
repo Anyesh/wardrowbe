@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { ChevronLeft, ChevronRight, Shirt, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -23,6 +23,8 @@ interface KioskViewerProps {
   outfit: Outfit;
   /** The picture the outfit opens on. */
   initialView: OutfitView;
+  /** The button for the outfit, above its garments. */
+  action: ReactNode;
   /** Undefined at either end of the results. */
   onPrevious?: () => void;
   onNext?: () => void;
@@ -30,7 +32,14 @@ interface KioskViewerProps {
 }
 
 /** One outfit over the whole screen; a swipe or the arrows move through the results. */
-export function KioskViewer({ outfit, initialView, onPrevious, onNext, onClose }: KioskViewerProps) {
+export function KioskViewer({
+  outfit,
+  initialView,
+  action,
+  onPrevious,
+  onNext,
+  onClose,
+}: KioskViewerProps) {
   const t = useTranslations('kiosk');
   const title = useOutfitTitle()(outfit);
   const occasionLabel = useOccasionLabel();
@@ -99,7 +108,7 @@ export function KioskViewer({ outfit, initialView, onPrevious, onNext, onClose }
             </button>
           </header>
           {/* Keyed so that the next outfit starts on its board, scrolled to the top. */}
-          <OutfitBody key={outfit.id} outfit={outfit} title={title} initialView={initialView} />
+          <OutfitBody key={outfit.id} outfit={outfit} title={title} initialView={initialView} action={action} />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -110,9 +119,10 @@ interface OutfitBodyProps {
   outfit: Outfit;
   title: string;
   initialView: OutfitView;
+  action: ReactNode;
 }
 
-function OutfitBody({ outfit, title, initialView }: OutfitBodyProps) {
+function OutfitBody({ outfit, title, initialView, action }: OutfitBodyProps) {
   const t = useTranslations('kiosk');
   const typeLabel = useTypeLabel();
   const [view, setView] = useState(initialView);
@@ -158,6 +168,7 @@ function OutfitBody({ outfit, title, initialView }: OutfitBodyProps) {
         )}
       </div>
       <ul className="min-h-0 flex-[2] space-y-3 overflow-y-auto overscroll-contain border-t p-6 landscape:border-l landscape:border-t-0">
+        <li className="flex [&>button]:flex-1">{action}</li>
         {outfit.items.map((item) => {
           const photo = item.thumbnail_url ?? item.medium_url ?? item.image_url;
           return (

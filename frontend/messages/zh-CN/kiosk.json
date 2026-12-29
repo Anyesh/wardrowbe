@@ -13,6 +13,7 @@
     "label": "视图",
     "mix": "搭配"
   },
+  "newMix": "新搭配",
   "next": "下一套穿搭",
   "nextGarment": "下一件：{slot}",
   "nextPicture": "下一张图片",
@@ -27,6 +28,9 @@
   "previousGarment": "上一件：{slot}",
   "previousPicture": "上一张图片",
   "retry": "重试",
+  "save": "保存",
+  "saveError": "无法保存搭配",
+  "saved": "搭配已保存",
   "searchLabel": "搜索穿搭",
   "searchPlaceholder": "按名称、单品或颜色搜索",
   "seasons": "季节",
@@ -49,5 +53,9 @@
     "label": "显示方式",
     "look": "平铺",
     "worn": "上身"
-  }
+  },
+  "wear": "就穿这套",
+  "wearError": "无法记录穿着",
+  "wearLogged": "已记录为今天穿着",
+  "wornToday": "今天已穿"
 }
