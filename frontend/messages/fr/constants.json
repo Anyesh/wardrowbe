@@ -39,20 +39,36 @@
   },
   "materials": {
     "canvas": "Toile",
+    "cashmere": "Cachemire",
+    "chambray": "Chambray",
+    "corduroy": "Velours côtelé",
     "cotton": "Coton",
     "denim": "Denim",
     "down": "Duvet",
+    "faux-leather": "Similicuir",
+    "flannel": "Flanelle",
     "fleece": "Polaire",
-    "knit": "Maille",
+    "jersey": "Jersey",
+    "knit": "Maille (fibre inconnue)",
     "leather": "Cuir",
     "linen": "Lin",
+    "mohair": "Mohair",
     "nylon": "Nylon",
+    "pique": "Piqué",
     "polyester": "Polyester",
+    "poplin": "Popeline",
+    "satin": "Satin",
     "shearling": "Mouton retourné",
     "silk": "Soie",
     "suede": "Daim",
+    "technical": "Tissu technique",
+    "tropical-wool": "Laine froide",
+    "tweed": "Tweed",
+    "twill": "Twill",
     "velvet": "Velours",
-    "wool": "Laine"
+    "viscose": "Viscose",
+    "wool": "Laine",
+    "wool-blend": "Laine mélangée"
   },
   "occasions": {
     "beach": "Plage",
@@ -283,5 +299,15 @@
     "thunderstorm": "Orage",
     "thunderstorm-with-hail": "Orage avec grêle",
     "unknown": "Inconnu"
+  },
+  "weights": {
+    "heavy": "Épais",
+    "light": "Léger",
+    "medium": "Moyen"
+  },
+  "sleeves": {
+    "long": "Longues",
+    "short": "Courtes",
+    "sleeveless": "Sans manches"
   }
 }

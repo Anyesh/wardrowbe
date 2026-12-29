@@ -12,6 +12,8 @@ import {
   MATERIAL_VALUES,
   PATTERN_VALUES,
   SEASON_VALUES,
+  SLEEVE_VALUES,
+  WEIGHT_VALUES,
 } from '@/lib/generated/garment-vocabulary';
 import {
   useClothingColors,
@@ -20,7 +22,9 @@ import {
   useMaterialLabel,
   usePatternLabel,
   useSeasonLabel,
+  useSleeveLabel,
   useStyleLabel,
+  useWeightLabel,
 } from '@/lib/hooks/use-translated-constants';
 import type { TagDraft } from '@/lib/tag-edits';
 
@@ -130,6 +134,8 @@ export function ItemTagsEditor({ draft, onChange, primaryColor }: ItemTagsEditor
   const materialLabel = useMaterialLabel();
   const formalityLabel = useFormalityLabel();
   const fitLabel = useFitLabel();
+  const weightLabel = useWeightLabel();
+  const sleeveLabel = useSleeveLabel();
   const styleLabel = useStyleLabel();
   const seasonLabel = useSeasonLabel();
   const clothingColors = useClothingColors();
@@ -174,6 +180,22 @@ export function ItemTagsEditor({ draft, onChange, primaryColor }: ItemTagsEditor
         options={labelled(MATERIAL_VALUES, materialLabel)}
         describe={materialLabel}
         onChange={(material) => onChange({ ...draft, material })}
+      />
+      <TagSelect
+        label={t('weight')}
+        noneLabel={t('none')}
+        value={draft.weight}
+        options={labelled(WEIGHT_VALUES, weightLabel)}
+        describe={weightLabel}
+        onChange={(weight) => onChange({ ...draft, weight })}
+      />
+      <TagSelect
+        label={t('sleeve')}
+        noneLabel={t('none')}
+        value={draft.sleeve}
+        options={labelled(SLEEVE_VALUES, sleeveLabel)}
+        describe={sleeveLabel}
+        onChange={(sleeve) => onChange({ ...draft, sleeve })}
       />
       <TagSelect
         label={t('formality')}

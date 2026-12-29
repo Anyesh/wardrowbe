@@ -39,20 +39,36 @@
   },
   "materials": {
     "canvas": "Canvas",
+    "cashmere": "Cashmere",
+    "chambray": "Chambray",
+    "corduroy": "Corduroy",
     "cotton": "Cotton",
     "denim": "Denim",
     "down": "Down",
+    "faux-leather": "Faux leather",
+    "flannel": "Flannel",
     "fleece": "Fleece",
-    "knit": "Knit",
+    "jersey": "Jersey",
+    "knit": "Knit (fiber unknown)",
     "leather": "Leather",
     "linen": "Linen",
+    "mohair": "Mohair",
     "nylon": "Nylon",
+    "pique": "Piqué",
     "polyester": "Polyester",
+    "poplin": "Poplin",
+    "satin": "Satin",
     "shearling": "Shearling",
     "silk": "Silk",
     "suede": "Suede",
+    "technical": "Technical fabric",
+    "tropical-wool": "Tropical wool",
+    "tweed": "Tweed",
+    "twill": "Twill",
     "velvet": "Velvet",
-    "wool": "Wool"
+    "viscose": "Viscose",
+    "wool": "Wool",
+    "wool-blend": "Wool blend"
   },
   "occasions": {
     "beach": "Beach",
@@ -283,5 +299,15 @@
     "thunderstorm": "Thunderstorm",
     "thunderstorm-with-hail": "Thunderstorm with Hail",
     "unknown": "Unknown"
+  },
+  "weights": {
+    "heavy": "Heavy",
+    "light": "Light",
+    "medium": "Medium"
+  },
+  "sleeves": {
+    "long": "Long",
+    "short": "Short",
+    "sleeveless": "Sleeveless"
   }
 }

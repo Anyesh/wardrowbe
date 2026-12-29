@@ -281,7 +281,9 @@
       "secondaryColor": "Colore secondario",
       "style": "Stile",
       "tertiaryColor": "Colore terziario",
-      "title": "Tag IA"
+      "title": "Tag IA",
+      "weight": "Peso",
+      "sleeve": "Maniche"
     },
     "titles": {
       "analysisInProgress": "Analisi in corso...",
@@ -406,5 +408,20 @@
     "daysAgo": "Indossato {days}g fa",
     "today": "Indossato oggi",
     "yesterday": "Indossato ieri"
+  },
+  "fabricReview": {
+    "all": "Tutti",
+    "back": "Torna al guardaroba",
+    "confirm": "Conferma",
+    "description": "Il tessuto non sempre si riconosce dalla foto. Correggi le stime dell'IA e conferma: non verranno più sovrascritte.",
+    "done": "Tutti i tessuti sono verificati",
+    "open": "Verifica tessuti",
+    "remaining": "{count, plural, one {# capo da verificare} other {# capi da verificare}}",
+    "saveFailed": "Impossibile salvare il tessuto",
+    "title": "Verifica tessuti",
+    "material": "Materiale",
+    "weight": "Peso",
+    "sleeve": "Maniche",
+    "none": "Nessuno"
   }
 }

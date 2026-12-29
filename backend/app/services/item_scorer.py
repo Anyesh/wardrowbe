@@ -99,7 +99,14 @@ WARM_LAYER_TYPES = REMOVABLE_LAYER_TYPES | {"sweater", "sweatshirt"}
 COLD_EXPOSED_TYPES = {"shorts", "tank-top", "sandals", "camisole"}
 HOT_PENALTY_TYPES = WARM_LAYER_TYPES | {"boots"}
 HEAVY_LAYER_TYPES = {"coat"}
-HEAVY_LAYER_MATERIALS = {"wool", "fleece", "down", "shearling"}
+HEAVY_LAYER_MATERIALS = {"wool", "fleece", "down", "shearling", "tweed", "corduroy"}
+WARM_MATERIALS = {
+    "wool", "fleece", "knit", "corduroy", "flannel", "tweed", "cashmere", "mohair", "velvet",
+    "shearling", "down", "wool-blend",
+}  # fmt: skip
+COOL_MATERIALS = {
+    "cotton", "linen", "silk", "poplin", "chambray", "viscose", "tropical-wool", "jersey", "pique",
+}  # fmt: skip
 HEAVY_LAYER_SUBTYPES = {
     "puffer",
     "parka",
@@ -150,7 +157,7 @@ def _temp_bucket_score(
     )
     band = _temp_band(temp, cold_threshold, hot_threshold)
     if band == "cold":
-        if warm_tights or item_type in WARM_LAYER_TYPES or material in ("wool", "fleece", "knit"):
+        if warm_tights or item_type in WARM_LAYER_TYPES or material in WARM_MATERIALS:
             return 1.0
         elif "winter" in seasons:
             return 1.0
@@ -161,7 +168,7 @@ def _temp_bucket_score(
     elif band == "hot":
         if warm_tights:
             return 0.05
-        if material in ("cotton", "linen", "silk") or "summer" in seasons:
+        if material in COOL_MATERIALS or "summer" in seasons:
             return 1.0
         elif item_type in HOT_PENALTY_TYPES:
             return 0.05

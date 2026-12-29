@@ -39,20 +39,36 @@
   },
   "materials": {
     "canvas": "캔버스",
+    "cashmere": "캐시미어",
+    "chambray": "샴브레이",
+    "corduroy": "코듀로이",
     "cotton": "면",
     "denim": "데님",
     "down": "다운",
+    "faux-leather": "인조 가죽",
+    "flannel": "플란넬",
     "fleece": "플리스",
-    "knit": "니트",
+    "jersey": "저지",
+    "knit": "니트 (섬유 미상)",
     "leather": "가죽",
     "linen": "린넨",
+    "mohair": "모헤어",
     "nylon": "나일론",
+    "pique": "피케",
     "polyester": "폴리에스터",
+    "poplin": "포플린",
+    "satin": "새틴",
     "shearling": "시어링",
     "silk": "실크",
     "suede": "스웨이드",
+    "technical": "기능성 원단",
+    "tropical-wool": "트로피컬 울",
+    "tweed": "트위드",
+    "twill": "트윌",
     "velvet": "벨벳",
-    "wool": "울"
+    "viscose": "비스코스",
+    "wool": "울",
+    "wool-blend": "울 혼방"
   },
   "occasions": {
     "beach": "해변",
@@ -283,5 +299,15 @@
     "thunderstorm": "뇌우",
     "thunderstorm-with-hail": "우박을 동반한 뇌우",
     "unknown": "알 수 없음"
+  },
+  "weights": {
+    "heavy": "두꺼움",
+    "light": "얇음",
+    "medium": "보통"
+  },
+  "sleeves": {
+    "long": "긴소매",
+    "short": "반소매",
+    "sleeveless": "민소매"
   }
 }

@@ -39,20 +39,36 @@
   },
   "materials": {
     "canvas": "帆布",
+    "cashmere": "羊絨",
+    "chambray": "青年布",
+    "corduroy": "燈芯絨",
     "cotton": "棉",
     "denim": "丹寧",
     "down": "羽絨",
+    "faux-leather": "人造皮革",
+    "flannel": "法蘭絨",
     "fleece": "刷毛",
-    "knit": "針織",
+    "jersey": "針織汗布",
+    "knit": "針織（纖維未知）",
     "leather": "皮革",
     "linen": "亞麻",
+    "mohair": "馬海毛",
     "nylon": "尼龍",
+    "pique": "珠地布",
     "polyester": "聚酯纖維",
+    "poplin": "府綢",
+    "satin": "緞面",
     "shearling": "羊剪絨",
     "silk": "絲綢",
     "suede": "麂皮",
+    "technical": "機能布料",
+    "tropical-wool": "薄款羊毛",
+    "tweed": "粗花呢",
+    "twill": "斜紋布",
     "velvet": "天鵝絨",
-    "wool": "羊毛"
+    "viscose": "嫘縈",
+    "wool": "羊毛",
+    "wool-blend": "羊毛混紡"
   },
   "occasions": {
     "beach": "海灘",
@@ -283,5 +299,15 @@
     "thunderstorm": "雷雨",
     "thunderstorm-with-hail": "雷雨夾冰雹",
     "unknown": "未知"
+  },
+  "weights": {
+    "heavy": "厚重",
+    "light": "輕薄",
+    "medium": "適中"
+  },
+  "sleeves": {
+    "long": "長袖",
+    "short": "短袖",
+    "sleeveless": "無袖"
   }
 }

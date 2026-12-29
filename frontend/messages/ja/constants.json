@@ -39,20 +39,36 @@
   },
   "materials": {
     "canvas": "キャンバス",
+    "cashmere": "カシミヤ",
+    "chambray": "シャンブレー",
+    "corduroy": "コーデュロイ",
     "cotton": "コットン",
     "denim": "デニム",
     "down": "ダウン",
+    "faux-leather": "合成皮革",
+    "flannel": "フランネル",
     "fleece": "フリース",
-    "knit": "ニット",
+    "jersey": "ジャージー",
+    "knit": "ニット（繊維不明）",
     "leather": "レザー",
     "linen": "リネン",
+    "mohair": "モヘア",
     "nylon": "ナイロン",
+    "pique": "鹿の子",
     "polyester": "ポリエステル",
+    "poplin": "ポプリン",
+    "satin": "サテン",
     "shearling": "シアリング",
     "silk": "シルク",
     "suede": "スエード",
+    "technical": "機能素材",
+    "tropical-wool": "トロピカルウール",
+    "tweed": "ツイード",
+    "twill": "ツイル",
     "velvet": "ベルベット",
-    "wool": "ウール"
+    "viscose": "ビスコース",
+    "wool": "ウール",
+    "wool-blend": "ウール混"
   },
   "occasions": {
     "beach": "ビーチ",
@@ -283,5 +299,15 @@
     "thunderstorm": "雷雨",
     "thunderstorm-with-hail": "雷雨とひょう",
     "unknown": "不明"
+  },
+  "weights": {
+    "heavy": "厚手",
+    "light": "薄手",
+    "medium": "中厚"
+  },
+  "sleeves": {
+    "long": "長袖",
+    "short": "半袖",
+    "sleeveless": "ノースリーブ"
   }
 }

@@ -281,7 +281,9 @@
       "secondaryColor": "Couleur secondaire",
       "style": "Style",
       "tertiaryColor": "Couleur tertiaire",
-      "title": "Tags IA"
+      "title": "Tags IA",
+      "weight": "Épaisseur",
+      "sleeve": "Manches"
     },
     "titles": {
       "analysisInProgress": "Analyse en cours...",
@@ -406,5 +408,20 @@
     "daysAgo": "Porté il y a {days} j",
     "today": "Porté aujourd'hui",
     "yesterday": "Porté hier"
+  },
+  "fabricReview": {
+    "all": "Tous",
+    "back": "Retour à la garde-robe",
+    "confirm": "Confirmer",
+    "description": "Une photo ne montre pas toujours le tissu. Corrigez l'estimation de l'IA puis confirmez : elle ne sera jamais remplacée.",
+    "done": "Tous les tissus sont vérifiés",
+    "open": "Vérifier les tissus",
+    "remaining": "{count, plural, one {# article à vérifier} other {# articles à vérifier}}",
+    "saveFailed": "Impossible d'enregistrer le tissu",
+    "title": "Vérifier les tissus",
+    "material": "Matière",
+    "weight": "Épaisseur",
+    "sleeve": "Manches",
+    "none": "Aucune"
   }
 }
