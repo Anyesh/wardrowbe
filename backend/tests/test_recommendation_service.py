@@ -10,7 +10,8 @@ from app.models.item import ClothingItem, ItemStatus
 from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus, TimeOfDay
 from app.models.preference import UserPreference
 from app.models.user import User
-from app.services.item_scorer import ScoredItem
+from app.services.ai_service import AIResponseTruncatedError
+from app.services.item_scorer import ScoredItem, season_for_user
 from app.services.recommendation_service import (
     RECOMMENDATION_PROMPT,
     AIRecommendationError,
@@ -330,24 +331,22 @@ def test_a_cached_suggestion_without_context_does_not_fit():
 
 
 def test_fill_best_partial_prefers_an_option_the_fill_can_complete():
-    coat, jeans, boots, hoodie = uuid4(), uuid4(), uuid4(), uuid4()
-    types = {coat: "coat", jeans: "jeans", boots: "boots", hoodie: "hoodie"}
-    unfillable = ({"headline": "coat"}, [coat, jeans, boots])
-    fillable = ({"headline": "jeans"}, [jeans])
-    outfit_data, item_ids = fill_best_partial(
-        [unfillable, fillable], [hoodie, boots, coat, jeans], types
-    )
-    assert outfit_data["headline"] == "jeans"
-    assert set(item_ids) == {jeans, hoodie, boots}
-    assert outfit_data["_filled_item_ids"] == [str(hoodie), str(boots)]
+    jeans, boots, dress = uuid4(), uuid4(), uuid4()
+    types = {jeans: "jeans", boots: "boots", dress: "dress"}
+    unfillable = ({"headline": "jeans"}, [jeans, boots])
+    fillable = ({"headline": "boots"}, [boots])
+    outfit_data, item_ids = fill_best_partial([unfillable, fillable], [dress, boots, jeans], types)
+    assert outfit_data["headline"] == "boots"
+    assert set(item_ids) == {boots, dress}
+    assert outfit_data["_filled_item_ids"] == [str(dress)]
     assert "_filled_item_ids" not in unfillable[0]
 
 
 def test_fill_best_partial_gives_up_when_no_option_can_be_completed():
-    coat, jeans, boots, hoodie = uuid4(), uuid4(), uuid4(), uuid4()
-    types = {coat: "coat", jeans: "jeans", boots: "boots", hoodie: "hoodie"}
-    outfit_data = {"headline": "coat"}
-    assert fill_best_partial([(outfit_data, [coat, jeans, boots])], [hoodie], types) is None
+    jeans, boots, dress = uuid4(), uuid4(), uuid4()
+    types = {jeans: "jeans", boots: "boots", dress: "dress"}
+    outfit_data = {"headline": "jeans"}
+    assert fill_best_partial([(outfit_data, [jeans, boots])], [dress], types) is None
     assert "_filled_item_ids" not in outfit_data
 
 
@@ -615,7 +614,7 @@ class TestIncludeItems:
             {1: shirt, 2: pants},
             {shirt: "shirt", pants: "pants"},
             {shirt},
-            drop_legwear=False,
+            hot_day=False,
         )
         assert set(resolved) == {shirt, pants}
 
@@ -656,7 +655,7 @@ class TestIncludeItems:
             number_map,
             {shirt: "shirt", pants: "pants", other: "sneakers"},
             None,
-            drop_legwear=False,
+            hot_day=False,
         )
         assert resolved == [shirt, pants]
 
@@ -684,7 +683,7 @@ class TestIncludeItems:
             {1: shirt, 2: pants},
             {shirt: "shirt", pants: "pants"},
             None,
-            drop_legwear=False,
+            hot_day=False,
         )
         assert resolved == [pants]
 
@@ -719,7 +718,7 @@ class TestIncludeItems:
             {1: shirt, 2: pants},
             {shirt: "shirt", pants: "pants"},
             None,
-            drop_legwear=False,
+            hot_day=False,
         )
         assert resolved == []
 
@@ -744,7 +743,7 @@ class TestIncludeItems:
             {1: shirt, 2: pants},
             {shirt: "shirt", pants: "pants"},
             None,
-            drop_legwear=False,
+            hot_day=False,
         )
         assert resolved == [pants]
 
@@ -862,28 +861,44 @@ class TestIncludeItems:
 
 
 class TestHotDayLegwear:
-    def _resolve(self, kinds, picked, drop_legwear, mandatory=()):
+    def _resolve(self, kinds, picked, hot_day, mandatory=()):
         ids = [uuid4() for _ in kinds]
         resolved = resolve_outfit_items(
             {"items": picked},
             dict(enumerate(ids, start=1)),
             dict(zip(ids, kinds, strict=True)),
             {ids[n - 1] for n in mandatory} or None,
-            drop_legwear=drop_legwear,
+            hot_day,
         )
         return ids, set(resolved)
 
     @pytest.mark.parametrize(
-        ("drop_legwear", "mandatory", "tights_kept"),
+        ("hot_day", "mandatory", "tights_kept"),
         [(True, (), False), (False, (), True), (True, (3,), True)],
         ids=["hot", "not-hot", "hot-but-requested"],
     )
-    def test_drops_only_unrequested_tights_on_a_hot_day(self, drop_legwear, mandatory, tights_kept):
+    def test_drops_only_unrequested_tights_on_a_hot_day(self, hot_day, mandatory, tights_kept):
         ids, kept = self._resolve(
-            ("t-shirt", "skirt", "tights", "sneakers"), [1, 2, 3, 4], drop_legwear, mandatory
+            ("t-shirt", "skirt", "tights", "sneakers"), [1, 2, 3, 4], hot_day, mandatory
         )
         assert (ids[2] in kept) is tights_kept
         assert {ids[0], ids[1], ids[3]} <= kept
+
+    @pytest.mark.parametrize(
+        ("hot", "mandatory", "sweater_kept"),
+        [(False, (), True), (True, (), False), (True, (2,), True)],
+        ids=["not-hot", "hot", "hot-but-requested"],
+    )
+    def test_a_sweater_over_a_tee_is_kept_unless_the_day_is_hot(self, hot, mandatory, sweater_kept):
+        ids, kept = self._resolve(
+            ("t-shirt", "sweater", "jeans", "sneakers"), [1, 2, 3, 4], hot, mandatory
+        )
+        assert (ids[1] in kept) is sweater_kept
+        assert {ids[0], ids[2], ids[3]} <= kept
+
+    def test_a_sweater_worn_alone_stays_on_a_hot_day(self):
+        ids, kept = self._resolve(("sweater", "jeans", "sneakers"), [1, 2, 3], True)
+        assert kept == set(ids)
 
     def test_an_answer_of_only_tights_resolves_to_nothing(self):
         assert self._resolve(("tights",), [1], True)[1] == set()
@@ -905,6 +920,8 @@ class TestHotDayLegwear:
         extras=(),
         single_outfit=False,
         kinds=("tights", "skirt", "t-shirt", "sneakers"),
+        ai_error=None,
+        scheduled_date=None,
     ):
         # Extras come first among the candidates and are numbered last, so that neither
         # candidate order nor prompt order can stand in for the fill ranking.
@@ -946,7 +963,8 @@ class TestHotDayLegwear:
                 content=json.dumps(options[0] if single_outfit else {"outfits": options}),
                 model="m",
                 endpoint="e",
-            )
+            ),
+            side_effect=ai_error,
         )
         self.ai = ai
         weather = _weather(temp=35)
@@ -987,6 +1005,7 @@ class TestHotDayLegwear:
                 time_of_day=TimeOfDay.afternoon,
                 count=count,
                 single_outfit=single_outfit,
+                scheduled_date=scheduled_date,
             )
         self.reasonings = [o.reasoning for o in outfits]
         self.pop = pop
@@ -996,6 +1015,28 @@ class TestHotDayLegwear:
         )
         self.pushed = [od["items"] for od in push.call_args.args[2]] if push.call_args else []
         return items, [{oi.item_id for oi in o.items} for o in outfits]
+
+    @pytest.mark.asyncio
+    async def test_items_are_scored_for_the_season_of_the_outfit_day(self, db_session, test_user):
+        from app.services import recommendation_service
+
+        seasons = []
+        real_score_items = recommendation_service.score_items
+
+        def spy(**kwargs):
+            seasons.append(kwargs["current_season"])
+            return real_score_items(**kwargs)
+
+        # Six months ahead is always another season, wherever the user lives.
+        today = date.today()
+        day = today.replace(
+            year=today.year + (today.month > 6), month=(today.month + 5) % 12 + 1, day=1
+        )
+        with patch.object(recommendation_service, "score_items", side_effect=spy):
+            await self._hot_day_outfits(db_session, test_user, [[3, 2, 4]], scheduled_date=day)
+
+        assert seasons == [season_for_user(test_user, day)]
+        assert seasons != [season_for_user(test_user, today)]
 
     @pytest.mark.asyncio
     async def test_a_tights_only_option_is_skipped_not_fatal(self, db_session, test_user):
@@ -1122,6 +1163,21 @@ class TestHotDayLegwear:
         )
         assert outfits == [{items[1].id, items[2].id, items[3].id}]
         assert self.raw_responses[0]["_filled_item_ids"] == [str(items[2].id)]
+
+    @pytest.mark.asyncio
+    async def test_a_truncated_answer_keeps_its_cause(self, db_session, test_user):
+        with pytest.raises(AIRecommendationError) as caught:
+            await self._hot_day_outfits(
+                db_session,
+                test_user,
+                [[2, 4]],
+                ai_error=AIResponseTruncatedError("cut off", max_tokens=4096),
+            )
+
+        assert (caught.value.code, caught.value.params) == (
+            "AI_RESPONSE_EMPTY",
+            {"max_tokens": 4096},
+        )
 
     # The only piece for the top is a dress, which cannot go over the skirt the AI chose.
     @pytest.mark.asyncio

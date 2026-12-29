@@ -12,6 +12,7 @@
     "description": "이미지 분석에 사용할 AI 엔드포인트를 설정하세요. 위에서 아래 순서로 시도해요.",
     "disabled": "비활성",
     "error": "오류",
+    "fallbackName": "엔드포인트 {number}",
     "fields": {
       "name": "이름",
       "textModel": "텍스트 모델",
@@ -19,10 +20,13 @@
       "visionModel": "비전 모델"
     },
     "modelsAvailable": "{count, plural, other {모델 {count}개 사용 가능}}",
+    "moveDown": "{name} 아래로 이동",
+    "moveUp": "{name} 위로 이동",
     "noEndpoints": "설정된 사용자 엔드포인트가 없어요. 기본 서버 설정을 사용해요.",
     "placeholders": {
       "name": "예: 로컬 Ollama"
     },
+    "removeEndpoint": "{name} 제거",
     "testConnection": "연결 테스트",
     "testFailed": "엔드포인트 테스트 실패",
     "textModels": "텍스트: {models}",
@@ -79,7 +83,6 @@
     "detected": "위치를 감지했어요. 확인 후 저장하세요.",
     "errors": {
       "geolocationDenied": "위치 접근이 거부되었어요.",
-      "geolocationFailed": "정확한 위치를 가져오지 못했어요: {message}",
       "geolocationFailedGeneric": "정확한 위치를 가져오지 못했어요.",
       "geolocationTimeout": "위치 요청 시간이 초과되었어요.",
       "geolocationUnavailable": "현재 위치를 사용할 수 없어요.",
@@ -87,7 +90,6 @@
       "invalidCoordinates": "올바른 위도와 경도 값을 입력해 주세요",
       "latitudeRange": "위도는 -90에서 90 사이여야 해요",
       "longitudeRange": "경도는 -180에서 180 사이여야 해요",
-      "networkLookupFailed": "네트워크 기반 위치 조회에 실패했어요 ({status})",
       "saveFailed": "위치 저장에 실패했어요. 다시 시도해 주세요.",
       "unableToDetect": "위치를 감지할 수 없어요."
     },

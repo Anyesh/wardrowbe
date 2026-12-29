@@ -77,7 +77,7 @@ export default function PairingsPage() {
   const [previewOutfit, setPreviewOutfit] = useState<Pairing | null>(null);
 
   const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    usePairings(DEFAULT_PAGE_SIZE, sourceType);
+    usePairings(DEFAULT_PAGE_SIZE, { sourceType });
   const pairings = data?.pages.flatMap((page) => page.pairings) ?? [];
   const total = data?.pages[0]?.total;
   const { data: itemTypes } = useItemTypes();

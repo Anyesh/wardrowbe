@@ -188,8 +188,8 @@ export function ColorEyedropper({ imageUrl, onColorSelect, trigger }: ColorEyedr
           };
           img.src = blobUrl;
         })
-        .catch(err => {
-          setError(err.message || t('errors.imageLoadFailed'));
+        .catch(() => {
+          setError(t('errors.imageLoadFailed'));
           setIsLoading(false);
         });
     }, 100); // Small delay to ensure DOM is ready
@@ -265,6 +265,7 @@ export function ColorEyedropper({ imageUrl, onColorSelect, trigger }: ColorEyedr
           size="icon"
           onClick={() => setOpen(true)}
           title={t('buttonTitle')}
+          aria-label={t('buttonTitle')}
         >
           <Pipette className="h-4 w-4" />
         </Button>

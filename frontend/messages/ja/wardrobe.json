@@ -1,6 +1,7 @@
 {
   "actions": {
-    "addItem": "アイテムを追加"
+    "addItem": "アイテムを追加",
+    "export": "エクスポート"
   },
   "addItem": {
     "brandInputPlaceholder": "例：ユニクロ",
@@ -20,6 +21,7 @@
       "imageCount": "{count, plural, one {# 枚の画像を選択中} other {# 枚の画像を選択中}}",
       "partial": "{success}件成功、{failed}件失敗",
       "queued": "{count, plural, one {# 枚の写真をアップロード待ちにしました} other {# 枚の写真をアップロード待ちにしました}}",
+      "removeImage": "{name} を削除",
       "resultFailed": "{count, plural, one {# 件のアイテムが失敗} other {# 件のアイテムが失敗}}",
       "resultSuccess": "{total}件中{success}件のアップロードに成功しました",
       "skipAi": "AI解析をスキップ（仮の値で追加し、詳細は後から編集）",
@@ -39,6 +41,7 @@
     "notesPlaceholder": "メモ",
     "previewAlt": "プレビュー",
     "primaryColor": "メインカラー",
+    "removePhoto": "写真を削除",
     "selectPlaceholder": "選択...",
     "singleItem": "単品",
     "submit": "アイテムを追加",
@@ -121,6 +124,7 @@
     "confirmTitleAll": "すべての{count, plural, one {# 件のアイテム} other {# 件のアイテム}}を削除しますか？"
   },
   "clearFilters": "フィルターをクリア",
+  "filtersToggle": "{count, plural, =0 {フィルター} other {フィルター（#件適用中）}}",
   "colorEyedropper": {
     "buttonTitle": "画像から色を選択",
     "description": "画像の任意の場所をクリックして色を取得",
@@ -146,13 +150,75 @@
     "loadFailed": "アイテムの読み込みに失敗しました。もう一度お試しください。",
     "noItemsFound": "フィルターに一致するアイテムが見つかりません。"
   },
+  "exportDialog": {
+    "copied": "クリップボードにコピーしました",
+    "copy": "コピー",
+    "description": "服をファイルとして、またはAIアシスタントがコーディネートに使えるスキルとしてダウンロードします。",
+    "download": "ダウンロード",
+    "downloaded": "{filename}をダウンロードしました",
+    "failed": "ワードローブをエクスポートできませんでした。もう一度お試しください。",
+    "format": "形式",
+    "formats": {
+      "json": {
+        "description": "すべての属性。スクリプトや他のアプリ向けです。",
+        "name": "JSONデータ"
+      },
+      "markdown": {
+        "description": "服をカテゴリ別にまとめた一覧。読みやすく、どこにでも貼り付けられます。",
+        "name": "Markdownカタログ"
+      },
+      "skill": {
+        "description": "ワードローブとスタイリングのルールをまとめたもの。AIアシスタントにスキルとして追加できます。",
+        "name": "AIアシスタント用スキル（SKILL.md）"
+      },
+      "text": {
+        "description": "アイテムごとに1行。",
+        "name": "プレーンテキスト"
+      }
+    },
+    "includeProfile": "スタイルの好みとサイズを含める",
+    "scope": "アイテム",
+    "scopeAll": "表示中のすべて（{count}）",
+    "scopeSelected": "{count, plural, other {選択した#件}}",
+    "skillHowTo": "スキルに対応したAIアシスタントにSKILL.mdをスキルとして追加し、今日何を着るか聞いてみましょう。",
+    "title": "ワードローブをエクスポート"
+  },
+  "exportFile": {
+    "byBrand": "ブランド：{brand}",
+    "kind": "{subtype}（{type}）",
+    "labels": {
+      "color": "色：{value}",
+      "description": "説明：{value}",
+      "details": "詳細：{value}",
+      "fit": "フィット：{value}",
+      "formality": "フォーマル度：{value}",
+      "material": "素材：{value}",
+      "notes": "メモ：{value}",
+      "pattern": "柄：{value}",
+      "season": "季節：{value}",
+      "style": "スタイル：{value}"
+    },
+    "named": "「{name}」",
+    "sections": {
+      "accessories": "アクセサリー（{count}）",
+      "bottoms": "ボトムス（{count}）",
+      "footwear": "シューズ・ソックス（{count}）",
+      "fullBody": "ワンピース・スーツ（{count}）",
+      "other": "その他（{count}）",
+      "outerwear": "アウター（{count}）",
+      "tops": "トップス（{count}）"
+    },
+    "summary": "{count, plural, other {#点}}、{date}にエクスポート",
+    "textLine": "{title}：{description}",
+    "title": "ワードローブ",
+    "withColors": "{primary}（{others}を含む）"
+  },
   "favorites": "お気に入り",
   "itemCount": "{count, plural, one {ワードローブに# 件のアイテム} other {ワードローブに# 件のアイテム}}",
   "itemDetail": {
     "actions": {
       "backgroundRemoveError": "背景の削除に失敗しました",
       "backgroundRemoved": "背景を削除しました",
-      "cancelEditing": "編集をキャンセル",
       "deleteConfirm": "このアイテムを削除しますか？",
       "deleteDescription": "「{name}」がワードローブから完全に削除されます。この操作は取り消せません。",
       "deleteError": "アイテムの削除に失敗しました",
@@ -166,6 +232,9 @@
       "imageReplaced": "画像を置き換えました",
       "imageRotateError": "画像の回転に失敗しました",
       "imageRotated": "画像を回転しました",
+      "imageAddedHint": "再分析すると、AIが新しい写真も参考にします。",
+      "imageAddedBusyHint": "このアイテムはまだ処理中のため、AIが新しい写真を見落とす可能性があります。完了後に再分析してください。",
+      "reanalyze": "再分析",
       "markWashed": "洗濯済みにする",
       "originalRestoreError": "元の画像の復元に失敗しました",
       "originalRestored": "元の画像を復元しました",
@@ -174,10 +243,16 @@
       "logWear": "着用を記録",
       "wearLogged": "着用を記録しました",
       "wearLogError": "着用の記録に失敗しました",
-      "washed": "洗濯済みにしました"
+      "washed": "洗濯済みにしました",
+      "logEarlierWear": "以前の日付で着用を記録"
     },
     "brand": "ブランド",
     "name": "名前",
+    "neverSuggest": {
+      "error": "この設定を更新できませんでした",
+      "helper": "クローゼットには残しますが、AIのコーディネート提案や組み合わせには使われません。下着、靴下、着古したアイテムに便利です。",
+      "label": "コーディネートに提案しない"
+    },
     "notes": "メモ",
     "placeholders": {
       "additionalNotes": "メモ...",
@@ -199,7 +274,6 @@
       "fit": "フィット",
       "formality": "フォーマル度",
       "hint": "AIの間違いを修正できます。アイテムを再分析しても、あなたの変更は保持されます。",
-      "invalidValue": "リストにない値のタグがあります。選び直してから保存してください。",
       "material": "素材",
       "none": "なし",
       "pattern": "柄",
@@ -213,6 +287,8 @@
       "analysisInProgress": "分析中...",
       "deleteImage": "画像を削除",
       "findMatchingOutfits": "マッチするコーデを探す",
+      "nextImage": "次の画像",
+      "previousImage": "前の画像",
       "reanalyzeAndReplace": "AIタグを再分析して置き換える",
       "reanalyzeWithAI": "AIで再分析",
       "removeBackground": "背景を削除",
@@ -227,6 +303,14 @@
     },
     "type": "タイプ",
     "unrecognizedType": "AIは「{value}」と判定しましたが、対応していない種類です。下から最も近い種類を選んでください。「{value}」はサブタイプとして残せます。",
+    "usage": {
+      "empty": "まだどのコーデや組み合わせにも含まれていません。",
+      "loadFailed": "このアイテムの使用先をすべて読み込めませんでした。",
+      "lookbook": "ルックブック",
+      "outfits": "コーデ（{count}）",
+      "pairings": "組み合わせ（{count}）",
+      "title": "使用先"
+    },
     "view": {
       "addedDate": "{date}に追加",
       "aiAnalysis": "AI分析",
@@ -262,6 +346,7 @@
     "openInWardrobe": "ワードローブで開く"
   },
   "needsWash": "洗濯が必要",
+  "neverSuggested": "提案しない",
   "pageSize": "{count} 件/ページ",
   "search": "アイテムを検索...",
   "sort": {
@@ -286,10 +371,7 @@
     "detecting": "アイテムを探しています…",
     "errors": {
       "aiUnreachable": "AIサービスに接続できませんでした。再試行するか、アイテムごとに枠を追加してください。",
-      "imageNotFound": "このアイテムの写真が見つかりませんでした。",
       "rateLimited": "短時間に試行回数が多すぎます。1分ほど待ってから再試行してください。",
-      "sourceArchived": "このアイテムはすでにアーカイブされているため、写真を再度分割できません。",
-      "sourceBusy": "この写真はまだ回転中または背景の削除中です。完了してから再試行してください。",
       "visionDisabled": "アイテムの自動検出はオフになっています。アイテムごとに枠を追加してください。"
     },
     "hint": "枠をドラッグして移動、角をドラッグしてサイズを変更できます。",

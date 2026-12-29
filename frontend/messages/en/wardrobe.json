@@ -1,6 +1,7 @@
 {
   "actions": {
-    "addItem": "Add Item"
+    "addItem": "Add Item",
+    "export": "Export"
   },
   "addItem": {
     "brandInputPlaceholder": "e.g., J.Crew",
@@ -20,6 +21,7 @@
       "imageCount": "{count, plural, one {# image selected} other {# images selected}}",
       "partial": "{success} uploaded, {failed} failed",
       "queued": "{count, plural, one {# photo queued for upload} other {# photos queued for upload}}",
+      "removeImage": "Remove {name}",
       "resultFailed": "{count, plural, one {# item failed} other {# items failed}}",
       "resultSuccess": "{success} of {total} uploaded successfully",
       "skipAi": "Skip AI analysis (add with placeholder values, edit details later)",
@@ -39,6 +41,7 @@
     "notesPlaceholder": "Notes",
     "previewAlt": "Preview",
     "primaryColor": "Primary Color",
+    "removePhoto": "Remove photo",
     "selectPlaceholder": "Select...",
     "singleItem": "Single Item",
     "submit": "Add Item",
@@ -121,6 +124,7 @@
     "confirmTitleAll": "Delete all {count, plural, one {# item} other {# items}}?"
   },
   "clearFilters": "Clear filters",
+  "filtersToggle": "{count, plural, =0 {Filters} one {Filters, # active} other {Filters, # active}}",
   "colorEyedropper": {
     "buttonTitle": "Pick color from image",
     "description": "Click anywhere on the image to sample a color",
@@ -146,13 +150,75 @@
     "loadFailed": "Failed to load items. Please try again.",
     "noItemsFound": "No items found matching your filters."
   },
+  "exportDialog": {
+    "copied": "Copied to clipboard",
+    "copy": "Copy",
+    "description": "Download your clothes as a file, or as a skill an AI assistant can use to style you.",
+    "download": "Download",
+    "downloaded": "Downloaded {filename}",
+    "failed": "Couldn't export your wardrobe. Please try again.",
+    "format": "Format",
+    "formats": {
+      "json": {
+        "description": "Every attribute, for scripts and other apps.",
+        "name": "JSON data"
+      },
+      "markdown": {
+        "description": "Your clothes grouped by category, easy to read or paste anywhere.",
+        "name": "Markdown catalog"
+      },
+      "skill": {
+        "description": "Your wardrobe plus styling rules, ready to add as a skill in an AI assistant.",
+        "name": "AI assistant skill (SKILL.md)"
+      },
+      "text": {
+        "description": "One line per item.",
+        "name": "Plain text"
+      }
+    },
+    "includeProfile": "Include my style preferences and sizes",
+    "scope": "Items",
+    "scopeAll": "Everything shown ({count})",
+    "scopeSelected": "{count, plural, one {# selected item} other {# selected items}}",
+    "skillHowTo": "Add SKILL.md as a skill in an AI assistant that supports skills, then ask it what to wear today.",
+    "title": "Export wardrobe"
+  },
+  "exportFile": {
+    "byBrand": "by {brand}",
+    "kind": "{subtype} ({type})",
+    "labels": {
+      "color": "color: {value}",
+      "description": "Description: {value}",
+      "details": "Details: {value}",
+      "fit": "fit: {value}",
+      "formality": "formality: {value}",
+      "material": "material: {value}",
+      "notes": "Notes: {value}",
+      "pattern": "pattern: {value}",
+      "season": "season: {value}",
+      "style": "style: {value}"
+    },
+    "named": "\"{name}\"",
+    "sections": {
+      "accessories": "Accessories ({count})",
+      "bottoms": "Bottoms ({count})",
+      "footwear": "Footwear ({count})",
+      "fullBody": "Full body & suits ({count})",
+      "other": "Other ({count})",
+      "outerwear": "Outerwear ({count})",
+      "tops": "Tops ({count})"
+    },
+    "summary": "{count, plural, one {# item} other {# items}}, exported on {date}",
+    "textLine": "{title}: {description}",
+    "title": "Wardrobe",
+    "withColors": "{primary} (with {others})"
+  },
   "favorites": "Favorites",
   "itemCount": "{count, plural, one {# item in your wardrobe} other {# items in your wardrobe}}",
   "itemDetail": {
     "actions": {
       "backgroundRemoveError": "Failed to remove background",
       "backgroundRemoved": "Background removed",
-      "cancelEditing": "Cancel editing",
       "deleteConfirm": "Delete this item?",
       "deleteDescription": "This will permanently delete \"{name}\" from your wardrobe. This action cannot be undone.",
       "deleteError": "Failed to delete item",
@@ -166,6 +232,9 @@
       "imageReplaced": "Image replaced",
       "imageRotateError": "Failed to rotate image",
       "imageRotated": "Image rotated",
+      "imageAddedHint": "Re-analyze so the AI takes the new photo into account too.",
+      "imageAddedBusyHint": "This item is still being processed, so the AI may miss the new photo. Re-analyze it once that has finished.",
+      "reanalyze": "Re-analyze",
       "markWashed": "Mark Washed",
       "originalRestoreError": "Failed to restore original image",
       "originalRestored": "Original image restored",
@@ -174,10 +243,16 @@
       "logWear": "Log wear",
       "wearLogged": "Wear logged",
       "wearLogError": "Failed to log wear",
-      "washed": "Item marked as washed"
+      "washed": "Item marked as washed",
+      "logEarlierWear": "Log a wear on an earlier date"
     },
     "brand": "Brand",
     "name": "Name",
+    "neverSuggest": {
+      "error": "Couldn't update this setting",
+      "helper": "Keep it in your wardrobe, but never use it in AI outfit suggestions or pairings. Useful for underwear, socks or worn-out pieces.",
+      "label": "Don't suggest in outfits"
+    },
     "notes": "Notes",
     "placeholders": {
       "additionalNotes": "Additional notes...",
@@ -191,7 +266,7 @@
     "replaceAnalysis": {
       "alreadyQueued": "This item is already being analyzed, so nothing was replaced. Try again when it finishes.",
       "confirm": "Re-analyze and replace",
-      "description": "The AI looks at the photo again and replaces its earlier guesses. Tags you edited yourself are kept. Some edits from older versions were not recorded, so they can be replaced too.",
+      "description": "The AI looks at the item's photos again and replaces its earlier guesses. Tags you edited yourself are kept. Some edits from older versions were not recorded, so they can be replaced too.",
       "title": "Re-analyze and replace AI tags?"
     },
     "subtype": "Subtype",
@@ -199,7 +274,6 @@
       "fit": "Fit",
       "formality": "Formality",
       "hint": "Fix anything the AI got wrong. Your changes are kept if the item is analyzed again.",
-      "invalidValue": "A tag has a value that isn't on the list. Pick it again and save.",
       "material": "Material",
       "none": "None",
       "pattern": "Pattern",
@@ -213,6 +287,8 @@
       "analysisInProgress": "Analysis in progress...",
       "deleteImage": "Delete image",
       "findMatchingOutfits": "Find matching outfits",
+      "nextImage": "Next image",
+      "previousImage": "Previous image",
       "reanalyzeAndReplace": "Re-analyze and replace AI tags",
       "reanalyzeWithAI": "Re-analyze with AI",
       "removeBackground": "Remove background",
@@ -227,6 +303,14 @@
     },
     "type": "Type",
     "unrecognizedType": "AI detected “{value}”, which isn't a supported type. Pick the closest type below; you can keep “{value}” as the subtype.",
+    "usage": {
+      "empty": "Not in any outfit or pairing yet.",
+      "loadFailed": "Couldn't load everywhere this item is used.",
+      "lookbook": "Lookbook",
+      "outfits": "Outfits ({count})",
+      "pairings": "Pairings ({count})",
+      "title": "Used in"
+    },
     "view": {
       "addedDate": "Added {date}",
       "aiAnalysis": "AI Analysis",
@@ -262,6 +346,7 @@
     "openInWardrobe": "Open in Wardrobe"
   },
   "needsWash": "Needs wash",
+  "neverSuggested": "Never suggested",
   "pageSize": "{count} per page",
   "search": "Search items...",
   "sort": {
@@ -286,10 +371,7 @@
     "detecting": "Looking for garments…",
     "errors": {
       "aiUnreachable": "The AI service could not be reached. Try again, or add a box for each garment.",
-      "imageNotFound": "The photo for this item could not be found.",
       "rateLimited": "Too many tries in a short time. Wait a minute, then try again.",
-      "sourceArchived": "This item is already archived, so its photo cannot be split again.",
-      "sourceBusy": "This photo is still being rotated or having its background removed. Try again when that finishes.",
       "visionDisabled": "Automatic garment detection is turned off. Add a box for each garment."
     },
     "hint": "Drag a box to move it, or drag a corner to resize it.",

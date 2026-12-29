@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { OccasionChips } from '@/components/shared/occasion-chips';
-import { api, getErrorMessage } from '@/lib/api';
+import { SeasonChips } from '@/components/studio/season-chips';
+import { api } from '@/lib/api';
+import { useDescribeError } from '@/lib/errors';
 import { mergeAiAssist } from '@/lib/studio/ai-assist-merge';
 import { computeWarnings } from '@/lib/studio/warnings';
 import type { StudioItem } from '@/lib/studio/editor-state';
@@ -22,8 +24,10 @@ interface DetailsPanelProps {
   items: StudioItem[];
   name: string;
   occasion: string | null;
+  seasons: readonly string[];
   onNameChange: (name: string) => void;
   onOccasionChange: (occasion: string) => void;
+  onSeasonToggle: (season: string) => void;
   onAiMerge: (merged: StudioItem[]) => void;
 }
 
@@ -42,13 +46,16 @@ export function DetailsPanel({
   items,
   name,
   occasion,
+  seasons,
   onNameChange,
   onOccasionChange,
+  onSeasonToggle,
   onAiMerge,
 }: DetailsPanelProps) {
   const typeLabel = useTypeLabel();
   const itemLabel = (item: StudioItem) => item.name || typeLabel(item.type);
   const t = useTranslations('outfits.details');
+  const describeError = useDescribeError();
   const [aiLoading, setAiLoading] = useState(false);
   const aiUiEnabled = useAiUiEnabled();
   const warnings = computeWarnings(items, t);
@@ -84,7 +91,7 @@ export function DetailsPanel({
         toast.info(t('aiNoSuggestions'));
       }
     } catch (error) {
-      toast.error(getErrorMessage(error, t('aiFailed')));
+      toast.error(describeError(error, t('aiFailed')));
     } finally {
       setAiLoading(false);
     }
@@ -119,6 +126,11 @@ export function DetailsPanel({
             {t('pickOccasion')}
           </p>
         )}
+      </div>
+
+      <div className="space-y-2">
+        <Label>{t('season')}</Label>
+        <SeasonChips selected={seasons} onToggle={onSeasonToggle} label={t('season')} />
       </div>
 
       {warnings.length > 0 && (

@@ -7,11 +7,13 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ApiError } from '@/lib/api';
+import { useDescribeError } from '@/lib/errors';
 import { useGarmentDetection, useSplitItem } from '@/lib/hooks/use-split';
 import {
   MAX_BOXES,
   moveBox,
   newBox,
+  padBox,
   resizeBox,
   type Box,
   type Handle,
@@ -38,12 +40,6 @@ interface Drag {
   start: Box;
 }
 
-function errorCode(error: unknown): string | undefined {
-  if (!(error instanceof ApiError)) return undefined;
-  const data = error.data as { detail?: { error_code?: string } } | undefined;
-  return data?.detail?.error_code;
-}
-
 const HANDLES: { handle: Handle; className: string }[] = [
   { handle: 'nw', className: '-left-2 -top-2 cursor-nwse-resize' },
   { handle: 'ne', className: '-right-2 -top-2 cursor-nesw-resize' },
@@ -54,6 +50,7 @@ const HANDLES: { handle: Handle; className: string }[] = [
 export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: SplitPhotoDialogProps) {
   const t = useTranslations('wardrobe.splitPhoto');
   const tc = useTranslations('common');
+  const describeError = useDescribeError();
   const detect = useGarmentDetection(itemId, open);
   const split = useSplitItem();
   const [boxes, setBoxes] = useState<NumberedBox[]>([]);
@@ -70,10 +67,7 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
       ...all,
       ...garments.slice(0, MAX_BOXES - all.length).map((g) => ({
         key: nextKey.current++,
-        left: g.left,
-        top: g.top,
-        width: g.width,
-        height: g.height,
+        ...padBox(g),
       })),
     ]);
   }, [detect.data, detect.dataUpdatedAt]);
@@ -116,40 +110,25 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
       onDone?.();
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) return;
-      toast.error(splitErrorMessage(error));
-    }
-  };
-
-  const splitErrorMessage = (error: unknown) => {
-    switch (errorCode(error)) {
-      case 'SOURCE_ARCHIVED':
-        return t('errors.sourceArchived');
-      case 'SOURCE_BUSY':
-        return t('errors.sourceBusy');
-      case 'IMAGE_NOT_FOUND':
-        return t('errors.imageNotFound');
-      default:
-        return t('createFailed');
+      toast.error(describeError(error, t('createFailed')));
     }
   };
 
   const detectErrorMessage = (error: unknown) => {
     if (error instanceof ApiError && error.status === 429) return t('errors.rateLimited');
-    switch (errorCode(error)) {
-      case 'AI_VISION_DISABLED':
-        return t('errors.visionDisabled');
-      case 'AI_UNREACHABLE':
-        return t('errors.aiUnreachable');
-      case 'IMAGE_NOT_FOUND':
-        return t('errors.imageNotFound');
-      default:
-        return t('detectFailed');
+    if (error instanceof ApiError && error.code === 'AI_VISION_DISABLED') {
+      return t('errors.visionDisabled');
     }
+    if (error instanceof ApiError && error.code === 'AI_UNREACHABLE') {
+      return t('errors.aiUnreachable');
+    }
+    return describeError(error, t('detectFailed'));
   };
 
   const detecting = detect.isFetching;
   const detectFailed = detect.isError && !detecting;
-  const visionDisabled = errorCode(detect.error) === 'AI_VISION_DISABLED';
+  const visionDisabled =
+    detect.error instanceof ApiError && detect.error.code === 'AI_VISION_DISABLED';
   const noneFound =
     detect.isSuccess && !detecting && boxes.length === 0 && detect.data.garments.length === 0;
 

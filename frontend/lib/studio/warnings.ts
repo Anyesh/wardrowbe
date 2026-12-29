@@ -1,4 +1,4 @@
-import { slotsForType } from '@/lib/studio/canonical-order';
+import { coversUpperBody, slotsForType } from '@/lib/studio/canonical-order';
 import type { StudioItem } from '@/lib/studio/editor-state';
 
 export function computeWarnings(items: StudioItem[], t: (key: string) => string): string[] {
@@ -6,7 +6,7 @@ export function computeWarnings(items: StudioItem[], t: (key: string) => string)
   const slotsPerItem = items.map((i) => slotsForType(i.type));
   const covered = new Set(slotsPerItem.flat());
 
-  const hasTop = covered.has('base_top');
+  const hasTop = items.some((i) => coversUpperBody(i.type));
   const hasBottom = covered.has('bottom');
   const hasFootwear = covered.has('footwear');
 

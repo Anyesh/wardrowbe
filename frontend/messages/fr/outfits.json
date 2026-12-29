@@ -14,8 +14,10 @@
     "legendOnDemand": "À la demande",
     "legendScheduled": "Planifié",
     "monthlyCount": "{count, plural, one {# tenue} other {# tenues}} ce mois-ci",
+    "nextMonth": "Mois suivant",
     "noOutfitsOnDay": "Aucune tenue ce jour-là",
     "outfitCount": "{count, plural, one {# tenue} other {# tenues}}",
+    "previousMonth": "Mois précédent",
     "weekDays": {
       "fri": "Ve",
       "mon": "Lu",
@@ -27,8 +29,17 @@
     }
   },
   "canvas": {
-    "empty": "Appuyez sur les articles ci-dessous pour commencer à composer votre tenue",
-    "removeItem": "Supprimer {name}"
+    "boardLabel": "Planche de la tenue",
+    "bringForward": "Avancer {name}",
+    "empty": "Appuyez sur les articles de votre garde-robe pour commencer à composer votre tenue",
+    "hint": "Faites glisser un article pour le déplacer, tirez un coin pour le redimensionner",
+    "removeBackground": "Supprimer l'arrière-plan de {name}",
+    "removeBackgroundError": "Impossible de supprimer l'arrière-plan de {name}",
+    "removeBackgroundFailed": "Impossible de supprimer l'arrière-plan de {name}, il a donc été retiré de la planche. Sa photo peut être restaurée depuis la garde-robe.",
+    "removeItem": "Supprimer {name}",
+    "removingBackground": "Suppression de l'arrière-plan… la tenue pourra être enregistrée une fois terminé",
+    "selectItem": "{role} : {name}",
+    "sendBackward": "Reculer {name}"
   },
   "cards": {
     "ai": "IA",
@@ -38,6 +49,7 @@
     "pairing": "Association",
     "replacement": "Remplacement",
     "studio": "Studio",
+    "wearSummary": "{count, plural, =0 {Jamais porté} one {Porté une fois, dernière fois le {date}} other {Porté # fois, dernière fois le {date}}}",
     "woreInsteadFallback": "{occasion} (porté à la place)",
     "worn": "Portées"
   },
@@ -66,7 +78,12 @@
     "undated": "Non daté",
     "wearToday": "Porter aujourd'hui",
     "wearTodayError": "Échec du marquage comme portée aujourd’hui",
-    "wornCount": "Portée {count, plural, one {# fois} other {# fois}}"
+    "wornCount": "Portée {count, plural, one {# fois} other {# fois}}",
+    "wornOnAnotherDay": "Porté un autre jour",
+    "logWear": "Enregistrer le port",
+    "wearLogged": "Port enregistré",
+    "photoAlt": "Photo de {title}",
+    "photos": "Photos"
   },
   "details": {
     "addedItems": "{count, plural, one {# article ajouté} other {# articles ajoutés}} par l’IA",
@@ -81,6 +98,7 @@
     "required": "obligatoire",
     "occasion": "Occasion",
     "pickOccasion": "Choisissez une occasion avant de sauvegarder.",
+    "season": "Saison",
     "skippedItem": "Impossible d’ajouter {name} : la place est déjà prise par {other}",
     "warnings": {
       "multipleBottoms": "Plusieurs bas sélectionnés.",
@@ -93,6 +111,7 @@
     "ai": "Pas encore de suggestions IA.",
     "all": "Pas encore de tenues. Créez votre premier look !",
     "myLooks": "Pas encore de modèles dans le lookbook.",
+    "notWorn": "Aucun look du lookbook jamais porté.",
     "pairings": "Pas encore d'associations.",
     "replacements": "Pas encore de tenues de remplacement.",
     "worn": "Pas encore de tenues portées."
@@ -100,9 +119,12 @@
   "filters": {
     "ai": "IA",
     "all": "Toutes",
+    "anySeason": "Toutes saisons",
     "lookbook": "Lookbook",
+    "notWorn": "Jamais portés",
     "pairings": "Associations",
     "replacements": "Remplacements",
+    "season": "Saison",
     "worn": "Portées"
   },
   "itemPicker": {
@@ -110,7 +132,8 @@
     "noItems": "Aucun article trouvé",
     "noMatch": "Aucun article ne correspond à votre recherche",
     "search": "Rechercher dans la garde-robe...",
-    "showingAll": "{count, plural, one {# article affiché} other {Tous les # articles affichés}}"
+    "showingAll": "{count, plural, one {# article affiché} other {Tous les # articles affichés}}",
+    "updatingPhoto": "Mise à jour de la photo…"
   },
   "lineage": {
     "fromLookbook": "De votre entrée de lookbook {name}",
@@ -136,6 +159,7 @@
       "notFound": "Tenue introuvable",
       "notFoundDesc": "Cette tenue n'existe plus. Elle a peut-être été supprimée depuis un autre onglet ou appareil."
     },
+    "itemCount": "{count, plural, one {# article dans cette tenue} other {# articles dans cette tenue}}",
     "nameRequired": "Donnez un nom à votre entrée de lookbook avant de sauvegarder",
     "outfitUpdated": "Tenue mise à jour",
     "saveChanges": "Enregistrer les modifications",
@@ -165,10 +189,42 @@
   },
   "newOutfit": "Nouvelle tenue",
   "search": "Rechercher dans le lookbook...",
+  "sort": {
+    "label": "Trier le lookbook",
+    "leastWorn": "Les moins portés",
+    "newest": "Plus récents d'abord",
+    "wornLongestAgo": "Portés il y a le plus longtemps"
+  },
   "subtitle": "Vos looks, tenues portées et suggestions IA",
   "title": "Tenues",
   "totalCount": "{count} au total",
   "viewCalendar": "Calendrier",
   "viewList": "Liste",
-  "viewToggle": "Changer de vue"
+  "viewToggle": "Changer de vue",
+  "photo": {
+    "add": "Ajouter une photo de la tenue",
+    "addHint": "Touchez un vêtement sur la photo, puis choisissez-le dans votre garde-robe : il se place au même endroit sur le tableau.",
+    "addLook": "Ajouter une photo de la tenue à plat",
+    "addWorn": "Ajouter une photo en la portant",
+    "alt": "Photo de la tenue",
+    "cancelPoint": "Annuler",
+    "cannotPreview": "Cette photo ne peut pas être affichée ici, mais elle sera enregistrée avec la tenue.",
+    "change": "Changer la photo",
+    "hint": "Touchez un vêtement sur la photo, puis choisissez-le dans votre garde-robe",
+    "look": "À plat",
+    "pickNow": "Choisissez maintenant ce vêtement dans votre garde-robe",
+    "pinLabel": "{name} sur la photo",
+    "pointLabel": "Endroit choisi sur la photo",
+    "remove": "Retirer la photo",
+    "removeConfirm": "Retirer cette photo ? Cette action est irréversible.",
+    "removeError": "Impossible de retirer la photo",
+    "removeFailed": "La tenue a été enregistrée, mais sa photo n'a pas pu être retirée",
+    "removed": "Photo retirée",
+    "saved": "Photo enregistrée",
+    "title": "Photo",
+    "uploadError": "Impossible d'envoyer la photo",
+    "uploadFailed": "La tenue a été enregistrée, mais sa photo n'a pas pu être envoyée",
+    "worn": "Portée",
+    "wornAlt": "{title}, portée"
+  }
 }

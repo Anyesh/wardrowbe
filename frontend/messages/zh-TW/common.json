@@ -74,5 +74,9 @@
   "viewAll": "檢視全部",
   "wardrobePrivate": "你的衣櫥完全私密，絕不分享或出售",
   "you": "你",
-  "youreOffline": "你目前離線"
+  "youreOffline": "你目前離線",
+  "wornDate": {
+    "future": "請選擇今天或更早的日期。",
+    "label": "穿著日期"
+  }
 }

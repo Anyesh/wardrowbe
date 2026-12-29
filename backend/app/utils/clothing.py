@@ -2,13 +2,16 @@ import logging
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.utils.garment_vocabulary import ITEM_ROLE, ROLES, WORN_ALONE_TYPES
+from app.utils.garment_vocabulary import ITEM_ROLE, LAYERABLE_TOP_TYPES, ROLES, WORN_ALONE_TYPES
 
 logger = logging.getLogger(__name__)
 
 # A suit takes its own slot rather than outer_layer so an overcoat can still go over it.
+# A one-piece also claims the layered top's slot, so a sweater never goes over a dress and a
+# pairing for a sweater keeps a separates silhouette.
+LAYERED_TOP_SLOT = "layered_top"
 ROLE_SLOTS: dict[str, frozenset[str]] = {
-    "full_body": frozenset({"base_top", "bottom"}),
+    "full_body": frozenset({"base_top", "bottom", LAYERED_TOP_SLOT}),
     "suit": frozenset({"bottom", "suit"}),
 }
 
@@ -22,10 +25,15 @@ class WardrobeComposition:
 
 
 def count_composition(type_counts: list[tuple[str | None, int]]) -> WardrobeComposition:
-    """Bucket item counts by body role. Outer layers, footwear and accessories are ignored."""
+    """Bucket item counts by body role. Outer layers, layers worn alone, footwear and accessories
+    are ignored."""
     buckets = {"base_top": 0, "mid_layer": 0, "bottom": 0, "full_body": 0}
     for item_type, count in type_counts:
-        role = ITEM_ROLE.get((item_type or "").lower())
+        normalized = (item_type or "").lower()
+        role = ITEM_ROLE.get(normalized)
+        # A hoodie is a mid layer only so that it fits under a jacket; it needs nothing under it.
+        if role == "mid_layer" and normalized in WORN_ALONE_TYPES:
+            continue
         if role in buckets:
             buckets[role] += count
     return WardrobeComposition(
@@ -40,6 +48,14 @@ def _slots_for_type(item_type: str) -> frozenset[str]:
     role = ITEM_ROLE.get(item_type)
     if not role or role == "accessory":
         return frozenset()
+    # A hoodie goes under a jacket and over a shirt, and a vest or cardigan can go over it,
+    # so a garment worn alone only clashes with another of its own type.
+    if item_type in WORN_ALONE_TYPES:
+        return frozenset({item_type})
+    # A sweater shares one slot with the other layerable tops, so it goes over one plain top
+    # but never over another sweater.
+    if item_type in LAYERABLE_TOP_TYPES:
+        return frozenset({LAYERED_TOP_SLOT})
     return ROLE_SLOTS.get(role, frozenset({role}))
 
 
@@ -81,15 +97,15 @@ def deduplicate_by_body_slot(
 
 # Each region is dressed by whatever takes its slot, so a one-piece covers upper and lower
 # while a suit covers only lower and still needs a top. A coat or blazer over nothing does
-# not dress the upper body; only the types the vocabulary marks worn_alone (a hoodie) stand
-# in for a top.
+# not dress the upper body; a worn_alone layer (a hoodie) and a layerable top (a sweater)
+# do, even with no plain top under them.
 REGION_SLOTS: dict[str, str] = {"upper": "base_top", "lower": "bottom", "feet": "footwear"}
 
 
 def _regions(item_type: str) -> set[str]:
     slots = _slots_for_type(item_type)
     covered = {region for region, slot in REGION_SLOTS.items() if slot in slots}
-    if item_type in WORN_ALONE_TYPES:
+    if item_type in WORN_ALONE_TYPES or item_type in LAYERABLE_TOP_TYPES:
         covered.add("upper")
     return covered
 
@@ -126,7 +142,7 @@ def _fill_options(
     claimed: frozenset[str],
 ) -> list[tuple[UUID, int]]:
     # A piece may only cover regions that are still missing and take free slots, so that
-    # a dress never lands on trousers and a hoodie never goes under a coat.
+    # a dress never lands on trousers and a layer never doubles a slot already taken.
     fits = [
         iid
         for iid in rank
@@ -244,13 +260,34 @@ def remove_legwear(
     return kept
 
 
+def remove_layered_top(
+    item_ids: list[UUID], item_type_map: dict[UUID, str], keep: set[UUID]
+) -> list[UUID]:
+    # A sweater that is the only top stays, so the upper body is never left bare.
+    has_plain_top = any(
+        ITEM_ROLE.get(item_type_map.get(iid, "")) == "base_top"
+        and item_type_map.get(iid, "") not in LAYERABLE_TOP_TYPES
+        for iid in item_ids
+    )
+    if not has_plain_top:
+        return item_ids
+    kept = []
+    for iid in item_ids:
+        item_type = item_type_map.get(iid, "")
+        if iid not in keep and item_type in LAYERABLE_TOP_TYPES:
+            logger.info(f"Removing {item_type} item {iid}: too warm for a second top")
+            continue
+        kept.append(iid)
+    return kept
+
+
 def canonical_item_order(item_ids: list[UUID], item_type_map: dict[UUID, str]) -> list[UUID]:
     original_positions = {iid: idx for idx, iid in enumerate(item_ids)}
 
-    def sort_key(item_id: UUID) -> tuple[int, int]:
+    def sort_key(item_id: UUID) -> tuple[int, bool, int]:
         item_type = item_type_map.get(item_id, "")
         role = ITEM_ROLE.get(item_type)
         role_idx = _ROLE_SORT_INDEX.get(role, len(ROLES)) if role else len(ROLES)
-        return (role_idx, original_positions[item_id])
+        return (role_idx, item_type in LAYERABLE_TOP_TYPES, original_positions[item_id])
 
     return sorted(item_ids, key=sort_key)

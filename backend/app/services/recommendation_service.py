@@ -25,11 +25,11 @@ from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
 from app.services.item_scorer import (
-    get_season,
     rain_likely,
     rank_by_fit,
     score_items,
     scoring_temp_range,
+    season_for_user,
     stays_above_hot_threshold,
     temperature_band,
 )
@@ -47,8 +47,10 @@ from app.utils.clothing import (
     fill_missing_regions,
     has_wearable_piece,
     missing_regions,
+    remove_layered_top,
     remove_legwear,
 )
+from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
@@ -140,7 +142,7 @@ def resolve_outfit_items(
     number_map: dict[int, UUID],
     item_type_map: dict[UUID, str],
     mandatory_item_ids: set[UUID] | None,
-    drop_legwear: bool,
+    hot_day: bool,
 ) -> list[UUID]:
     valid_ids = picked_item_ids(outfit_data.get("items"), number_map)
 
@@ -153,10 +155,11 @@ def resolve_outfit_items(
     valid_ids = deduplicate_by_body_slot(
         valid_ids, item_type_map, mandatory_item_ids=mandatory_item_ids
     )
-    # Prompt wording alone does not keep small models from adding tights on a hot
-    # day; tights the user asked for stay.
-    if drop_legwear:
+    # Prompt wording alone does not keep small models from adding tights or a sweater over
+    # a tee on a hot day; pieces the user asked for stay.
+    if hot_day:
         valid_ids = remove_legwear(valid_ids, item_type_map, mandatory_item_ids or set())
+        valid_ids = remove_layered_top(valid_ids, item_type_map, mandatory_item_ids or set())
     return valid_ids
 
 
@@ -711,11 +714,13 @@ class RecommendationService:
         reasoning = outfit_data.get("headline") or outfit_data.get("reasoning")
         style_notes = outfit_data.get("styling_tip") or outfit_data.get("style_notes")
 
+        day = scheduled_date or get_user_today(user)
         outfit = Outfit(
             user_id=user.id,
             occasion=occasion,
             weather_data=weather.to_dict(),
-            scheduled_for=scheduled_date or get_user_today(user),
+            scheduled_for=day,
+            seasons=[season_for_user(user, day)],
             reasoning=reasoning,
             style_notes=style_notes,
             ai_raw_response=outfit_data,
@@ -801,24 +806,29 @@ class RecommendationService:
                     geocoded = await self.weather_service.geocode_location_name(user.location_name)
                 except GeocodingServiceError as e:
                     logger.error(f"Geocoding failed for outfit generation: {e}")
-                    raise ValueError(
-                        "Could not resolve location. Please update your location in settings."
+                    raise CodedValueError(
+                        "Could not resolve location. Please update your location in settings.",
+                        code="LOCATION_UNRESOLVED",
                     ) from e
                 if geocoded:
                     lat, lon, _ = geocoded
 
             if lat is None or lon is None:
-                raise ValueError("User location not set. Please set location in settings.")
+                raise CodedValueError(
+                    "User location not set. Please set location in settings.",
+                    code="LOCATION_NOT_SET",
+                )
             try:
                 weather = await self.weather_service.get_current_weather(lat, lon)
             except WeatherServiceError as e:
                 logger.error(f"Weather service failed: {e}")
-                raise ValueError(
-                    "Could not fetch weather data. Please try again or provide weather manually."
+                raise CodedValueError(
+                    "Could not fetch weather data. Please try again or provide weather manually.",
+                    code="WEATHER_UNAVAILABLE",
                 ) from e
 
         preferences = user.preferences
-        drop_legwear = stays_above_hot_threshold(weather, preferences)
+        hot_day = stays_above_hot_threshold(weather, preferences)
         context = suggestion_context(
             weather, time_of_day, preferences, getattr(user, "body_measurements", None)
         )
@@ -860,7 +870,10 @@ class RecommendationService:
 
             unresolved = include_set - {item.id for item in candidates}
             if unresolved:
-                raise ValueError("One or more selected items could not be found or are not ready.")
+                raise CodedValueError(
+                    "One or more selected items could not be found or are not ready.",
+                    code="ITEMS_NOT_FOUND",
+                )
 
         if len(candidates) < 2:
             raise InsufficientWardrobeError(
@@ -875,9 +888,10 @@ class RecommendationService:
                 list(include_items), item_type_map, mandatory_item_ids=mandatory_ids
             )
             if not can_complete_outfit(requested, item_type_map):
-                raise ValueError(
+                raise CodedValueError(
                     "The selected items cannot make a complete outfit with the rest of your "
-                    "wardrobe."
+                    "wardrobe.",
+                    code="SELECTED_ITEMS_INCOMPLETE",
                 )
 
         # Check cache for pre-generated suggestions (used when count is 1)
@@ -903,7 +917,7 @@ class RecommendationService:
                     continue
 
                 item_ids = resolve_outfit_items(
-                    cached, number_map, item_type_map, mandatory_ids, drop_legwear
+                    cached, number_map, item_type_map, mandatory_ids, hot_day
                 )
                 if not has_wearable_piece(item_ids, item_type_map) or missing_regions(
                     item_ids, item_type_map
@@ -927,8 +941,7 @@ class RecommendationService:
 
         # Score items (replaces old filter approach)
         user_today = get_user_today(user)
-        lat = float(user.location_lat) if user.location_lat is not None else None
-        current_season = get_season(user_today.month, lat)
+        current_season = season_for_user(user, scheduled_date or user_today)
         scored = score_items(
             items=candidates,
             weather=weather,
@@ -1004,19 +1017,23 @@ class RecommendationService:
                 outfit_data["_ai_model"] = result.model
                 outfit_data["_ai_endpoint"] = result.endpoint
                 item_ids = resolve_outfit_items(
-                    outfit_data, number_map, item_type_map, mandatory_ids, drop_legwear
+                    outfit_data, number_map, item_type_map, mandatory_ids, hot_day
                 )
                 # An answer with nothing usable fails rather than being built from scratch
                 # under a headline the AI wrote for other pieces.
                 if not has_wearable_piece(item_ids, item_type_map):
-                    raise AIRecommendationError("AI did not select any valid items")
+                    raise AIRecommendationError(
+                        "AI did not select any valid items", code="RECOMMENDATION_EMPTY"
+                    )
                 if missing_regions(item_ids, item_type_map):
                     ranking = rank_by_fit(
                         candidates, weather, occasion, current_season, preferences, learned_prefs
                     )
                     completed = fill_best_partial([(outfit_data, item_ids)], ranking, item_type_map)
                     if completed is None:
-                        raise AIRecommendationError(INCOMPLETE_OUTFIT_ERROR)
+                        raise AIRecommendationError(
+                            INCOMPLETE_OUTFIT_ERROR, code="OUTFIT_INCOMPLETE"
+                        )
                     outfit_data, item_ids = completed
                 outfit = await self._save_outfit(
                     outfit_data,
@@ -1039,7 +1056,7 @@ class RecommendationService:
                 od["_ai_model"] = result.model
                 od["_ai_endpoint"] = result.endpoint
                 item_ids = resolve_outfit_items(
-                    od, number_map, item_type_map, mandatory_ids, drop_legwear
+                    od, number_map, item_type_map, mandatory_ids, hot_day
                 )
                 missing = missing_regions(item_ids, item_type_map)
                 if not has_wearable_piece(item_ids, item_type_map):
@@ -1059,10 +1076,12 @@ class RecommendationService:
                 )
                 completed = fill_best_partial(partials, ranking, item_type_map)
                 if completed is None:
-                    raise AIRecommendationError(INCOMPLETE_OUTFIT_ERROR)
+                    raise AIRecommendationError(INCOMPLETE_OUTFIT_ERROR, code="OUTFIT_INCOMPLETE")
                 chosen = [completed]
             if not chosen:
-                raise AIRecommendationError("AI did not select any valid items")
+                raise AIRecommendationError(
+                    "AI did not select any valid items", code="RECOMMENDATION_EMPTY"
+                )
 
             outfits = [
                 await self._save_outfit(
@@ -1092,7 +1111,9 @@ class RecommendationService:
             # below — the AI endpoint responded successfully, it just didn't produce
             # any output content (see AIResponseTruncatedError for why).
             logger.error(f"AI recommendation failed: {e}")
-            raise AIRecommendationError(str(e)) from e
+            raise AIRecommendationError(
+                str(e), code="AI_RESPONSE_EMPTY", max_tokens=e.max_tokens
+            ) from e
         except Exception as e:
             logger.error(f"AI recommendation failed: {e}")
             raise AIRecommendationError(
@@ -1126,9 +1147,9 @@ class RecommendationService:
         return outfits[0]
 
 
-class InsufficientWardrobeError(Exception):
-    pass
+class InsufficientWardrobeError(Coded, Exception):
+    code = "INSUFFICIENT_WARDROBE"
 
 
-class AIRecommendationError(Exception):
-    pass
+class AIRecommendationError(Coded, Exception):
+    code = "AI_SERVICE_UNAVAILABLE"

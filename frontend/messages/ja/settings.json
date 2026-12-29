@@ -12,6 +12,7 @@
     "description": "画像解析用のAIエンドポイントを設定します。エンドポイントは上から順に試行されます。",
     "disabled": "無効",
     "error": "エラー",
+    "fallbackName": "エンドポイント {number}",
     "fields": {
       "name": "名前",
       "textModel": "テキストモデル",
@@ -19,10 +20,13 @@
       "visionModel": "ビジョンモデル"
     },
     "modelsAvailable": "{count, plural, one {{count} 個のモデルが利用可能} other {{count} 個のモデルが利用可能}}",
+    "moveDown": "{name} を下へ移動",
+    "moveUp": "{name} を上へ移動",
     "noEndpoints": "カスタムエンドポイントは未設定です。デフォルトのサーバー設定を使用します。",
     "placeholders": {
       "name": "例：Local Ollama"
     },
+    "removeEndpoint": "{name} を削除",
     "testConnection": "接続テスト",
     "testFailed": "エンドポイントのテストに失敗しました",
     "textModels": "テキスト：{models}",
@@ -79,7 +83,6 @@
     "detected": "位置情報を検出しました。確認して保存してください。",
     "errors": {
       "geolocationDenied": "位置情報へのアクセスが拒否されました。",
-      "geolocationFailed": "正確な位置情報の取得に失敗しました：{message}",
       "geolocationFailedGeneric": "正確な位置情報の取得に失敗しました。",
       "geolocationTimeout": "位置情報のリクエストがタイムアウトしました。",
       "geolocationUnavailable": "現在、位置情報を利用できません。",
@@ -87,7 +90,6 @@
       "invalidCoordinates": "有効な緯度と経度を入力してください",
       "latitudeRange": "緯度は-90から90の間で入力してください",
       "longitudeRange": "経度は-180から180の間で入力してください",
-      "networkLookupFailed": "ネットワークによる位置情報の取得に失敗しました（{status}）",
       "saveFailed": "位置情報の保存に失敗しました。もう一度お試しください。",
       "unableToDetect": "位置情報を検出できませんでした。"
     },

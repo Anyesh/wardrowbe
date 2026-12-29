@@ -12,6 +12,7 @@
     "description": "Configura gli endpoint IA per l'analisi delle immagini. Gli endpoint vengono provati in ordine dall'alto verso il basso.",
     "disabled": "Disattivato",
     "error": "Errore",
+    "fallbackName": "Endpoint {number}",
     "fields": {
       "name": "Nome",
       "textModel": "Modello di testo",
@@ -19,10 +20,13 @@
       "visionModel": "Modello di visione"
     },
     "modelsAvailable": "{count, plural, one {{count} modello disponibile} other {{count} modelli disponibili}}",
+    "moveDown": "Sposta {name} in basso",
+    "moveUp": "Sposta {name} in alto",
     "noEndpoints": "Nessun endpoint personalizzato configurato. Utilizzo delle impostazioni server predefinite.",
     "placeholders": {
       "name": "es., Ollama locale"
     },
+    "removeEndpoint": "Rimuovi {name}",
     "testConnection": "Testa connessione",
     "testFailed": "Test dell'endpoint fallito",
     "textModels": "Testo: {models}",
@@ -79,7 +83,6 @@
     "detected": "Posizione rilevata. Verificala, poi salva.",
     "errors": {
       "geolocationDenied": "Accesso alla posizione negato.",
-      "geolocationFailed": "Impossibile ottenere la posizione esatta: {message}",
       "geolocationFailedGeneric": "Impossibile ottenere la posizione esatta.",
       "geolocationTimeout": "Richiesta di posizione scaduta.",
       "geolocationUnavailable": "Posizione attualmente non disponibile.",
@@ -87,7 +90,6 @@
       "invalidCoordinates": "Inserisci valori di latitudine e longitudine validi",
       "latitudeRange": "La latitudine deve essere compresa tra -90 e 90",
       "longitudeRange": "La longitudine deve essere compresa tra -180 e 180",
-      "networkLookupFailed": "Ricerca della posizione tramite rete fallita ({status})",
       "saveFailed": "Salvataggio posizione fallito. Riprova.",
       "unableToDetect": "Impossibile rilevare la tua posizione."
     },

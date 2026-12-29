@@ -57,10 +57,12 @@ import {
 } from '@/lib/hooks/use-family';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import { useDescribeError } from '@/lib/errors';
 import { formatDate } from '@/lib/utils';
 
 function NoFamilyView() {
   const t = useTranslations('family');
+  const describeError = useDescribeError();
   const tc = useTranslations('common');
   const [mode, setMode] = useState<'create' | 'join' | null>(null);
   const [familyName, setFamilyName] = useState('');
@@ -77,7 +79,7 @@ function NoFamilyView() {
       setFamilyName('');
       setMode(null);
     } catch (error) {
-      toast.error(t('toasts.createFailed'));
+      toast.error(describeError(error, t('toasts.createFailed')));
     }
   };
 
@@ -89,7 +91,7 @@ function NoFamilyView() {
       setInviteCode('');
       setMode(null);
     } catch (error) {
-      toast.error(t('invalidInviteCode'));
+      toast.error(describeError(error, t('invalidInviteCode')));
     }
   };
 
@@ -199,6 +201,7 @@ function NoFamilyView() {
 
 function FamilyView() {
   const t = useTranslations('family');
+  const describeError = useDescribeError();
   const tc = useTranslations('common');
   const te = useTranslations('errors');
   const locale = useLocale();
@@ -252,7 +255,7 @@ function FamilyView() {
       await regenerateCode.mutateAsync();
       toast.success(t('toasts.codeRegenerated'));
     } catch (error) {
-      toast.error(t('toasts.codeRegenerateFailed'));
+      toast.error(describeError(error, t('toasts.codeRegenerateFailed')));
     }
   };
 
@@ -267,7 +270,7 @@ function FamilyView() {
       }
       setInviteEmail('');
     } catch (error) {
-      toast.error(t('toasts.inviteFailed'));
+      toast.error(describeError(error, t('toasts.inviteFailed')));
     }
   };
 
@@ -279,7 +282,7 @@ function FamilyView() {
       setEditingName(false);
       setNewName('');
     } catch (error) {
-      toast.error(t('toasts.nameUpdateFailed'));
+      toast.error(describeError(error, t('toasts.nameUpdateFailed')));
     }
   };
 
@@ -378,7 +381,12 @@ function FamilyView() {
             <code className="flex-1 rounded-md bg-muted px-4 py-3 font-mono text-lg tracking-wider">
               {family.invite_code}
             </code>
-            <Button variant="outline" size="icon" onClick={copyInviteCode}>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={copyInviteCode}
+              aria-label={t('inviteCodeSection.copyCode')}
+            >
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </Button>
             {isAdmin && (
@@ -387,6 +395,7 @@ function FamilyView() {
                 size="icon"
                 onClick={handleRegenerateCode}
                 disabled={regenerateCode.isPending}
+                aria-label={t('inviteCodeSection.regenerateCode')}
               >
                 {regenerateCode.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -491,7 +500,12 @@ function FamilyView() {
                     </Select>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="icon" className="text-destructive">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive"
+                          aria-label={t('members.removeMember', { name: member.display_name })}
+                        >
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </AlertDialogTrigger>
@@ -553,6 +567,7 @@ function FamilyView() {
                     className="text-destructive"
                     onClick={() => cancelInvite.mutate(invite.id)}
                     disabled={cancelInvite.isPending}
+                    aria-label={t('pendingInvites.cancelInvite', { email: invite.email })}
                   >
                     {cancelInvite.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

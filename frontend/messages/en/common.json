@@ -74,5 +74,9 @@
   "viewAll": "View all",
   "wardrobePrivate": "Your wardrobe is private — never shared or sold",
   "you": "You",
-  "youreOffline": "You're offline"
+  "youreOffline": "You're offline",
+  "wornDate": {
+    "future": "Pick today or an earlier date.",
+    "label": "Date worn"
+  }
 }

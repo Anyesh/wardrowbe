@@ -12,6 +12,7 @@
     "description": "Configure AI endpoints for image analysis. Endpoints are tried in order from top to bottom.",
     "disabled": "Disabled",
     "error": "Error",
+    "fallbackName": "Endpoint {number}",
     "fields": {
       "name": "Name",
       "textModel": "Text Model",
@@ -19,10 +20,13 @@
       "visionModel": "Vision Model"
     },
     "modelsAvailable": "{count, plural, one {{count} model available} other {{count} models available}}",
+    "moveDown": "Move {name} down",
+    "moveUp": "Move {name} up",
     "noEndpoints": "No custom endpoints configured. Using default server settings.",
     "placeholders": {
       "name": "e.g., Local Ollama"
     },
+    "removeEndpoint": "Remove {name}",
     "testConnection": "Test Connection",
     "testFailed": "Failed to test endpoint",
     "textModels": "Text: {models}",
@@ -79,7 +83,6 @@
     "detected": "Location detected. Review it, then save.",
     "errors": {
       "geolocationDenied": "Location access was denied.",
-      "geolocationFailed": "Failed to get exact location: {message}",
       "geolocationFailedGeneric": "Failed to get exact location.",
       "geolocationTimeout": "Location request timed out.",
       "geolocationUnavailable": "Location is currently unavailable.",
@@ -87,7 +90,6 @@
       "invalidCoordinates": "Please enter valid latitude and longitude values",
       "latitudeRange": "Latitude must be between -90 and 90",
       "longitudeRange": "Longitude must be between -180 and 180",
-      "networkLookupFailed": "Network-based location lookup failed ({status})",
       "saveFailed": "Failed to save location. Please try again.",
       "unableToDetect": "Unable to detect your location."
     },

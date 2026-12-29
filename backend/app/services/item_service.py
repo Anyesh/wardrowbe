@@ -1,8 +1,9 @@
 from collections import Counter
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import and_, func, or_, select, text, update
+from sqlalchemy import ColumnElement, and_, case, func, literal, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import attributes, selectinload
 
@@ -11,6 +12,7 @@ from app.models.item import (
     ClothingItem,
     ItemHistory,
     ItemStatus,
+    ProcessingKind,
     TaggingStatus,
     WashHistory,
 )
@@ -22,14 +24,40 @@ from app.schemas.item import (
     ItemFilterFields,
     ItemUpdate,
 )
+from app.utils.errors import Coded
 from app.utils.tag_validation import normalize_tag_edits
+from app.workers.queues import IMAGE_PROCESSING_KINDS
 
 # Values the AI fills in that can also be changed on the item itself rather than inside tags.
 _EDITABLE_ITEM_FIELDS = ("type", "subtype", "primary_color", "colors")
+IMAGE_PATH_COLUMNS = (
+    ClothingItem.image_path,
+    ClothingItem.medium_path,
+    ClothingItem.thumbnail_path,
+    ClothingItem.original_image_path,
+)
 
 
-class TagVocabularyError(ValueError):
+def status_unless_archived(status: ItemStatus):
+    status_type = ClothingItem.__table__.c.status.type
+    return case(
+        (ClothingItem.is_archived.is_(True), literal(ItemStatus.archived, status_type)),
+        else_=literal(status, status_type),
+    )
+
+
+@dataclass(frozen=True)
+class ImageJobClaim:
+    job_id: str
+    prior_status: ItemStatus
+    prior_kind: str | None
+    final_status: ItemStatus
+
+
+class TagVocabularyError(Coded, ValueError):
     """A tag value outside its vocabulary that the item did not already have."""
+
+    code = "INVALID_TAG_VALUE"
 
 
 def _keep_colours_in_step(update_data: dict, incoming: dict, current: dict, existing: dict) -> None:
@@ -82,6 +110,10 @@ def _handed_back_to_the_ai(update_data: dict, incoming: dict, edited: list[str])
     if "subtype" in update_data and not update_data["subtype"] and "type" in edited:
         keys.add("subtype")
     return keys
+
+
+def _predates_last_wash(worn_at: date | ColumnElement[date]) -> ColumnElement[bool]:
+    return and_(ClothingItem.last_washed_at.is_not(None), ClothingItem.last_washed_at > worn_at)
 
 
 class ItemService:
@@ -462,6 +494,85 @@ class ItemService:
             .values(status=ItemStatus.error)
         )
 
+    async def lock_image_paths(self, item_id: UUID) -> dict[str, str | None] | None:
+        """Lock the item and return its image paths, or None while an image job owns them."""
+        row = (
+            await self.db.execute(
+                select(ClothingItem.status, ClothingItem.processing_kind, *IMAGE_PATH_COLUMNS)
+                .where(ClothingItem.id == item_id)
+                .with_for_update()
+            )
+        ).one()
+        paths = row._asdict()
+        status, kind = paths.pop("status"), paths.pop("processing_kind")
+        if status == ItemStatus.processing and kind in IMAGE_PROCESSING_KINDS:
+            return None
+        return paths
+
+    async def claim_for_image_job(
+        self, item_id: UUID, user_id: UUID, kind: ProcessingKind
+    ) -> ImageJobClaim | None:
+        """Claim an idle item for a rotate or background-removal job.
+
+        Idle means ready, failed, or left `processing` by an image job that never
+        got queued. The status the job finishes on is decided here: a tagging
+        failure (`error` with no kind) stays `error` so its retry is not lost.
+        The caller commits before enqueueing and releases the claim if that fails.
+        """
+        row = (
+            await self.db.execute(
+                select(ClothingItem.status, ClothingItem.processing_kind)
+                .where(
+                    ClothingItem.id == item_id,
+                    ClothingItem.user_id == user_id,
+                    ClothingItem.is_archived.is_(False),
+                    or_(
+                        ClothingItem.status.in_([ItemStatus.ready, ItemStatus.error]),
+                        and_(
+                            ClothingItem.status == ItemStatus.processing,
+                            ClothingItem.ai_job_id.is_(None),
+                            ClothingItem.processing_kind.in_(IMAGE_PROCESSING_KINDS),
+                        ),
+                    ),
+                )
+                .with_for_update()
+            )
+        ).first()
+        if row is None:
+            return None
+
+        tagging_failed = row.status == ItemStatus.error and row.processing_kind is None
+        claim = ImageJobClaim(
+            job_id=str(uuid4()),
+            prior_status=row.status,
+            prior_kind=row.processing_kind,
+            final_status=ItemStatus.error if tagging_failed else ItemStatus.ready,
+        )
+        await self.db.execute(
+            update(ClothingItem)
+            .where(ClothingItem.id == item_id)
+            .values(
+                status=ItemStatus.processing,
+                processing_kind=kind,
+                ai_started_at=None,
+                ai_job_id=claim.job_id,
+            )
+        )
+        return claim
+
+    async def release_image_job_claim(self, item_id: UUID, claim: ImageJobClaim) -> None:
+        await self.db.execute(
+            update(ClothingItem)
+            .where(ClothingItem.id == item_id, ClothingItem.ai_job_id == claim.job_id)
+            .values(
+                status=status_unless_archived(claim.prior_status),
+                processing_kind=case(
+                    (ClothingItem.is_archived.is_(True), None), else_=claim.prior_kind
+                ),
+                ai_job_id=None,
+            )
+        )
+
     async def claim_error_items_for_retry(
         self, item_ids: list[UUID], cooldown_seconds: int
     ) -> tuple[dict[UUID, str], dict[UUID, int]]:
@@ -531,6 +642,9 @@ class ItemService:
         item.archived_at = datetime.now(UTC)
         item.archive_reason = reason
         item.status = ItemStatus.archived
+        item.processing_kind = None
+        item.ai_job_id = None
+        item.ai_started_at = None
         await self.db.flush()
         # Re-fetch with eager loading to ensure relationships are properly loaded
         result = await self.get_by_id(item.id, item.user_id)
@@ -583,6 +697,7 @@ class ItemService:
                 if item.wash_interval is not None
                 else DEFAULT_WASH_INTERVALS.get(item.type, 3)
             )
+            since_wash = case((_predates_last_wash(worn_at), 0), else_=1)
             # Updated in SQL so that concurrent wears both count, and last_worn_at only moves
             # forward when an older wear is logged late.
             await self.db.execute(
@@ -593,8 +708,8 @@ class ItemService:
                     last_worn_at=func.greatest(
                         func.coalesce(ClothingItem.last_worn_at, worn_at), worn_at
                     ),
-                    wears_since_wash=ClothingItem.wears_since_wash + 1,
-                    needs_wash=ClothingItem.wears_since_wash + 1 >= effective_interval,
+                    wears_since_wash=ClothingItem.wears_since_wash + since_wash,
+                    needs_wash=ClothingItem.wears_since_wash + since_wash >= effective_interval,
                 )
             )
             history = ItemHistory(
@@ -609,6 +724,48 @@ class ItemService:
             self.db.expire(item)
         await self.db.flush()
         return histories
+
+    async def undo_outfit_wears(self, user_id: UUID, outfit_id: UUID) -> None:
+        result = await self.db.execute(
+            select(ItemHistory, ClothingItem, _predates_last_wash(ItemHistory.worn_at))
+            .join(ClothingItem, ClothingItem.id == ItemHistory.item_id)
+            .where(ItemHistory.outfit_id == outfit_id, ClothingItem.user_id == user_id)
+            .with_for_update(of=ClothingItem)
+            .execution_options(populate_existing=True)
+        )
+        rows = result.all()
+        for history, _item, _washed_out in rows:
+            await self.db.delete(history)
+        await self.db.flush()
+
+        for history, item, washed_out in rows:
+            # last_washed_at only moves forward, so the latest wash logged on that date is the
+            # last one that reset the counter.
+            last_reset = await self.db.scalar(
+                select(func.max(WashHistory.created_at)).where(
+                    WashHistory.item_id == item.id,
+                    WashHistory.washed_at == item.last_washed_at,
+                )
+            )
+            counted_since_wash = not washed_out and (
+                last_reset is None or history.created_at > last_reset
+            )
+            effective_interval = (
+                item.wash_interval
+                if item.wash_interval is not None
+                else DEFAULT_WASH_INTERVALS.get(item.type, 3)
+            )
+            item.wear_count = max(item.wear_count - 1, 0)
+            if counted_since_wash and item.wears_since_wash > 0:
+                tipped_wash = item.wears_since_wash >= effective_interval
+                item.wears_since_wash -= 1
+                if tipped_wash and item.wears_since_wash < effective_interval:
+                    item.needs_wash = False
+            if item.last_worn_at == history.worn_at:
+                item.last_worn_at = await self.db.scalar(
+                    select(func.max(ItemHistory.worn_at)).where(ItemHistory.item_id == item.id)
+                )
+        await self.db.flush()
 
     async def log_wash(
         self,
@@ -625,10 +782,10 @@ class ItemService:
         )
         self.db.add(wash)
 
-        # Reset wash tracking
-        item.wears_since_wash = 0
-        item.last_washed_at = washed_at
-        item.needs_wash = False
+        if item.last_washed_at is None or washed_at >= item.last_washed_at:
+            item.wears_since_wash = 0
+            item.last_washed_at = washed_at
+            item.needs_wash = False
 
         await self.db.flush()
         await self.db.refresh(wash)

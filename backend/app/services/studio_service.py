@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
 from itertools import combinations
 from uuid import UUID
@@ -16,22 +17,44 @@ from app.models.outfit import (
     OutfitStatus,
 )
 from app.models.user import User
+from app.schemas.outfit import BoardPlacement
+from app.services.item_scorer import season_for_user
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.utils.clothing import canonical_item_order
-from app.utils.timezone import get_user_today
+from app.utils.errors import Coded, CodedValueError
+from app.utils.timezone import get_user_today, resolve_worn_date
 
 
-class ItemOwnershipError(Exception):
-    pass
+class ItemOwnershipError(Coded, Exception):
+    code = "OUTFIT_ITEM_OWNERSHIP"
 
 
-class OutfitWornImmutableError(Exception):
-    pass
+class OutfitWornImmutableError(Coded, Exception):
+    code = "OUTFIT_WORN_IMMUTABLE"
 
 
-class OutfitNotTemplateError(Exception):
-    pass
+class OutfitNotTemplateError(Coded, Exception):
+    code = "OUTFIT_NOT_TEMPLATE"
+
+
+BOARD_COLUMNS = ("board_cx", "board_cy", "board_w", "board_z")
+
+
+def board_columns(placement: BoardPlacement | None) -> dict:
+    """The OutfitItem board columns for a placement; empty (all null) without one."""
+    if placement is None:
+        return {}
+    return {
+        "board_cx": placement.cx,
+        "board_cy": placement.cy,
+        "board_w": placement.w,
+        "board_z": placement.z,
+    }
+
+
+def copied_board_columns(outfit_item: OutfitItem) -> dict:
+    return {column: getattr(outfit_item, column) for column in BOARD_COLUMNS}
 
 
 async def load_full_outfit(db: AsyncSession, outfit_id: UUID) -> Outfit:
@@ -52,7 +75,7 @@ async def validate_item_ownership(
     db: AsyncSession, user_id: UUID, item_ids: list[UUID]
 ) -> list[ClothingItem]:
     if not item_ids:
-        raise ValueError("items required")
+        raise CodedValueError("items required", code="ITEMS_REQUIRED")
 
     result = await db.execute(
         select(ClothingItem).where(
@@ -106,17 +129,17 @@ class StudioService:
         scheduled_for: date | None,
         mark_worn: bool,
         source_item_id: UUID | None,
-        season: str | None = None,
+        seasons: list[str] | None = None,
         formality: str | None = None,
         palette: list[str] | None = None,
         notes: str | None = None,
+        layout: Mapping[UUID, BoardPlacement] | None = None,
     ) -> Outfit:
         items = await validate_item_ownership(self.db, user.id, item_ids)
         ordered = self._order_items_canonically(items)
 
-        # Marking an undated outfit worn means it was worn today, as wear_today assumes.
-        if mark_worn and scheduled_for is None:
-            scheduled_for = get_user_today(user)
+        if mark_worn:
+            scheduled_for = resolve_worn_date(user, scheduled_for)
         effective_worn = scheduled_for if mark_worn else None
 
         outfit = Outfit(
@@ -127,7 +150,7 @@ class StudioService:
             status=OutfitStatus.pending,
             name=name,
             source_item_id=source_item_id,
-            season=season,
+            seasons=seasons or [],
             formality=formality,
             palette=palette,
             notes=notes,
@@ -136,7 +159,14 @@ class StudioService:
         await self.db.flush()
 
         for pos, item in enumerate(ordered):
-            self.db.add(OutfitItem(outfit_id=outfit.id, item_id=item.id, position=pos))
+            self.db.add(
+                OutfitItem(
+                    outfit_id=outfit.id,
+                    item_id=item.id,
+                    position=pos,
+                    **board_columns((layout or {}).get(item.id)),
+                )
+            )
 
         feedback = self.learning.create_synthetic_feedback(
             outfit_id=outfit.id, accepted=True, worn_at=effective_worn
@@ -190,11 +220,14 @@ class StudioService:
         ordered = self._order_items_canonically(items)
 
         effective_date = scheduled_for or original.scheduled_for
+        if effective_date is not None:
+            effective_date = resolve_worn_date(user, effective_date)
 
         replacement = Outfit(
             user_id=user.id,
             occasion=original.occasion,
             scheduled_for=effective_date,
+            seasons=[season_for_user(user, effective_date or get_user_today(user))],
             source=OutfitSource.manual,
             status=OutfitStatus.pending,
             replaces_outfit_id=original.id,
@@ -273,6 +306,7 @@ class StudioService:
             cloned_from_outfit_id=source.id,
             source_item_id=source.source_item_id,
             name=name,
+            seasons=list(source.seasons),
         )
         self.db.add(clone)
         await self.db.flush()
@@ -284,6 +318,7 @@ class StudioService:
                     item_id=oi.item_id,
                     position=oi.position,
                     layer_type=oi.layer_type,
+                    **copied_board_columns(oi),
                 )
             )
 
@@ -308,7 +343,7 @@ class StudioService:
         if template.scheduled_for is not None:
             raise OutfitNotTemplateError("wear_today requires a lookbook template")
 
-        target_date = scheduled_for if scheduled_for is not None else get_user_today(user)
+        target_date = resolve_worn_date(user, scheduled_for)
 
         wear = Outfit(
             user_id=user.id,
@@ -319,6 +354,7 @@ class StudioService:
             cloned_from_outfit_id=template.id,
             source_item_id=template.source_item_id,
             name=template.name,
+            seasons=list(template.seasons),
         )
         self.db.add(wear)
         await self.db.flush()
@@ -330,6 +366,7 @@ class StudioService:
                     item_id=oi.item_id,
                     position=oi.position,
                     layer_type=oi.layer_type,
+                    **copied_board_columns(oi),
                 )
             )
 
@@ -355,6 +392,8 @@ class StudioService:
         outfit_id: UUID,
         name: str | None,
         items: list[UUID] | None,
+        layout: Mapping[UUID, BoardPlacement] | None = None,
+        seasons: list[str] | None = None,
     ) -> Outfit:
         result = await self.db.execute(
             select(Outfit)
@@ -371,6 +410,10 @@ class StudioService:
         if name is not None:
             outfit.name = name
 
+        # Seasons describe the look, so a worn outfit may change them too.
+        if seasons is not None:
+            outfit.seasons = seasons
+
         if items is not None:
             if outfit.feedback is not None and outfit.feedback.worn_at is not None:
                 raise OutfitWornImmutableError("cannot modify items on a worn outfit")
@@ -386,18 +429,32 @@ class StudioService:
             added = new_pairs - old_pairs
             removed = old_pairs - new_pairs
 
+            # An item that stays keeps its place on the board unless the layout moves it.
+            kept_board = {oi.item_id: copied_board_columns(oi) for oi in outfit.items}
+
             self.db.expire(outfit, attribute_names=["items"])
             await self.db.execute(sa_delete(OutfitItem).where(OutfitItem.outfit_id == outfit.id))
             await self.db.flush()
 
             for pos, item in enumerate(ordered):
-                self.db.add(OutfitItem(outfit_id=outfit.id, item_id=item.id, position=pos))
+                board = (
+                    board_columns(layout[item.id])
+                    if layout is not None and item.id in layout
+                    else kept_board.get(item.id, {})
+                )
+                self.db.add(OutfitItem(outfit_id=outfit.id, item_id=item.id, position=pos, **board))
             await self.db.flush()
 
             refreshed = await self._reload_outfit(outfit.id)
             if added or removed:
                 await self.learning.process_item_diff(refreshed, removed_pairs=removed)
             outfit = refreshed
+        elif layout is not None:
+            # Laying out the board only moves the items, so a worn outfit may be laid out too.
+            for oi in outfit.items:
+                if oi.item_id in layout:
+                    for column, value in board_columns(layout[oi.item_id]).items():
+                        setattr(oi, column, value)
 
         await self.db.flush()
         return await self._reload_outfit(outfit.id)

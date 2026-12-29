@@ -14,8 +14,10 @@
     "legendOnDemand": "Bajo demanda",
     "legendScheduled": "Programado",
     "monthlyCount": "{count, plural, one {# conjunto} other {# conjuntos}} este mes",
+    "nextMonth": "Mes siguiente",
     "noOutfitsOnDay": "No hay conjuntos este día",
     "outfitCount": "{count, plural, one {# conjunto} other {# conjuntos}}",
+    "previousMonth": "Mes anterior",
     "weekDays": {
       "fri": "vi",
       "mon": "lu",
@@ -27,8 +29,17 @@
     }
   },
   "canvas": {
+    "boardLabel": "Tablero del conjunto",
+    "bringForward": "Traer {name} hacia delante",
     "empty": "Toca prendas de abajo para empezar a montar tu conjunto",
-    "removeItem": "Quitar {name}"
+    "hint": "Arrastra una prenda para moverla o tira de una esquina para cambiar su tamaño",
+    "removeBackground": "Quitar el fondo de {name}",
+    "removeBackgroundError": "No se ha podido quitar el fondo de {name}",
+    "removeBackgroundFailed": "No se ha podido quitar el fondo de {name}, así que se ha retirado del tablero. Puedes restaurar su foto desde el armario.",
+    "removeItem": "Quitar {name}",
+    "removingBackground": "Quitando el fondo… Podrás guardar el conjunto cuando termine",
+    "selectItem": "{role}: {name}",
+    "sendBackward": "Enviar {name} hacia atrás"
   },
   "cards": {
     "ai": "IA",
@@ -38,6 +49,7 @@
     "pairing": "Combinación",
     "replacement": "Sustituto",
     "studio": "Estudio",
+    "wearSummary": "{count, plural, =0 {Sin usar todavía} one {Usado una vez, el {date}} other {Usado # veces, la última el {date}}}",
     "woreInsteadFallback": "{occasion} (me lo puse en su lugar)",
     "worn": "Usado"
   },
@@ -66,7 +78,12 @@
     "undated": "Sin fecha",
     "wearToday": "Ponérmelo hoy",
     "wearTodayError": "No se ha podido registrar el uso de hoy",
-    "wornCount": "{count, plural, one {Usado # vez} other {Usado # veces}}"
+    "wornCount": "{count, plural, one {Usado # vez} other {Usado # veces}}",
+    "wornOnAnotherDay": "Usado otro día",
+    "logWear": "Registrar uso",
+    "wearLogged": "Uso registrado",
+    "photoAlt": "Foto de {title}",
+    "photos": "Fotos"
   },
   "details": {
     "addedItems": "{count, plural, one {# prenda añadida} other {# prendas añadidas}} por la IA",
@@ -81,6 +98,7 @@
     "required": "obligatorio",
     "occasion": "Ocasión",
     "pickOccasion": "Elige una ocasión antes de guardar.",
+    "season": "Temporada",
     "skippedItem": "Se ha omitido {name}: ese hueco ya lo ocupa {other}",
     "warnings": {
       "multipleBottoms": "Hay varias partes de abajo seleccionadas.",
@@ -93,6 +111,7 @@
     "ai": "Todavía no hay sugerencias de la IA.",
     "all": "Todavía no hay conjuntos. ¡Crea tu primer look!",
     "myLooks": "Todavía no hay plantillas en el lookbook.",
+    "notWorn": "No hay conjuntos sin usar en el lookbook.",
     "pairings": "Todavía no hay combinaciones.",
     "replacements": "Todavía no hay conjuntos sustitutos.",
     "worn": "Todavía no hay conjuntos usados."
@@ -100,9 +119,12 @@
   "filters": {
     "ai": "IA",
     "all": "Todos",
+    "anySeason": "Cualquier temporada",
     "lookbook": "Lookbook",
+    "notWorn": "Sin usar todavía",
     "pairings": "Combinaciones",
     "replacements": "Sustitutos",
+    "season": "Temporada",
     "worn": "Usados"
   },
   "itemPicker": {
@@ -110,7 +132,8 @@
     "noItems": "No se han encontrado prendas",
     "noMatch": "Ninguna prenda coincide con la búsqueda",
     "search": "Buscar en el armario…",
-    "showingAll": "Mostrando {count, plural, one {# prenda} other {las # prendas}}"
+    "showingAll": "Mostrando {count, plural, one {# prenda} other {las # prendas}}",
+    "updatingPhoto": "Actualizando la foto…"
   },
   "lineage": {
     "fromLookbook": "De tu entrada del lookbook {name}",
@@ -136,6 +159,7 @@
       "notFound": "Conjunto no encontrado",
       "notFoundDesc": "Este conjunto ya no existe. Puede que se haya eliminado desde otra pestaña o dispositivo."
     },
+    "itemCount": "{count, plural, one {# prenda en este conjunto} other {# prendas en este conjunto}}",
     "nameRequired": "Ponle un nombre a la entrada del lookbook antes de guardar",
     "outfitUpdated": "Conjunto actualizado",
     "saveChanges": "Guardar cambios",
@@ -165,10 +189,42 @@
   },
   "newOutfit": "Nuevo conjunto",
   "search": "Buscar en el lookbook…",
+  "sort": {
+    "label": "Ordenar lookbook",
+    "leastWorn": "Menos usados",
+    "newest": "Más recientes primero",
+    "wornLongestAgo": "Más tiempo sin usar"
+  },
   "subtitle": "Tus looks, los conjuntos que te has puesto y las sugerencias de la IA",
   "title": "Conjuntos",
   "totalCount": "{count} en total",
   "viewCalendar": "Calendario",
   "viewList": "Lista",
-  "viewToggle": "Cambiar vista"
+  "viewToggle": "Cambiar vista",
+  "photo": {
+    "add": "Añadir una foto del conjunto",
+    "addHint": "Toca una prenda en la foto y elígela en tu armario: aparecerá en el tablero en el mismo sitio.",
+    "addLook": "Añadir una foto del conjunto extendido",
+    "addWorn": "Añadir una foto con el conjunto puesto",
+    "alt": "Foto del conjunto",
+    "cancelPoint": "Cancelar",
+    "cannotPreview": "Esta foto no se puede mostrar aquí, pero se guardará con el conjunto.",
+    "change": "Cambiar foto",
+    "hint": "Toca una prenda en la foto y elígela en tu armario",
+    "look": "Extendido",
+    "pickNow": "Ahora elige esa prenda en tu armario",
+    "pinLabel": "{name} en la foto",
+    "pointLabel": "Punto elegido en la foto",
+    "remove": "Quitar foto",
+    "removeConfirm": "¿Quitar esta foto? No se puede deshacer.",
+    "removeError": "No se ha podido quitar la foto",
+    "removeFailed": "El conjunto se ha guardado, pero no se ha podido quitar su foto",
+    "removed": "Foto quitada",
+    "saved": "Foto guardada",
+    "title": "Foto",
+    "uploadError": "No se ha podido subir la foto",
+    "uploadFailed": "El conjunto se ha guardado, pero no se ha podido subir su foto",
+    "worn": "Puesto",
+    "wornAlt": "{title}, puesto"
+  }
 }

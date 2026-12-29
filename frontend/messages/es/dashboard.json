@@ -31,6 +31,7 @@
   },
   "pendingOutfits": {
     "acceptFailed": "No se ha podido aceptar el conjunto",
+    "acceptLabel": "Aceptar conjunto",
     "accepted": "Conjunto aceptado",
     "allCaughtUp": "Estás al día",
     "dismissFailed": "No se ha podido descartar el conjunto",

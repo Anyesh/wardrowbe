@@ -74,5 +74,9 @@
   "viewAll": "전체 보기",
   "wardrobePrivate": "옷장 정보는 비공개이며 공유되거나 판매되지 않아요",
   "you": "나",
-  "youreOffline": "오프라인 상태예요"
+  "youreOffline": "오프라인 상태예요",
+  "wornDate": {
+    "future": "오늘 또는 이전 날짜를 선택하세요.",
+    "label": "착용 날짜"
+  }
 }

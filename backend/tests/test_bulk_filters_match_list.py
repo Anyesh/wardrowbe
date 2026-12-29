@@ -11,6 +11,7 @@ from app.api.outfits import BulkOutfitFilters
 from app.main import app
 from app.models.item import ClothingItem, ItemStatus
 from app.models.outfit import Outfit, OutfitSource, OutfitStatus
+from app.models.user import User
 from app.schemas.item import BulkFilters
 
 ITEMS = {
@@ -149,6 +150,73 @@ async def test_outfit_select_all_applies_the_status_filter(
     assert {keys_by_id[outfit_id] for outfit_id in matched} == {"accepted"}
 
 
+@pytest.mark.parametrize("entry_point", ["list", "bulk-delete"])
+async def test_outfit_select_all_applies_the_season_filter(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_user,
+    auth_headers,
+    entry_point,
+):
+    unique_id = uuid4().hex[:8]
+    other = User(
+        id=uuid4(),
+        external_id=f"other-user-{unique_id}",
+        email=f"other-{unique_id}@example.com",
+        display_name="Other User",
+        timezone="UTC",
+        is_active=True,
+        onboarding_completed=False,
+    )
+    db_session.add(other)
+    await db_session.flush()
+
+    def outfit(user_id, seasons: list[str]) -> Outfit:
+        return Outfit(
+            user_id=user_id,
+            occasion="casual",
+            scheduled_for=date.today(),
+            status=OutfitStatus.pending,
+            source=OutfitSource.manual,
+            seasons=seasons,
+        )
+
+    outfits = {
+        "winter": outfit(test_user.id, ["winter"]),
+        "fall-winter": outfit(test_user.id, ["fall", "winter"]),
+        "all-season": outfit(test_user.id, ["all-season"]),
+        "summer": outfit(test_user.id, ["summer"]),
+        "no-season": outfit(test_user.id, []),
+        "other-users-winter": outfit(other.id, ["winter"]),
+    }
+    db_session.add_all(outfits.values())
+    await db_session.commit()
+    outfit_ids = [outfit.id for outfit in outfits.values()]
+    keys_by_id = {str(outfit.id): key for key, outfit in outfits.items()}
+    filters = {"season": "winter"}
+
+    if entry_point == "list":
+        response = await client.get("/api/v1/outfits", params=filters, headers=auth_headers)
+        assert response.status_code == 200
+        matched = {outfit["id"] for outfit in response.json()["outfits"]}
+    else:
+        response = await client.post(
+            "/api/v1/outfits/bulk/delete",
+            json={"select_all": True, "filters": filters},
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        db_session.expire_all()
+        remaining = await db_session.scalars(select(Outfit.id).where(Outfit.id.in_(outfit_ids)))
+        matched = set(keys_by_id) - {str(outfit_id) for outfit_id in remaining}
+
+    assert {keys_by_id[outfit_id] for outfit_id in matched} == {
+        "winter",
+        "fall-winter",
+        "all-season",
+    }
+
+
 UNKNOWN_KEY_BODIES = [
     {"select_all": True, "filters": {"bogus": 1}},
     {"select_all": True, "filter": {}},
@@ -220,7 +288,7 @@ async def test_outfit_bulk_refuses_unknown_keys_and_deletes_nothing(
         (
             "/api/v1/outfits",
             BulkOutfitFilters,
-            {"page", "page_size", "family_member_id", "source_type"},
+            {"page", "page_size", "family_member_id", "source_type", "sort_by"},
         ),
     ],
 )

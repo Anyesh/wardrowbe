@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
 import {
-  useRemoveBackground,
   useReplaceItemImage,
   useRestoreOriginal,
   useRotateImage,
@@ -17,7 +16,20 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   getAccessToken: vi.fn(() => null),
 }))
 
-const PRIMARY_IMAGE_KEYS = [['items'], ['item', 'item-1'], ['outfits'], ['calendarOutfits']]
+// A photo change deletes the old files, so every cache holding an item photo URL goes stale.
+const PRIMARY_IMAGE_KEYS = [
+  ['items'],
+  ['item', 'item-1'],
+  ['outfits'],
+  ['outfit'],
+  ['calendarOutfits'],
+  ['pendingOutfits'],
+  ['familyOutfits'],
+  ['pairings'],
+  ['learning'],
+  ['analytics'],
+  ['wear-history'],
+]
 
 function setup() {
   const client = new QueryClient()
@@ -58,7 +70,6 @@ describe('mutations that change an item primary image', () => {
         mutate(() => useSetPrimaryImage(), wrapper, { itemId: 'item-1', imageId: 'img-2' }),
     ],
     ['rotate', (wrapper) => mutate(() => useRotateImage(), wrapper, { id: 'item-1', direction: 'cw' })],
-    ['remove background', (wrapper) => mutate(() => useRemoveBackground(), wrapper, { id: 'item-1' })],
     ['restore original', (wrapper) => mutate(() => useRestoreOriginal(), wrapper, 'item-1')],
     [
       'replace image',

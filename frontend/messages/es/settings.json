@@ -12,6 +12,7 @@
     "description": "Configura endpoints de IA para el análisis de imágenes. Se prueban en orden, de arriba abajo.",
     "disabled": "Desactivado",
     "error": "Error",
+    "fallbackName": "Endpoint {number}",
     "fields": {
       "name": "Nombre",
       "textModel": "Modelo de texto",
@@ -19,10 +20,13 @@
       "visionModel": "Modelo de visión"
     },
     "modelsAvailable": "{count, plural, one {{count} modelo disponible} other {{count} modelos disponibles}}",
+    "moveDown": "Bajar {name}",
+    "moveUp": "Subir {name}",
     "noEndpoints": "No hay endpoints personalizados. Se usan los ajustes del servidor.",
     "placeholders": {
       "name": "p. ej., Ollama local"
     },
+    "removeEndpoint": "Quitar {name}",
     "testConnection": "Probar conexión",
     "testFailed": "No se ha podido probar el endpoint",
     "textModels": "Texto: {models}",
@@ -79,7 +83,6 @@
     "detected": "Ubicación detectada. Revísala y guárdala.",
     "errors": {
       "geolocationDenied": "Se ha denegado el acceso a la ubicación.",
-      "geolocationFailed": "No se ha podido obtener la ubicación exacta: {message}",
       "geolocationFailedGeneric": "No se ha podido obtener la ubicación exacta.",
       "geolocationTimeout": "La solicitud de ubicación ha tardado demasiado.",
       "geolocationUnavailable": "La ubicación no está disponible ahora mismo.",
@@ -87,7 +90,6 @@
       "invalidCoordinates": "Escribe una latitud y una longitud válidas",
       "latitudeRange": "La latitud tiene que estar entre -90 y 90",
       "longitudeRange": "La longitud tiene que estar entre -180 y 180",
-      "networkLookupFailed": "Ha fallado la búsqueda de ubicación por red ({status})",
       "saveFailed": "No se ha podido guardar la ubicación. Inténtalo de nuevo.",
       "unableToDetect": "No se ha podido detectar tu ubicación."
     },

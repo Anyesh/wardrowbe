@@ -1,6 +1,7 @@
 {
   "actions": {
-    "addItem": "Stück hinzufügen"
+    "addItem": "Stück hinzufügen",
+    "export": "Exportieren"
   },
   "addItem": {
     "brandInputPlaceholder": "z. B. Hugo Boss",
@@ -20,6 +21,7 @@
       "imageCount": "{count, plural, one {# Bild ausgewählt} other {# Bilder ausgewählt}}",
       "partial": "{success} hochgeladen, {failed} fehlgeschlagen",
       "queued": "{count, plural, one {# Foto zum Hochladen eingereiht} other {# Fotos zum Hochladen eingereiht}}",
+      "removeImage": "{name} entfernen",
       "resultFailed": "{count, plural, one {# Stück fehlgeschlagen} other {# Stücke fehlgeschlagen}}",
       "resultSuccess": "{success} von {total} erfolgreich hochgeladen",
       "skipAi": "KI-Analyse überspringen (mit Platzhalterwerten hinzufügen, Details später bearbeiten)",
@@ -39,6 +41,7 @@
     "notesPlaceholder": "Notizen",
     "previewAlt": "Vorschau",
     "primaryColor": "Hauptfarbe",
+    "removePhoto": "Foto entfernen",
     "selectPlaceholder": "Auswählen...",
     "singleItem": "Einzelnes Stück",
     "submit": "Stück hinzufügen",
@@ -121,6 +124,7 @@
     "confirmTitleAll": "Alle {count, plural, one {# Stück} other {# Stücke}} löschen?"
   },
   "clearFilters": "Filter zurücksetzen",
+  "filtersToggle": "{count, plural, =0 {Filter} one {Filter, # aktiv} other {Filter, # aktiv}}",
   "colorEyedropper": {
     "buttonTitle": "Farbe aus Bild wählen",
     "description": "Klicke auf das Bild, um eine Farbe auszuwählen",
@@ -146,13 +150,75 @@
     "loadFailed": "Stücke konnten nicht geladen werden. Bitte versuche es erneut.",
     "noItemsFound": "Keine Stücke zu deinen Filtern gefunden."
   },
+  "exportDialog": {
+    "copied": "In die Zwischenablage kopiert",
+    "copy": "Kopieren",
+    "description": "Lade deine Kleidung als Datei herunter oder als Skill, mit dem dich ein KI-Assistent stylen kann.",
+    "download": "Herunterladen",
+    "downloaded": "{filename} heruntergeladen",
+    "failed": "Dein Kleiderschrank konnte nicht exportiert werden. Bitte versuch es noch einmal.",
+    "format": "Format",
+    "formats": {
+      "json": {
+        "description": "Alle Eigenschaften, für Skripte und andere Apps.",
+        "name": "JSON-Daten"
+      },
+      "markdown": {
+        "description": "Deine Kleidung nach Kategorie gruppiert, leicht zu lesen und überall einzufügen.",
+        "name": "Markdown-Katalog"
+      },
+      "skill": {
+        "description": "Dein Kleiderschrank samt Styling-Regeln, bereit als Skill für einen KI-Assistenten.",
+        "name": "KI-Assistent-Skill (SKILL.md)"
+      },
+      "text": {
+        "description": "Eine Zeile pro Stück.",
+        "name": "Reiner Text"
+      }
+    },
+    "includeProfile": "Meine Stilvorlieben und Größen einbeziehen",
+    "scope": "Stücke",
+    "scopeAll": "Alles Angezeigte ({count})",
+    "scopeSelected": "{count, plural, one {# ausgewähltes Stück} other {# ausgewählte Stücke}}",
+    "skillHowTo": "Füge SKILL.md als Skill in einem KI-Assistenten hinzu, der Skills unterstützt, und frag ihn, was du heute anziehen sollst.",
+    "title": "Kleiderschrank exportieren"
+  },
+  "exportFile": {
+    "byBrand": "von {brand}",
+    "kind": "{subtype} ({type})",
+    "labels": {
+      "color": "Farbe: {value}",
+      "description": "Beschreibung: {value}",
+      "details": "Details: {value}",
+      "fit": "Passform: {value}",
+      "formality": "Formalität: {value}",
+      "material": "Material: {value}",
+      "notes": "Notizen: {value}",
+      "pattern": "Muster: {value}",
+      "season": "Saison: {value}",
+      "style": "Stil: {value}"
+    },
+    "named": "„{name}“",
+    "sections": {
+      "accessories": "Accessoires ({count})",
+      "bottoms": "Unterteile ({count})",
+      "footwear": "Schuhe & Socken ({count})",
+      "fullBody": "Einteiler & Anzüge ({count})",
+      "other": "Sonstiges ({count})",
+      "outerwear": "Jacken & Mäntel ({count})",
+      "tops": "Oberteile ({count})"
+    },
+    "summary": "{count, plural, one {# Stück} other {# Stücke}}, exportiert am {date}",
+    "textLine": "{title}: {description}",
+    "title": "Kleiderschrank",
+    "withColors": "{primary} (mit {others})"
+  },
   "favorites": "Favoriten",
   "itemCount": "{count, plural, one {# Stück in deinem Kleiderschrank} other {# Stücke in deinem Kleiderschrank}}",
   "itemDetail": {
     "actions": {
       "backgroundRemoveError": "Hintergrund konnte nicht entfernt werden",
       "backgroundRemoved": "Hintergrund entfernt",
-      "cancelEditing": "Bearbeitung abbrechen",
       "deleteConfirm": "Dieses Stück löschen?",
       "deleteDescription": "„{name}“ wird endgültig aus deinem Kleiderschrank gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "deleteError": "Stück konnte nicht gelöscht werden",
@@ -166,6 +232,9 @@
       "imageReplaced": "Bild ersetzt",
       "imageRotateError": "Bild konnte nicht gedreht werden",
       "imageRotated": "Bild gedreht",
+      "imageAddedHint": "Analysiere neu, damit die KI auch das neue Foto berücksichtigt.",
+      "imageAddedBusyHint": "Dieser Artikel wird noch verarbeitet, daher übersieht die KI das neue Foto möglicherweise. Analysiere ihn neu, sobald das abgeschlossen ist.",
+      "reanalyze": "Neu analysieren",
       "markWashed": "Als gewaschen markieren",
       "originalRestoreError": "Originalbild konnte nicht wiederhergestellt werden",
       "originalRestored": "Originalbild wiederhergestellt",
@@ -174,10 +243,16 @@
       "logWear": "Tragen erfassen",
       "wearLogged": "Tragen erfasst",
       "wearLogError": "Tragen konnte nicht erfasst werden",
-      "washed": "Stück als gewaschen markiert"
+      "washed": "Stück als gewaschen markiert",
+      "logEarlierWear": "Tragen an einem früheren Datum erfassen"
     },
     "brand": "Marke",
     "name": "Name",
+    "neverSuggest": {
+      "error": "Einstellung konnte nicht aktualisiert werden",
+      "helper": "Bleibt in deiner Garderobe, wird aber nie für KI-Outfitvorschläge oder Kombinationen verwendet. Praktisch für Unterwäsche, Socken oder abgetragene Teile.",
+      "label": "Nicht in Outfits vorschlagen"
+    },
     "notes": "Notizen",
     "placeholders": {
       "additionalNotes": "Zusätzliche Notizen...",
@@ -191,7 +266,7 @@
     "replaceAnalysis": {
       "alreadyQueued": "Dieser Artikel wird bereits analysiert, daher wurde nichts ersetzt. Versuche es erneut, wenn die Analyse fertig ist.",
       "confirm": "Neu analysieren und ersetzen",
-      "description": "Die KI betrachtet das Foto erneut und ersetzt ihre früheren Einschätzungen. Tags, die du selbst bearbeitet hast, bleiben erhalten. Manche Änderungen aus älteren Versionen wurden nicht erfasst und können deshalb ebenfalls ersetzt werden.",
+      "description": "Die KI betrachtet die Fotos erneut und ersetzt ihre früheren Einschätzungen. Tags, die du selbst bearbeitet hast, bleiben erhalten. Manche Änderungen aus älteren Versionen wurden nicht erfasst und können deshalb ebenfalls ersetzt werden.",
       "title": "KI-Tags neu analysieren und ersetzen?"
     },
     "subtype": "Untertyp",
@@ -199,7 +274,6 @@
       "fit": "Passform",
       "formality": "Formalität",
       "hint": "Korrigiere, was die KI falsch erkannt hat. Deine Änderungen bleiben erhalten, wenn das Teil erneut analysiert wird.",
-      "invalidValue": "Ein Tag hat einen Wert, der nicht in der Liste steht. Wähle ihn erneut aus und speichere.",
       "material": "Material",
       "none": "Keine",
       "pattern": "Muster",
@@ -213,6 +287,8 @@
       "analysisInProgress": "Analyse läuft...",
       "deleteImage": "Bild löschen",
       "findMatchingOutfits": "Passende Outfits finden",
+      "nextImage": "Nächstes Bild",
+      "previousImage": "Vorheriges Bild",
       "reanalyzeAndReplace": "KI-Tags neu analysieren und ersetzen",
       "reanalyzeWithAI": "Erneut mit KI analysieren",
       "removeBackground": "Hintergrund entfernen",
@@ -227,6 +303,14 @@
     },
     "type": "Typ",
     "unrecognizedType": "Die KI hat „{value}“ erkannt, das ist kein unterstützter Typ. Wähle unten den passendsten Typ; „{value}“ kannst du als Untertyp behalten.",
+    "usage": {
+      "empty": "Noch in keinem Outfit und keiner Kombination.",
+      "loadFailed": "Nicht alle Stellen, an denen dieses Teil verwendet wird, konnten geladen werden.",
+      "lookbook": "Lookbook",
+      "outfits": "Outfits ({count})",
+      "pairings": "Kombinationen ({count})",
+      "title": "Verwendet in"
+    },
     "view": {
       "addedDate": "Hinzugefügt am {date}",
       "aiAnalysis": "KI-Analyse",
@@ -262,6 +346,7 @@
     "openInWardrobe": "Im Kleiderschrank öffnen"
   },
   "needsWash": "Muss gewaschen werden",
+  "neverSuggested": "Wird nie vorgeschlagen",
   "pageSize": "{count} pro Seite",
   "search": "Stücke suchen...",
   "sort": {
@@ -286,10 +371,7 @@
     "detecting": "Kleidungsstücke werden gesucht…",
     "errors": {
       "aiUnreachable": "Der KI-Dienst ist nicht erreichbar. Versuche es erneut oder füge für jedes Kleidungsstück einen Rahmen hinzu.",
-      "imageNotFound": "Das Foto dieses Artikels wurde nicht gefunden.",
       "rateLimited": "Zu viele Versuche in kurzer Zeit. Warte eine Minute und versuche es dann erneut.",
-      "sourceArchived": "Dieser Artikel ist bereits archiviert, daher kann sein Foto nicht erneut aufgeteilt werden.",
-      "sourceBusy": "Dieses Foto wird noch gedreht oder sein Hintergrund wird entfernt. Versuche es erneut, sobald das fertig ist.",
       "visionDisabled": "Die automatische Erkennung von Kleidungsstücken ist ausgeschaltet. Füge für jedes Kleidungsstück einen Rahmen hinzu."
     },
     "hint": "Ziehe einen Rahmen, um ihn zu verschieben, oder eine Ecke, um die Größe zu ändern.",

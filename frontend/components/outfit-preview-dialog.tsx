@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { type Outfit } from '@/lib/hooks/use-outfits';
 import { useCurrentFamilyMember, useFamily } from '@/lib/hooks/use-family';
 import { useRotateImage } from '@/lib/hooks/use-items';
+import type { Item } from '@/lib/types';
 import { FamilyRatingForm, FamilyRatingsDisplay } from '@/components/family-ratings';
 import { toast } from 'sonner';
 import Image from 'next/image';
@@ -49,9 +50,9 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
   const subtypeLabel = useSubtypeLabel();
   const occasionLabel = useOccasionLabel();
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [imageKey, setImageKey] = useState(0); // Force image reload after rotation
+  const [rotatedPhotos, setRotatedPhotos] = useState<Record<string, Pick<Item, 'image_url' | 'thumbnail_url'>>>({});
   const [showRatingForm, setShowRatingForm] = useState(false);
-  const items = outfit.items;
+  const items = outfit.items.map((item) => ({ ...item, ...rotatedPhotos[item.id] }));
   const rotateImage = useRotateImage();
   const { data: family } = useFamily();
   const { member: currentMember } = useCurrentFamilyMember(family);
@@ -71,8 +72,11 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
 
   const handleRotate = async (direction: 'cw' | 'ccw') => {
     try {
-      await rotateImage.mutateAsync({ id: currentItem.id, direction });
-      setImageKey((k) => k + 1); // Force image reload
+      const rotated = await rotateImage.mutateAsync({ id: currentItem.id, direction });
+      setRotatedPhotos((photos) => ({
+        ...photos,
+        [rotated.id]: { image_url: rotated.image_url, thumbnail_url: rotated.thumbnail_url },
+      }));
       toast.success(t('imageRotated'));
     } catch {
       toast.error(t('rotateFailed'));
@@ -100,7 +104,13 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
               </span>
             </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full -mr-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            className="rounded-full -mr-2"
+            aria-label={tc('close')}
+          >
             <X className="h-5 w-5" />
           </Button>
         </div>
@@ -114,7 +124,7 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
               <div className="relative aspect-square w-full max-h-[280px] sm:max-h-[350px]">
                 {currentItem.image_url ? (
                   <Image
-                    key={`${currentItem.id}-${imageKey}`}
+                    key={currentItem.id}
                     src={currentItem.image_url}
                     alt={currentItem.name || typeLabel(currentItem.type)}
                     fill
@@ -138,6 +148,7 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
                   size="icon"
                   className="absolute left-2 top-1/2 -translate-y-1/2 bg-background/80 hover:bg-background/90 rounded-full"
                   onClick={goToPrev}
+                  aria-label={t('previousItem')}
                 >
                   <ChevronLeft className="h-6 w-6" />
                 </Button>
@@ -146,6 +157,7 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
                   size="icon"
                   className="absolute right-2 top-1/2 -translate-y-1/2 bg-background/80 hover:bg-background/90 rounded-full"
                   onClick={goToNext}
+                  aria-label={t('nextItem')}
                 >
                   <ChevronRight className="h-6 w-6" />
                 </Button>
@@ -186,6 +198,7 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
                   onClick={() => handleRotate('ccw')}
                   disabled={rotateImage.isPending}
                   title={t('rotateLeft')}
+                  aria-label={t('rotateLeft')}
                   className="h-8 w-8"
                 >
                   {rotateImage.isPending ? (
@@ -200,6 +213,7 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
                   onClick={() => handleRotate('cw')}
                   disabled={rotateImage.isPending}
                   title={t('rotateRight')}
+                  aria-label={t('rotateRight')}
                   className="h-8 w-8"
                 >
                   {rotateImage.isPending ? (

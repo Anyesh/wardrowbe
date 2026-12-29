@@ -1,6 +1,7 @@
 {
   "actions": {
-    "addItem": "添加单品"
+    "addItem": "添加单品",
+    "export": "导出"
   },
   "addItem": {
     "brandInputPlaceholder": "例如：优衣库",
@@ -20,6 +21,7 @@
       "imageCount": "{count, plural, one {已选择 # 张图片} other {已选择 # 张图片}}",
       "partial": "{success} 件上传成功，{failed} 件失败",
       "queued": "{count, plural, one {# 张照片已排队等待上传} other {# 张照片已排队等待上传}}",
+      "removeImage": "移除 {name}",
       "resultFailed": "{count, plural, one {# 件单品上传失败} other {# 件单品上传失败}}",
       "resultSuccess": "{total} 件中 {success} 件上传成功",
       "skipAi": "跳过 AI 分析（使用占位值添加，稍后编辑详情）",
@@ -39,6 +41,7 @@
     "notesPlaceholder": "备注",
     "previewAlt": "预览",
     "primaryColor": "主要颜色",
+    "removePhoto": "移除照片",
     "selectPlaceholder": "选择...",
     "singleItem": "单件",
     "submit": "添加单品",
@@ -121,6 +124,7 @@
     "confirmTitleAll": "删除全部 {count, plural, one {# 件单品} other {# 件单品}}？"
   },
   "clearFilters": "清除筛选",
+  "filtersToggle": "{count, plural, =0 {筛选} other {筛选，已启用 # 项}}",
   "colorEyedropper": {
     "buttonTitle": "从图片取色",
     "description": "点击图片上任意位置取色",
@@ -146,13 +150,75 @@
     "loadFailed": "加载单品失败，请重试。",
     "noItemsFound": "没有找到符合筛选条件的单品。"
   },
+  "exportDialog": {
+    "copied": "已复制到剪贴板",
+    "copy": "复制",
+    "description": "将你的衣物下载为文件，或下载为 AI 助手可用来为你搭配的技能。",
+    "download": "下载",
+    "downloaded": "已下载 {filename}",
+    "failed": "无法导出你的衣柜，请重试。",
+    "format": "格式",
+    "formats": {
+      "json": {
+        "description": "包含所有属性，适用于脚本和其他应用。",
+        "name": "JSON 数据"
+      },
+      "markdown": {
+        "description": "按类别分组的衣物清单，便于阅读或粘贴到任何地方。",
+        "name": "Markdown 目录"
+      },
+      "skill": {
+        "description": "包含你的衣柜和搭配规则，可作为技能添加到 AI 助手中。",
+        "name": "AI 助手技能（SKILL.md）"
+      },
+      "text": {
+        "description": "每件单品一行。",
+        "name": "纯文本"
+      }
+    },
+    "includeProfile": "包含我的风格偏好和尺码",
+    "scope": "单品",
+    "scopeAll": "当前显示的全部（{count}）",
+    "scopeSelected": "{count, plural, other {已选 # 件}}",
+    "skillHowTo": "在支持技能的 AI 助手中将 SKILL.md 添加为技能，然后问它今天穿什么。",
+    "title": "导出衣柜"
+  },
+  "exportFile": {
+    "byBrand": "品牌：{brand}",
+    "kind": "{subtype}（{type}）",
+    "labels": {
+      "color": "颜色：{value}",
+      "description": "描述：{value}",
+      "details": "详情：{value}",
+      "fit": "版型：{value}",
+      "formality": "正式程度：{value}",
+      "material": "材质：{value}",
+      "notes": "备注：{value}",
+      "pattern": "图案：{value}",
+      "season": "季节：{value}",
+      "style": "风格：{value}"
+    },
+    "named": "“{name}”",
+    "sections": {
+      "accessories": "配饰（{count}）",
+      "bottoms": "下装（{count}）",
+      "footwear": "鞋袜（{count}）",
+      "fullBody": "连身装与套装（{count}）",
+      "other": "其他（{count}）",
+      "outerwear": "外套（{count}）",
+      "tops": "上装（{count}）"
+    },
+    "summary": "{count, plural, other {# 件单品}}，导出于 {date}",
+    "textLine": "{title}：{description}",
+    "title": "衣柜",
+    "withColors": "{primary}（含{others}）"
+  },
   "favorites": "收藏",
   "itemCount": "{count, plural, one {衣柜中有 # 件单品} other {衣柜中有 # 件单品}}",
   "itemDetail": {
     "actions": {
       "backgroundRemoveError": "去除背景失败",
       "backgroundRemoved": "背景已去除",
-      "cancelEditing": "取消编辑",
       "deleteConfirm": "确定删除此单品？",
       "deleteDescription": "这将从你的衣柜中永久删除「{name}」。此操作无法撤销。",
       "deleteError": "删除单品失败",
@@ -166,6 +232,9 @@
       "imageReplaced": "图片已替换",
       "imageRotateError": "旋转图片失败",
       "imageRotated": "图片已旋转",
+      "imageAddedHint": "重新分析后，AI 会把新照片也考虑进去。",
+      "imageAddedBusyHint": "该单品仍在处理中，AI 可能看不到新照片。请在处理完成后重新分析。",
+      "reanalyze": "重新分析",
       "markWashed": "标记已洗",
       "originalRestoreError": "恢复原图失败",
       "originalRestored": "原图已恢复",
@@ -174,10 +243,16 @@
       "logWear": "记录穿着",
       "wearLogged": "已记录穿着",
       "wearLogError": "记录穿着失败",
-      "washed": "单品已标记为已清洗"
+      "washed": "单品已标记为已清洗",
+      "logEarlierWear": "记录更早日期的穿着"
     },
     "brand": "品牌",
     "name": "名称",
+    "neverSuggest": {
+      "error": "无法更新此设置",
+      "helper": "保留在衣橱中，但不会用于 AI 搭配推荐或单品搭配。适用于内衣、袜子或穿旧的衣物。",
+      "label": "不在搭配中推荐"
+    },
     "notes": "备注",
     "placeholders": {
       "additionalNotes": "补充备注...",
@@ -199,7 +274,6 @@
       "fit": "版型",
       "formality": "正式程度",
       "hint": "修正 AI 识别错误的地方。重新分析单品后，你的修改会保留。",
-      "invalidValue": "有标签的值不在列表中。请重新选择后保存。",
       "material": "材质",
       "none": "无",
       "pattern": "图案",
@@ -213,6 +287,8 @@
       "analysisInProgress": "分析进行中...",
       "deleteImage": "删除图片",
       "findMatchingOutfits": "寻找搭配穿搭",
+      "nextImage": "下一张图片",
+      "previousImage": "上一张图片",
       "reanalyzeAndReplace": "重新分析并替换 AI 标签",
       "reanalyzeWithAI": "AI 重新分析",
       "removeBackground": "去除背景",
@@ -227,6 +303,14 @@
     },
     "type": "类型",
     "unrecognizedType": "AI 识别为“{value}”，但这不是支持的类型。请在下方选择最接近的类型；可以将“{value}”保留为子类型。",
+    "usage": {
+      "empty": "尚未出现在任何穿搭或搭配组合中。",
+      "loadFailed": "无法完整加载此单品的使用情况。",
+      "lookbook": "造型册",
+      "outfits": "穿搭（{count}）",
+      "pairings": "搭配组合（{count}）",
+      "title": "用于"
+    },
     "view": {
       "addedDate": "添加于{date}",
       "aiAnalysis": "AI 分析",
@@ -262,6 +346,7 @@
     "openInWardrobe": "在衣橱中打开"
   },
   "needsWash": "需要清洗",
+  "neverSuggested": "不推荐",
   "pageSize": "每页 {count} 件",
   "search": "搜索单品...",
   "sort": {
@@ -286,10 +371,7 @@
     "detecting": "正在查找衣物…",
     "errors": {
       "aiUnreachable": "无法连接 AI 服务。请重试，或为每件衣物添加一个框。",
-      "imageNotFound": "找不到这件单品的照片。",
       "rateLimited": "短时间内尝试次数过多。请稍等一分钟后再试。",
-      "sourceArchived": "这件单品已归档，无法再次拆分它的照片。",
-      "sourceBusy": "这张照片仍在旋转或移除背景中。完成后再试。",
       "visionDisabled": "自动识别衣物已关闭。请为每件衣物添加一个框。"
     },
     "hint": "拖动框可移动，拖动角可调整大小。",

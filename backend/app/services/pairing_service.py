@@ -3,15 +3,25 @@ import logging
 import re
 from uuid import UUID
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem, ItemStatus
-from app.models.outfit import FamilyOutfitRating, Outfit, OutfitItem, OutfitSource, OutfitStatus
+from app.models.outfit import (
+    PAIRING_OCCASION,
+    PAIRING_SOURCE_CLAUSE,
+    FamilyOutfitRating,
+    Outfit,
+    OutfitItem,
+    OutfitSource,
+    OutfitStatus,
+)
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
+from app.services.item_scorer import season_for_user
 from app.utils.clothing import covered_regions, deduplicate_by_body_slot
+from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
 from app.utils.prompts import load_prompt, picked_item_ids
 from app.utils.timezone import get_user_today
@@ -19,18 +29,6 @@ from app.utils.timezone import get_user_today
 logger = logging.getLogger(__name__)
 
 PAIRING_PROMPT_TEMPLATE = render_outfit_prompt(load_prompt("item_pairing"))
-
-# A pairing is an internally-generated row, or an externally-authored one carrying the
-# server-set "pairing" occasion (external rows with any other occasion are suggestions).
-# Keyed on occasion rather than source_item_id because that column is ON DELETE SET NULL:
-# hard-deleting the source item must not silently reclassify the row as a suggestion.
-# "pairing" is absent from the occasion vocabulary, so an authoring client cannot forge it.
-PAIRING_OCCASION = "pairing"
-
-PAIRING_SOURCE_CLAUSE = or_(
-    Outfit.source == OutfitSource.pairing,
-    and_(Outfit.source == OutfitSource.external, Outfit.occasion == PAIRING_OCCASION),
-)
 
 
 class PairingService:
@@ -51,12 +49,16 @@ class PairingService:
         return result.scalar_one_or_none()
 
     async def get_available_items(self, user: User, exclude_item_id: UUID) -> list[ClothingItem]:
+        # An excluded source item is still allowed, because choosing it is an explicit action.
+        skip_ids = {exclude_item_id}
+        if user.preferences and user.preferences.excluded_item_ids:
+            skip_ids.update(user.preferences.excluded_item_ids)
         query = select(ClothingItem).where(
             and_(
                 ClothingItem.user_id == user.id,
                 ClothingItem.status == ItemStatus.ready,
                 ClothingItem.is_archived.is_(False),
-                ClothingItem.id != exclude_item_id,
+                ClothingItem.id.notin_(skip_ids),
             )
         )
         result = await self.db.execute(query)
@@ -187,7 +189,9 @@ class PairingService:
         # Get source item
         source_item = await self.get_source_item(user.id, source_item_id)
         if not source_item:
-            raise ValueError("Source item not found or not available")
+            raise CodedValueError(
+                "Source item not found or not available", code="SOURCE_ITEM_UNAVAILABLE"
+            )
 
         # Get available items
         available_items = await self.get_available_items(user, source_item_id)
@@ -231,7 +235,9 @@ class PairingService:
             # Preserve the specific, actionable cause: the endpoint responded
             # successfully but produced no content (see AIResponseTruncatedError).
             logger.error(f"AI pairing generation failed: {e}")
-            raise AIGenerationError(str(e)) from e
+            raise AIGenerationError(
+                str(e), code="AI_RESPONSE_EMPTY", max_tokens=e.max_tokens
+            ) from e
         except Exception as e:
             logger.error(f"AI pairing generation failed: {e}")
             raise AIGenerationError(
@@ -280,6 +286,7 @@ class PairingService:
                 source=OutfitSource.pairing,
                 source_item_id=source_item_id,
                 status=OutfitStatus.pending,
+                seasons=[season_for_user(user, user_today)],
                 reasoning=pairing.get("headline"),
                 style_notes=pairing.get("styling_tip"),
                 ai_raw_response=pairing,
@@ -370,6 +377,7 @@ class PairingService:
         page: int = 1,
         page_size: int = 20,
         source_type: str | None = None,
+        item_id: UUID | None = None,
     ) -> tuple[list[Outfit], int]:
         # Base conditions
         conditions = [
@@ -380,6 +388,9 @@ class PairingService:
         # Filter by source item type if specified
         if source_type:
             conditions.append(Outfit.source_item.has(ClothingItem.type == source_type))
+
+        if item_id is not None:
+            conditions.append(Outfit.items.any(OutfitItem.item_id == item_id))
 
         # Count
         count_query = select(Outfit.id).where(and_(*conditions))
@@ -407,9 +418,9 @@ class PairingService:
         return outfits, total
 
 
-class InsufficientItemsError(Exception):
-    pass
+class InsufficientItemsError(Coded, Exception):
+    code = "INSUFFICIENT_ITEMS_FOR_PAIRING"
 
 
-class AIGenerationError(Exception):
-    pass
+class AIGenerationError(Coded, Exception):
+    code = "AI_SERVICE_UNAVAILABLE"

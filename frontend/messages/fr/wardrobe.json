@@ -1,6 +1,7 @@
 {
   "actions": {
-    "addItem": "Ajouter un article"
+    "addItem": "Ajouter un article",
+    "export": "Exporter"
   },
   "addItem": {
     "brandInputPlaceholder": "ex. J.Crew",
@@ -20,6 +21,7 @@
       "imageCount": "{count, plural, one {# image sélectionnée} other {# images sélectionnées}}",
       "partial": "{success} importés, {failed} en échec",
       "queued": "{count, plural, one {# photo en attente d’import} other {# photos en attente d’import}}",
+      "removeImage": "Retirer {name}",
       "resultFailed": "{count, plural, one {# article en échec} other {# articles en échec}}",
       "resultSuccess": "{success} sur {total} téléchargés avec succès",
       "skipAi": "Ignorer l'analyse IA (ajouter avec des valeurs provisoires, modifier les détails plus tard)",
@@ -39,6 +41,7 @@
     "notesPlaceholder": "Notes",
     "previewAlt": "Aperçu",
     "primaryColor": "Couleur principale",
+    "removePhoto": "Retirer la photo",
     "selectPlaceholder": "Sélectionner...",
     "singleItem": "Article unique",
     "submit": "Ajouter un article",
@@ -121,6 +124,7 @@
     "confirmTitleAll": "{count, plural, one {Supprimer # article ?} other {Supprimer tous les # articles ?}}"
   },
   "clearFilters": "Effacer les filtres",
+  "filtersToggle": "{count, plural, =0 {Filtres} one {Filtres, # actif} other {Filtres, # actifs}}",
   "colorEyedropper": {
     "buttonTitle": "Choisir une couleur depuis l'image",
     "description": "Cliquez n'importe où sur l'image pour prélever une couleur",
@@ -146,13 +150,75 @@
     "loadFailed": "Échec du chargement des articles. Veuillez réessayer.",
     "noItemsFound": "Aucun article trouvé correspondant à vos filtres."
   },
+  "exportDialog": {
+    "copied": "Copié dans le presse-papiers",
+    "copy": "Copier",
+    "description": "Téléchargez vos vêtements sous forme de fichier, ou de skill qu'un assistant IA peut utiliser pour vous conseiller.",
+    "download": "Télécharger",
+    "downloaded": "{filename} téléchargé",
+    "failed": "Impossible d'exporter votre garde-robe. Veuillez réessayer.",
+    "format": "Format",
+    "formats": {
+      "json": {
+        "description": "Tous les attributs, pour des scripts et d'autres applications.",
+        "name": "Données JSON"
+      },
+      "markdown": {
+        "description": "Vos vêtements regroupés par catégorie, faciles à lire ou à coller n'importe où.",
+        "name": "Catalogue Markdown"
+      },
+      "skill": {
+        "description": "Votre garde-robe et des règles de style, prêtes à ajouter comme skill dans un assistant IA.",
+        "name": "Skill pour assistant IA (SKILL.md)"
+      },
+      "text": {
+        "description": "Une ligne par article.",
+        "name": "Texte brut"
+      }
+    },
+    "includeProfile": "Inclure mes préférences de style et mes tailles",
+    "scope": "Articles",
+    "scopeAll": "Tout ce qui est affiché ({count})",
+    "scopeSelected": "{count, plural, one {# article sélectionné} other {# articles sélectionnés}}",
+    "skillHowTo": "Ajoutez SKILL.md comme skill dans un assistant IA qui les prend en charge, puis demandez-lui quoi porter aujourd'hui.",
+    "title": "Exporter la garde-robe"
+  },
+  "exportFile": {
+    "byBrand": "marque : {brand}",
+    "kind": "{subtype} ({type})",
+    "labels": {
+      "color": "couleur : {value}",
+      "description": "Description : {value}",
+      "details": "Détails : {value}",
+      "fit": "coupe : {value}",
+      "formality": "formalité : {value}",
+      "material": "matière : {value}",
+      "notes": "Notes : {value}",
+      "pattern": "motif : {value}",
+      "season": "saison : {value}",
+      "style": "style : {value}"
+    },
+    "named": "« {name} »",
+    "sections": {
+      "accessories": "Accessoires ({count})",
+      "bottoms": "Bas ({count})",
+      "footwear": "Chaussures & chaussettes ({count})",
+      "fullBody": "Une pièce & costumes ({count})",
+      "other": "Autres ({count})",
+      "outerwear": "Vêtements d’extérieur ({count})",
+      "tops": "Hauts ({count})"
+    },
+    "summary": "{count, plural, one {# article, exporté le {date}} other {# articles, exportés le {date}}}",
+    "textLine": "{title} : {description}",
+    "title": "Garde-robe",
+    "withColors": "{primary} (avec {others})"
+  },
   "favorites": "Favoris",
   "itemCount": "{count, plural, one {# article dans votre garde-robe} other {# articles dans votre garde-robe}}",
   "itemDetail": {
     "actions": {
       "backgroundRemoveError": "Échec de la suppression de l'arrière-plan",
       "backgroundRemoved": "Arrière-plan supprimé",
-      "cancelEditing": "Annuler la modification",
       "deleteConfirm": "Supprimer cet article ?",
       "deleteDescription": "Cela supprimera définitivement « {name} » de votre garde-robe. Cette action est irréversible.",
       "deleteError": "Échec de la suppression de l'article",
@@ -166,6 +232,9 @@
       "imageReplaced": "Image remplacée",
       "imageRotateError": "Échec de la rotation de l'image",
       "imageRotated": "Image pivotée",
+      "imageAddedHint": "Réanalysez pour que l'IA tienne aussi compte de la nouvelle photo.",
+      "imageAddedBusyHint": "Cet article est encore en cours de traitement, l'IA risque donc de ne pas voir la nouvelle photo. Réanalysez-le une fois le traitement terminé.",
+      "reanalyze": "Réanalyser",
       "markWashed": "Marquer comme lavé",
       "originalRestoreError": "Échec de la restauration de l'image originale",
       "originalRestored": "Image originale restaurée",
@@ -174,10 +243,16 @@
       "logWear": "Noter un port",
       "wearLogged": "Port enregistré",
       "wearLogError": "Échec de l'enregistrement du port",
-      "washed": "Article marqué comme lavé"
+      "washed": "Article marqué comme lavé",
+      "logEarlierWear": "Enregistrer un port à une date antérieure"
     },
     "brand": "Marque",
     "name": "Nom",
+    "neverSuggest": {
+      "error": "Impossible de mettre à jour ce réglage",
+      "helper": "Reste dans votre garde-robe, mais n'est jamais utilisé dans les suggestions de tenues ou les associations de l'IA. Utile pour les sous-vêtements, les chaussettes ou les pièces usées.",
+      "label": "Ne pas suggérer dans les tenues"
+    },
     "notes": "Notes",
     "placeholders": {
       "additionalNotes": "Notes supplémentaires...",
@@ -191,7 +266,7 @@
     "replaceAnalysis": {
       "alreadyQueued": "Cet article est déjà en cours d'analyse, rien n'a donc été remplacé. Réessayez une fois l'analyse terminée.",
       "confirm": "Réanalyser et remplacer",
-      "description": "L'IA examine à nouveau la photo et remplace ses estimations précédentes. Les tags que vous avez modifiés vous-même sont conservés. Certaines modifications faites avec d'anciennes versions n'ont pas été enregistrées et peuvent donc aussi être remplacées.",
+      "description": "L'IA examine à nouveau les photos et remplace ses estimations précédentes. Les tags que vous avez modifiés vous-même sont conservés. Certaines modifications faites avec d'anciennes versions n'ont pas été enregistrées et peuvent donc aussi être remplacées.",
       "title": "Réanalyser et remplacer les tags IA ?"
     },
     "subtype": "Sous-type",
@@ -199,7 +274,6 @@
       "fit": "Coupe",
       "formality": "Formalité",
       "hint": "Corrigez ce que l'IA a mal identifié. Vos modifications sont conservées si l'article est analysé à nouveau.",
-      "invalidValue": "Une étiquette a une valeur absente de la liste. Choisissez-la à nouveau et enregistrez.",
       "material": "Matière",
       "none": "Aucune",
       "pattern": "Motif",
@@ -213,6 +287,8 @@
       "analysisInProgress": "Analyse en cours...",
       "deleteImage": "Supprimer l'image",
       "findMatchingOutfits": "Trouver des tenues assorties",
+      "nextImage": "Image suivante",
+      "previousImage": "Image précédente",
       "reanalyzeAndReplace": "Réanalyser et remplacer les tags IA",
       "reanalyzeWithAI": "Ré-analyser avec l'IA",
       "removeBackground": "Supprimer l'arrière-plan",
@@ -227,6 +303,14 @@
     },
     "type": "Type",
     "unrecognizedType": "L’IA a détecté « {value} », qui n’est pas un type pris en charge. Choisissez le type le plus proche ci-dessous ; vous pouvez garder « {value} » comme sous-type.",
+    "usage": {
+      "empty": "Dans aucune tenue ni combinaison pour l'instant.",
+      "loadFailed": "Impossible de charger tous les endroits où cet article est utilisé.",
+      "lookbook": "Lookbook",
+      "outfits": "Tenues ({count})",
+      "pairings": "Combinaisons ({count})",
+      "title": "Utilisé dans"
+    },
     "view": {
       "addedDate": "Ajouté le {date}",
       "aiAnalysis": "Analyse IA",
@@ -262,6 +346,7 @@
     "openInWardrobe": "Ouvrir dans la garde-robe"
   },
   "needsWash": "À laver",
+  "neverSuggested": "Jamais suggéré",
   "pageSize": "{count} par page",
   "search": "Rechercher des articles...",
   "sort": {
@@ -286,10 +371,7 @@
     "detecting": "Recherche des vêtements…",
     "errors": {
       "aiUnreachable": "Le service d'IA est injoignable. Réessayez, ou ajoutez un cadre pour chaque vêtement.",
-      "imageNotFound": "La photo de cet article est introuvable.",
       "rateLimited": "Trop d'essais en peu de temps. Attendez une minute, puis réessayez.",
-      "sourceArchived": "Cet article est déjà archivé, sa photo ne peut donc plus être divisée.",
-      "sourceBusy": "Cette photo est encore en cours de rotation ou de suppression de l'arrière-plan. Réessayez une fois l'opération terminée.",
       "visionDisabled": "La détection automatique des vêtements est désactivée. Ajoutez un cadre pour chaque vêtement."
     },
     "hint": "Faites glisser un cadre pour le déplacer, ou un coin pour le redimensionner.",

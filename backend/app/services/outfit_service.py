@@ -1,16 +1,18 @@
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
 from typing import TypeVar
 from uuid import UUID
 
-from fastapi import HTTPException, status
-from sqlalchemy import Select, and_, func, or_, select
+from fastapi import status
+from sqlalchemy import ColumnElement, Select, Subquery, and_, exists, func, or_, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem
 from app.models.outfit import (
+    PAIRING_SOURCE_CLAUSE,
     FamilyOutfitRating,
     Outfit,
     OutfitItem,
@@ -19,6 +21,13 @@ from app.models.outfit import (
     UserFeedback,
 )
 from app.models.user import User
+from app.schemas.outfit import ALL_SEASON
+from app.utils.errors import CodedHTTPException
+
+
+class OutfitSort(StrEnum):
+    least_worn = "least_worn"
+    worn_longest_ago = "worn_longest_ago"
 
 
 @dataclass
@@ -33,14 +42,27 @@ class OutfitListFilters:
     is_replacement: bool | None = None
     has_source_item: bool | None = None
     worn: bool | None = None
+    not_worn: bool | None = None
     item_type: str | None = None
     family_member_view: bool = False
     search: str | None = None
     occasions: list[str] | None = None
     cloned_from_outfit_id: UUID | None = None
+    item_id: UUID | None = None
+    is_pairing: bool | None = None
+    season: str | None = None
+    sort_by: OutfitSort | None = None
 
 
 E = TypeVar("E", bound=StrEnum)
+
+
+def _worn_feedback() -> ColumnElement[bool]:
+    return and_(UserFeedback.worn_at.is_not(None), UserFeedback.actually_worn.is_not(False))
+
+
+def worn_outfit_clause() -> ColumnElement[bool]:
+    return Outfit.feedback.has(_worn_feedback())
 
 
 def parse_enum_csv(raw: str, enum_type: type[E]) -> tuple[list[E], list[str]]:
@@ -55,6 +77,49 @@ def parse_enum_csv(raw: str, enum_type: type[E]) -> tuple[list[E], list[str]]:
         except ValueError:
             unknown.append(token)
     return parsed, unknown
+
+
+@dataclass(frozen=True)
+class WearStats:
+    count: int = 0
+    last_worn_at: date | None = None
+
+
+def _wears() -> Subquery:
+    # An outfit's wears are its own worn record plus the worn copies made from it by wear-today.
+    own = (
+        select(Outfit.id.label("outfit_id"), UserFeedback.worn_at)
+        .join(UserFeedback, UserFeedback.outfit_id == Outfit.id)
+        .where(_worn_feedback())
+    )
+    copies = (
+        select(Outfit.cloned_from_outfit_id.label("outfit_id"), UserFeedback.worn_at)
+        .join(UserFeedback, UserFeedback.outfit_id == Outfit.id)
+        .where(
+            Outfit.cloned_from_outfit_id.is_not(None),
+            Outfit.scheduled_for.is_not(None),
+            _worn_feedback(),
+        )
+    )
+    return union_all(own, copies).subquery("wears")
+
+
+def _wear_aggregates(wears: Subquery):
+    return func.count(), func.max(wears.c.worn_at)
+
+
+def _order_clauses(sort: OutfitSort | None) -> list:
+    default = [Outfit.created_at.desc(), Outfit.id.asc()]
+    if sort is None:
+        return default
+    wears = _wears()
+    count, last_worn_at = _wear_aggregates(wears)
+    belongs_to_outfit = wears.c.outfit_id == Outfit.id
+    wear_count = select(count).where(belongs_to_outfit).scalar_subquery()
+    last_worn = select(last_worn_at).where(belongs_to_outfit).scalar_subquery()
+    if sort is OutfitSort.least_worn:
+        return [wear_count.asc(), last_worn.asc().nulls_first(), *default]
+    return [last_worn.asc().nulls_first(), *default]
 
 
 def _escape_like(term: str) -> str:
@@ -72,9 +137,8 @@ class OutfitService:
         outfit = result.scalar_one_or_none()
 
         if not outfit:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail={"message": "Outfit not found", "error_code": "OUTFIT_NOT_FOUND"},
+            raise CodedHTTPException(
+                status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
             )
 
         outfit.status = new_status
@@ -137,13 +201,13 @@ class OutfitService:
             clauses.append(Outfit.source_item_id.is_(None))
 
         if filters.worn is not None:
-            worn = Outfit.feedback.has(
-                and_(
-                    UserFeedback.worn_at.is_not(None),
-                    UserFeedback.actually_worn.is_not(False),
-                )
-            )
+            worn = worn_outfit_clause()
             clauses.append(worn if filters.worn else ~worn)
+
+        if filters.not_worn is not None:
+            wears = _wears()
+            ever_worn = exists().where(wears.c.outfit_id == Outfit.id)
+            clauses.append(~ever_worn if filters.not_worn else ever_worn)
 
         if filters.item_type:
             clauses.append(Outfit.source_item.has(ClothingItem.type == filters.item_type))
@@ -162,6 +226,17 @@ class OutfitService:
 
         if filters.cloned_from_outfit_id is not None:
             clauses.append(Outfit.cloned_from_outfit_id == filters.cloned_from_outfit_id)
+
+        if filters.item_id is not None:
+            clauses.append(Outfit.items.any(OutfitItem.item_id == filters.item_id))
+
+        if filters.season is not None:
+            clauses.append(Outfit.seasons.overlap([filters.season, ALL_SEASON]))
+
+        if filters.is_pairing is True:
+            clauses.append(PAIRING_SOURCE_CLAUSE)
+        elif filters.is_pairing is False:
+            clauses.append(~PAIRING_SOURCE_CLAUSE)
 
         return clauses
 
@@ -203,7 +278,7 @@ class OutfitService:
                 selectinload(Outfit.feedback),
                 selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
             )
-            .order_by(Outfit.created_at.desc(), Outfit.id.asc())
+            .order_by(*_order_clauses(filters.sort_by))
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
@@ -212,22 +287,34 @@ class OutfitService:
         outfits = list(result.scalars().all())
         return outfits, total
 
+    async def get_wear_stats(self, outfit_ids: Iterable[UUID]) -> dict[UUID, WearStats]:
+        ids = list(dict.fromkeys(outfit_ids))
+        if not ids:
+            return {}
+        wears = _wears()
+        result = await self.db.execute(
+            select(wears.c.outfit_id, *_wear_aggregates(wears))
+            .where(wears.c.outfit_id.in_(ids))
+            .group_by(wears.c.outfit_id)
+        )
+        stats = {outfit_id: WearStats() for outfit_id in ids}
+        for outfit_id, count, last_worn_at in result.all():
+            stats[outfit_id] = WearStats(count=count, last_worn_at=last_worn_at)
+        return stats
+
     async def verify_family_access(self, current_user: User, family_member_id: UUID) -> UUID:
         if not current_user.family_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={
-                    "message": "You must be in a family to view family member outfits",
-                    "error_code": "NOT_IN_FAMILY",
-                },
+            raise CodedHTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "NOT_IN_FAMILY",
+                "You must be in a family to view family member outfits",
             )
         member_result = await self.db.execute(
             select(User).where(User.id == family_member_id, User.is_active == True)  # noqa: E712
         )
         member = member_result.scalar_one_or_none()
         if not member or member.family_id != current_user.family_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="User is not in your family",
+            raise CodedHTTPException(
+                status.HTTP_403_FORBIDDEN, "MEMBER_NOT_IN_FAMILY", "User is not in your family"
             )
         return family_member_id

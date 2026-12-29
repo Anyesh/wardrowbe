@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validat
 from app.models.item import ItemStatus, ProcessingKind, TaggingStatus
 from app.schemas.color import ColorList, ColorName
 from app.schemas.outfit import Occasion
+from app.utils.errors import ErrorParams
 from app.utils.garment_vocabulary import DEFAULT_WASH_INTERVALS
 from app.utils.signed_urls import sign_image_url, sign_optional
 
@@ -66,6 +67,22 @@ class ItemUpdate(BaseModel):
     wash_interval: int | None = None
 
 
+class FailureReason(NamedTuple):
+    error: str | None
+    code: str | None
+    params: ErrorParams | None
+
+
+def failure_reason(raw: Any) -> FailureReason:
+    if not isinstance(raw, dict):
+        return FailureReason(None, None, None)
+    code = raw.get("error_code") or None
+    params = raw.get("error_params")
+    if code is not None and not isinstance(params, dict):
+        params = {}
+    return FailureReason(raw.get("error") or None, code, params if code else None)
+
+
 class ItemResponse(ItemBase):
     model_config = ConfigDict(from_attributes=True)
 
@@ -85,12 +102,19 @@ class ItemResponse(ItemBase):
             # Same idea for a type the model named but the vocabulary rejected:
             # lets the UI say "detected 'culottes', not a supported type" rather
             # than a bare "unknown".
-            for src, dest in (("error", "ai_error"), ("unrecognized_type", "ai_unrecognized_type")):
-                if raw.get(src):
+            error, code, params = failure_reason(raw)
+            lifted = {
+                "ai_error": error,
+                "ai_error_code": code,
+                "ai_error_params": params,
+                "ai_unrecognized_type": raw.get("unrecognized_type") or None,
+            }
+            for dest, value in lifted.items():
+                if value is not None:
                     if isinstance(data, dict):
-                        data[dest] = raw[src]
+                        data[dest] = value
                     else:
-                        setattr(data, dest, raw[src])
+                        setattr(data, dest, value)
         return data
 
     id: UUID
@@ -112,6 +136,8 @@ class ItemResponse(ItemBase):
     ai_confidence: Decimal | None = None
     ai_description: str | None = None
     ai_error: str | None = None
+    ai_error_code: str | None = None
+    ai_error_params: ErrorParams | None = None
     ai_unrecognized_type: str | None = None
     ai_started_at: datetime | None = None
     processing_kind: ProcessingKind | None = None
@@ -178,6 +204,8 @@ class AnalysisFailure(BaseModel):
     name: str | None = None
     type: str
     error: str | None = None
+    error_code: str | None = None
+    error_params: ErrorParams | None = None
     failed_at: datetime | None = None
 
 
@@ -285,6 +313,30 @@ class BulkSelectionRequest(BaseModel):
             raise ValueError("Either item_ids or select_all=True must be provided")
         if self.select_all and self.item_ids:
             raise ValueError("Cannot use both item_ids and select_all")
+
+
+class ItemExportRequest(BaseModel):
+    """Which items to export, chosen the way the wardrobe page selects them.
+
+    item_ids exports exactly those items. Without it, every item matching filters is
+    exported, less excluded_ids, which is how "select all" on a filtered page is sent.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    format: Literal["skill", "json"] = "skill"
+    include_profile: bool = True
+    # The export cap is enforced by the service, so an oversized list gets the coded
+    # EXPORT_TOO_LARGE error rather than a bare validation error.
+    item_ids: list[UUID] | None = Field(default=None, min_length=1)
+    filters: BulkFilters | None = None
+    excluded_ids: list[UUID] | None = None
+
+    @model_validator(mode="after")
+    def _one_selection_mode(self) -> "ItemExportRequest":
+        if self.item_ids is not None and (self.filters is not None or self.excluded_ids):
+            raise ValueError("Send either item_ids, or filters with excluded_ids, not both")
+        return self
 
 
 class BulkBatchResponse(BaseModel):
@@ -395,6 +447,11 @@ class RemoveBackgroundRequest(BaseModel):
         pattern=r"^#[0-9A-Fa-f]{6}$",
         description="Hex color for the replacement background",
     )
+
+
+class RemoveBackgroundQueuedResponse(BaseModel):
+    status: Literal["queued"] = "queued"
+    job_id: str
 
 
 class LogWashRequest(BaseModel):

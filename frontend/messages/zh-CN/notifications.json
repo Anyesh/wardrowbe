@@ -7,6 +7,7 @@
     "channelDisabled": "渠道已禁用",
     "channelEnabled": "渠道已启用",
     "channelType": "渠道类型",
+    "deleteChannel": "删除通知渠道",
     "deleteConfirm": {
       "description": "这将移除此通知渠道并停止通过它发送的所有通知。",
       "title": "删除通知渠道？"
@@ -69,11 +70,13 @@
   "schedule": {
     "addFailed": "添加时间表失败",
     "addSchedule": "添加时间表",
+    "aiOff": "此服务器已关闭用于挑选这些穿搭的内置 AI，因此在重新开启之前，这些时间表不会发送任何内容。",
     "dayLabel": "日",
     "deleteConfirm": {
       "description": "这将移除此推送时间表。",
       "title": "删除时间表？"
     },
+    "deleteSchedule": "删除时间表",
     "description": "设置每天接收穿搭推荐的时间",
     "dialogDescription": "设置您希望收到穿搭推荐的时间。",
     "noSchedules": "尚未配置时间表",

@@ -38,7 +38,9 @@
   "inviteCode": "Código de invitación",
   "inviteCodeExample": "p. ej., ABC123XY",
   "inviteCodeSection": {
+    "copyCode": "Copiar código de invitación",
     "description": "Comparte este código para que otras personas se unan a la familia",
+    "regenerateCode": "Generar un nuevo código de invitación",
     "title": "Código de invitación"
   },
   "inviteEmailPlaceholder": "correo@ejemplo.com",
@@ -55,9 +57,11 @@
       "description": "¿Seguro que quieres quitar a {name} de la familia?",
       "title": "¿Quitar a este miembro?"
     },
+    "removeMember": "Expulsar a {name}",
     "title": "Miembros"
   },
   "pendingInvites": {
+    "cancelInvite": "Cancelar la invitación de {email}",
     "description": "Invitaciones que todavía no se han aceptado",
     "expires": "Caduca el {date}",
     "title": "Invitaciones pendientes"
@@ -68,6 +72,7 @@
     "ratingSubmitted": "¡Valoración enviada!",
     "ratingUpdated": "¡Valoración actualizada!",
     "removeError": "No se ha podido eliminar la valoración",
+    "removeRating": "Quitar tu valoración",
     "selectRating": "Elige una valoración",
     "submitError": "No se ha podido enviar la valoración",
     "submitRating": "Enviar valoración",

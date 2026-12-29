@@ -1,0 +1,69 @@
+{
+  "insightColorHeavy": "Gardırobunda {color} ağırlıkta ({percent}). Biraz çeşit katmayı düşün!",
+  "insightGreatTaste": "Zevkin harika! Önerilerin {percent} kadarını kabul ediyorsun.",
+  "insightLimitedColors": "Gardırobunda renk çeşidi az. Yeni renkler dene!",
+  "insightManyRejections": "Önerilerin çoğunu reddediyorsun. Tarz tercihlerini güncellemeyi düşün.",
+  "insightMoreBottomsThanTops": "Altların üstlerinden fazla. Birkaç gömlek eklemeyi düşün!",
+  "insightMoreTopsThanBottoms": "Üstlerin altlarından çok daha fazla. Pantolon ya da etek eklemeyi düşün!",
+  "insightMostlyLayers": "Üstlerinin çoğu hırka ve yelek gibi katmanlar. Altına giyecek birkaç temel parça ekle!",
+  "insightNeverWorn": "{count, plural, one {Hiç giymediğin # parça var. Onu bir kombine katmayı dene!} other {Hiç giymediğin # parça var. Onları kombinlere katmayı dene!}}",
+  "insightNoOutfitsThisWeek": "Bu hafta hiç kombin oluşturmadın. Bir öneri almayı dene!",
+  "insightStartAdding": "Gardırobuna birkaç parça ekleyerek başla!",
+  "insights": {
+    "acceptanceTrend": {
+      "description": "Önerilere zaman içinde nasıl yanıt verdiğin",
+      "title": "Kabul Oranı Eğilimi"
+    },
+    "colorDistribution": {
+      "description": "Gardırobundaki en yaygın renkler",
+      "noData": "Henüz renk verisi yok",
+      "title": "Renk Dağılımı"
+    },
+    "itemTypes": {
+      "description": "Kıyafet türüne göre dağılım",
+      "noData": "Henüz parça yok",
+      "title": "Parça Türleri"
+    },
+    "leastWorn": {
+      "description": "Bunları giymeyi düşün",
+      "noData": "Takibe devam!",
+      "title": "En Az Giyilenler"
+    },
+    "mostWorn": {
+      "description": "Favorilerin",
+      "noData": "Kombinlerini takip etmeye başla!",
+      "title": "En Çok Giyilenler"
+    },
+    "neverWorn": {
+      "description": "Bunları denemenin zamanı geldi mi?",
+      "noData": "Tüm parçalar giyildi!",
+      "title": "Hiç Giyilmeyenler"
+    },
+    "title": "Öngörüler"
+  },
+  "loadError": "İstatistikler yüklenemedi. Lütfen tekrar dene.",
+  "percent": "%{value}",
+  "stats": {
+    "acceptanceRate": {
+      "description": "kabul edilen öneri oranı",
+      "title": "Kabul Oranı"
+    },
+    "avgRating": "Ort. puan: {rating}/5",
+    "outfitsGenerated": {
+      "description": "bu hafta {count}",
+      "title": "Oluşturulan Kombinler"
+    },
+    "totalItems": {
+      "description": "{count} tanesi giymeye hazır",
+      "title": "Toplam Parça"
+    },
+    "totalWears": {
+      "description": "Kombinlerini takip et",
+      "noData": "Henüz veri yok",
+      "title": "Toplam Giyim"
+    }
+  },
+  "subtitle": "Gardırop öngörülerin ve istatistiklerin",
+  "title": "İstatistikler",
+  "wearCount": "{count} kez"
+}

@@ -26,7 +26,9 @@ import {
   isNetworkLocationFallbackEnabled,
   LOCATION_NAME_MAX_LENGTH,
   resolveNetworkLocation,
+  geolocationFailureKey,
 } from '@/lib/location';
+import { translateCode, useDescribeError, type ErrorTranslator } from '@/lib/errors';
 import { Preferences, StyleProfile, AIEndpoint } from '@/lib/types';
 import { useClothingColors, useOccasionOptions } from '@/lib/hooks/use-translated-constants';
 import { toF, toCelsius } from '@/lib/temperature';
@@ -175,6 +177,8 @@ export default function SettingsPage() {
   const aiUiEnabled = useAiUiEnabled();
   const tc = useTranslations('common');
   const tConst = useTranslations('constants');
+  const te = useTranslations('errors') as unknown as ErrorTranslator;
+  const describeError = useDescribeError();
   const { data: session } = useSession();
   const { data: preferences, isLoading } = usePreferences();
   const { data: userProfile, isLoading: isLoadingProfile } = useUserProfile();
@@ -187,6 +191,8 @@ export default function SettingsPage() {
   const occasions = useOccasionOptions([formData.default_occasion, preferences?.default_occasion]);
   const [hasChanges, setHasChanges] = useState(false);
   const [endpointTests, setEndpointTests] = useState<Record<number, EndpointTestResult>>({});
+  const endpointName = (endpoint: AIEndpoint, index: number) =>
+    endpoint.name || t('aiEndpoints.fallbackName', { number: index + 1 });
 
   // Location and timezone state
   const [locationName, setLocationName] = useState('');
@@ -240,11 +246,7 @@ export default function SettingsPage() {
     });
 
     if (!response.ok) {
-      throw new Error(
-        t('location.errors.networkLookupFailed', {
-          status: `${response.status}${response.statusText ? ` ${response.statusText}` : ''}`,
-        })
-      );
+      throw new Error(`Network location lookup failed (${response.status})`);
     }
 
     const data = await response.json();
@@ -260,20 +262,8 @@ export default function SettingsPage() {
     return resolved;
   };
 
-  const describeGeolocationFailure = (error: GeolocationPositionError): string => {
-    switch (error.code) {
-      case error.PERMISSION_DENIED:
-        return t('location.errors.geolocationDenied');
-      case error.POSITION_UNAVAILABLE:
-        return t('location.errors.geolocationUnavailable');
-      case error.TIMEOUT:
-        return t('location.errors.geolocationTimeout');
-      default:
-        return error.message
-          ? t('location.errors.geolocationFailed', { message: error.message })
-          : t('location.errors.geolocationFailedGeneric');
-    }
-  };
+  const describeGeolocationFailure = (error: GeolocationPositionError): string =>
+    t(`location.errors.${geolocationFailureKey(error.code)}`);
 
   const handleGetCurrentLocation = () => {
     setIsGettingLocation(true);
@@ -312,11 +302,8 @@ export default function SettingsPage() {
             ? t('location.approximateDetectedWithReason', { reason })
             : t('location.approximateDetected')
         );
-      } catch (fallbackError) {
-        const fallbackMessage = fallbackError instanceof Error
-          ? fallbackError.message
-          : t('location.errors.unableToDetect');
-        toast.error(fallbackMessage);
+      } catch {
+        toast.error(t('location.errors.unableToDetect'));
       } finally {
         setIsGettingLocation(false);
       }
@@ -371,8 +358,8 @@ export default function SettingsPage() {
         timezone: timezone,
       });
       toast.success(t('location.saved'));
-    } catch {
-      toast.error(t('location.errors.saveFailed'));
+    } catch (error) {
+      toast.error(describeError(error, t('location.errors.saveFailed')));
     }
   };
 
@@ -451,8 +438,8 @@ export default function SettingsPage() {
       });
       setMeasurementsDirty(false);
       toast.success(t('body.saved'));
-    } catch {
-      toast.error(t('body.saveError'));
+    } catch (error) {
+      toast.error(describeError(error, t('body.saveError')));
     }
   };
 
@@ -467,13 +454,15 @@ export default function SettingsPage() {
           models: result.available_models,
           visionModels: result.vision_models,
           textModels: result.text_models,
-          error: result.error,
+          error: result.error_code
+            ? (translateCode(result.error_code, result.params, te) ?? t('aiEndpoints.testFailed'))
+            : undefined,
         },
       }));
     } catch (error) {
       setEndpointTests((prev) => ({
         ...prev,
-        [index]: { status: 'error', error: t('aiEndpoints.testFailed') },
+        [index]: { status: 'error', error: describeError(error, t('aiEndpoints.testFailed')) },
       }));
     }
   };
@@ -1057,6 +1046,7 @@ export default function SettingsPage() {
                                   [updated[index - 1], updated[index]] = [updated[index], updated[index - 1]];
                                   updateField('ai_endpoints', updated);
                                 }}
+                                aria-label={t('aiEndpoints.moveUp', { name: endpointName(endpoint, index) })}
                               >
                                 <ChevronUp className="h-3 w-3" />
                               </Button>
@@ -1070,12 +1060,13 @@ export default function SettingsPage() {
                                   [updated[index], updated[index + 1]] = [updated[index + 1], updated[index]];
                                   updateField('ai_endpoints', updated);
                                 }}
+                                aria-label={t('aiEndpoints.moveDown', { name: endpointName(endpoint, index) })}
                               >
                                 <ChevronDown className="h-3 w-3" />
                               </Button>
                             </div>
                             <span className="font-medium text-sm truncate">
-                              {endpoint.name || `Endpoint ${index + 1}`}
+                              {endpointName(endpoint, index)}
                             </span>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
@@ -1100,6 +1091,7 @@ export default function SettingsPage() {
                                   return newTests;
                                 });
                               }}
+                              aria-label={t('aiEndpoints.removeEndpoint', { name: endpointName(endpoint, index) })}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>

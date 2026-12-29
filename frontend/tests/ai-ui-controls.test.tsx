@@ -11,10 +11,10 @@ import { queryKeys } from '@/lib/hooks/query-keys'
 import type { StudioItem } from '@/lib/studio/editor-state'
 import type { Item } from '@/lib/types'
 
-vi.mock('@/lib/api', () => ({
+vi.mock('@/lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api')>()),
   api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   setAccessToken: vi.fn(),
-  getErrorMessage: (error: unknown) => String(error),
 }))
 vi.mock('@/components/outfits/outfit-card', () => ({ OutfitCard: () => null }))
 
@@ -84,6 +84,8 @@ describe.each([true, false])('AI controls with ai_ui_enabled=%s', (aiUiEnabled) 
         occasion="casual"
         onNameChange={() => {}}
         onOccasionChange={() => {}}
+        seasons={[]}
+        onSeasonToggle={() => {}}
         onAiMerge={() => {}}
       />,
       aiUiEnabled

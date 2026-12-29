@@ -1,6 +1,7 @@
 {
   "actions": {
-    "addItem": "Añadir prenda"
+    "addItem": "Añadir prenda",
+    "export": "Exportar"
   },
   "addItem": {
     "brandInputPlaceholder": "p. ej., Zara",
@@ -20,6 +21,7 @@
       "imageCount": "{count, plural, one {# imagen seleccionada} other {# imágenes seleccionadas}}",
       "partial": "{success} subidas, {failed} fallidas",
       "queued": "{count, plural, one {# foto en cola para subir} other {# fotos en cola para subir}}",
+      "removeImage": "Quitar {name}",
       "resultFailed": "{count, plural, one {# prenda ha fallado} other {# prendas han fallado}}",
       "resultSuccess": "{success} de {total} subidas correctamente",
       "skipAi": "Omitir el análisis de la IA (se añaden con valores provisionales; edita los detalles después)",
@@ -39,6 +41,7 @@
     "notesPlaceholder": "Notas",
     "previewAlt": "Vista previa",
     "primaryColor": "Color principal",
+    "removePhoto": "Quitar foto",
     "selectPlaceholder": "Elegir…",
     "singleItem": "Una prenda",
     "submit": "Añadir prenda",
@@ -121,6 +124,7 @@
     "confirmTitleAll": "¿Eliminar {count, plural, one {la # prenda} other {las # prendas}}?"
   },
   "clearFilters": "Quitar filtros",
+  "filtersToggle": "{count, plural, =0 {Filtros} one {Filtros, # activo} other {Filtros, # activos}}",
   "colorEyedropper": {
     "buttonTitle": "Elegir color de la imagen",
     "description": "Pulsa en cualquier punto de la imagen para tomar una muestra de color",
@@ -146,13 +150,75 @@
     "loadFailed": "No se han podido cargar las prendas. Inténtalo de nuevo.",
     "noItemsFound": "No hay prendas que coincidan con los filtros."
   },
+  "exportDialog": {
+    "copied": "Copiado al portapapeles",
+    "copy": "Copiar",
+    "description": "Descarga tu ropa como archivo o como una skill que un asistente de IA puede usar para aconsejarte.",
+    "download": "Descargar",
+    "downloaded": "Se ha descargado {filename}",
+    "failed": "No se ha podido exportar tu armario. Inténtalo de nuevo.",
+    "format": "Formato",
+    "formats": {
+      "json": {
+        "description": "Todos los atributos, para scripts y otras aplicaciones.",
+        "name": "Datos JSON"
+      },
+      "markdown": {
+        "description": "Tu ropa agrupada por categorías, fácil de leer o de pegar en cualquier sitio.",
+        "name": "Catálogo Markdown"
+      },
+      "skill": {
+        "description": "Tu armario y reglas de estilo, listos para añadirlos como skill a un asistente de IA.",
+        "name": "Skill para asistentes de IA (SKILL.md)"
+      },
+      "text": {
+        "description": "Una línea por prenda.",
+        "name": "Texto sin formato"
+      }
+    },
+    "includeProfile": "Incluir mis preferencias de estilo y mis tallas",
+    "scope": "Prendas",
+    "scopeAll": "Todo lo que se muestra ({count})",
+    "scopeSelected": "{count, plural, one {# prenda seleccionada} other {# prendas seleccionadas}}",
+    "skillHowTo": "Añade SKILL.md como skill en un asistente de IA que las admita y pregúntale qué ponerte hoy.",
+    "title": "Exportar armario"
+  },
+  "exportFile": {
+    "byBrand": "de {brand}",
+    "kind": "{subtype} ({type})",
+    "labels": {
+      "color": "color: {value}",
+      "description": "Descripción: {value}",
+      "details": "Detalles: {value}",
+      "fit": "corte: {value}",
+      "formality": "formalidad: {value}",
+      "material": "material: {value}",
+      "notes": "Notas: {value}",
+      "pattern": "estampado: {value}",
+      "season": "temporada: {value}",
+      "style": "estilo: {value}"
+    },
+    "named": "«{name}»",
+    "sections": {
+      "accessories": "Accesorios ({count})",
+      "bottoms": "Partes de abajo ({count})",
+      "footwear": "Calzado ({count})",
+      "fullBody": "Cuerpo entero y trajes ({count})",
+      "other": "Otros ({count})",
+      "outerwear": "Prendas de abrigo ({count})",
+      "tops": "Partes de arriba ({count})"
+    },
+    "summary": "{count, plural, one {# prenda} other {# prendas}}, exportado el {date}",
+    "textLine": "{title}: {description}",
+    "title": "Armario",
+    "withColors": "{primary} (con {others})"
+  },
   "favorites": "Favoritas",
   "itemCount": "{count, plural, one {# prenda en tu armario} other {# prendas en tu armario}}",
   "itemDetail": {
     "actions": {
       "backgroundRemoveError": "No se ha podido quitar el fondo",
       "backgroundRemoved": "Fondo quitado",
-      "cancelEditing": "Cancelar la edición",
       "deleteConfirm": "¿Eliminar esta prenda?",
       "deleteDescription": "Se eliminará «{name}» de tu armario para siempre. Esta acción no se puede deshacer.",
       "deleteError": "No se ha podido eliminar la prenda",
@@ -166,6 +232,9 @@
       "imageReplaced": "Imagen sustituida",
       "imageRotateError": "No se ha podido girar la imagen",
       "imageRotated": "Imagen girada",
+      "imageAddedHint": "Vuelve a analizarla para que la IA también tenga en cuenta la foto nueva.",
+      "imageAddedBusyHint": "Esta prenda todavía se está procesando, así que la IA podría no ver la foto nueva. Vuelve a analizarla cuando termine.",
+      "reanalyze": "Volver a analizar",
       "markWashed": "Marcar como lavada",
       "originalRestoreError": "No se ha podido restaurar la imagen original",
       "originalRestored": "Imagen original restaurada",
@@ -174,10 +243,16 @@
       "logWear": "Registrar uso",
       "wearLogged": "Uso registrado",
       "wearLogError": "No se ha podido registrar el uso",
-      "washed": "Prenda marcada como lavada"
+      "washed": "Prenda marcada como lavada",
+      "logEarlierWear": "Registrar un uso en una fecha anterior"
     },
     "brand": "Marca",
     "name": "Nombre",
+    "neverSuggest": {
+      "error": "No se ha podido cambiar este ajuste",
+      "helper": "Se queda en tu armario, pero la IA no la usará en sugerencias de conjuntos ni en combinaciones. Útil para ropa interior, calcetines o prendas gastadas.",
+      "label": "No sugerir en conjuntos"
+    },
     "notes": "Notas",
     "placeholders": {
       "additionalNotes": "Notas adicionales…",
@@ -199,7 +274,6 @@
       "fit": "Corte",
       "formality": "Formalidad",
       "hint": "Corrige lo que la IA haya fallado. Tus cambios se conservan si la prenda se vuelve a analizar.",
-      "invalidValue": "Una etiqueta tiene un valor que no está en la lista. Elígelo otra vez y guarda.",
       "material": "Material",
       "none": "Ninguno",
       "pattern": "Estampado",
@@ -213,6 +287,8 @@
       "analysisInProgress": "Análisis en curso…",
       "deleteImage": "Eliminar imagen",
       "findMatchingOutfits": "Buscar conjuntos que combinen",
+      "nextImage": "Imagen siguiente",
+      "previousImage": "Imagen anterior",
       "reanalyzeAndReplace": "Volver a analizar y sustituir etiquetas de la IA",
       "reanalyzeWithAI": "Volver a analizar con la IA",
       "removeBackground": "Quitar el fondo",
@@ -227,6 +303,14 @@
     },
     "type": "Tipo",
     "unrecognizedType": "La IA ha detectado «{value}», que no es un tipo admitido. Elige abajo el tipo más cercano; puedes dejar «{value}» como subtipo.",
+    "usage": {
+      "empty": "Todavía no está en ningún conjunto ni combinación.",
+      "loadFailed": "No se ha podido cargar todo lo que usa esta prenda.",
+      "lookbook": "Lookbook",
+      "outfits": "Conjuntos ({count})",
+      "pairings": "Combinaciones ({count})",
+      "title": "Se usa en"
+    },
     "view": {
       "addedDate": "Añadida el {date}",
       "aiAnalysis": "Análisis de la IA",
@@ -262,6 +346,7 @@
     "openInWardrobe": "Abrir en el armario"
   },
   "needsWash": "Necesita lavado",
+  "neverSuggested": "Nunca se sugiere",
   "pageSize": "{count} por página",
   "search": "Buscar prendas…",
   "sort": {
@@ -286,10 +371,7 @@
     "detecting": "Buscando prendas…",
     "errors": {
       "aiUnreachable": "No se ha podido contactar con el servicio de IA. Vuelve a intentarlo o añade un recuadro por cada prenda.",
-      "imageNotFound": "No se ha encontrado la foto de esta prenda.",
       "rateLimited": "Demasiados intentos en poco tiempo. Espera un minuto y vuelve a intentarlo.",
-      "sourceArchived": "Esta prenda ya está archivada, así que su foto no se puede volver a dividir.",
-      "sourceBusy": "Esta foto sigue girándose o quitándose el fondo. Vuelve a intentarlo cuando termine.",
       "visionDisabled": "La detección automática de prendas está desactivada. Añade un recuadro por cada prenda."
     },
     "hint": "Arrastra un recuadro para moverlo o una esquina para cambiar su tamaño.",

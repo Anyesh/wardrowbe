@@ -34,7 +34,8 @@
     "rejected": "Rechazado",
     "sent": "Enviado",
     "skipped": "Omitido",
-    "viewed": "Visto"
+    "viewed": "Visto",
+    "worn": "Usado"
   },
   "subtitle": "Consulta tus recomendaciones de conjuntos anteriores",
   "title": "Historial"

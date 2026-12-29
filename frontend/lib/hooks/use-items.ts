@@ -1,19 +1,40 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueries, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
-import { api, API_BASE_PATH, getAccessToken, ApiError, NetworkError } from '@/lib/api';
+import {
+  api,
+  API_BASE_PATH,
+  getAccessToken,
+  ApiError,
+  type ApiErrorParams,
+  NetworkError,
+  apiErrorFromBody,
+  networkErrorNow,
+} from '@/lib/api';
+import { networkErrorCode } from '@/lib/errors';
 import { useSetTokenIfAvailable, applySessionToken } from '@/lib/hooks/use-session-token';
-import { Item, ItemListResponse, ItemFilter, WashHistoryEntry, ItemImage, TaggingProgress } from '@/lib/types';
+import {
+  Item,
+  ItemListResponse,
+  ItemFilter,
+  WashHistoryEntry,
+  ItemImage,
+  RemoveBackgroundQueuedResponse,
+  TaggingProgress,
+} from '@/lib/types';
 import { applyItemEdits, type ItemEdits } from '@/lib/tag-edits';
 import { chunkArray } from '@/lib/utils';
 import { enqueueFiles } from '@/lib/upload-queue';
 import { startDrain } from '@/lib/upload-manager';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import {
+  invalidateDeletedItemCaches,
   invalidateItemCaches,
+  invalidateItemListCaches,
   invalidateItemWearCaches,
+  invalidateItemPhotoViews,
   invalidatePrimaryImageQueries,
 } from '@/lib/hooks/cache-invalidation';
 import { processingPollInterval } from '@/lib/hooks/query-timing';
@@ -92,6 +113,22 @@ export function useItemPages(filters: ItemFilter, pageCount: number, pageSize = 
   });
 }
 
+export function usePhotoJobRefresh(items: Item[] | undefined) {
+  const queryClient = useQueryClient();
+  const runningPhotoJobs = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!items) return;
+    const finished = items.some(
+      (item) => item.status !== 'processing' && runningPhotoJobs.current.has(item.id)
+    );
+    runningPhotoJobs.current = new Set(
+      items.filter((item) => item.status === 'processing' && item.processing_kind).map((item) => item.id)
+    );
+    if (finished) invalidateItemPhotoViews(queryClient);
+  }, [items, queryClient]);
+}
+
 export function useTaggingProgress() {
   const { status } = useSession();
   useSetTokenIfAvailable();
@@ -116,6 +153,8 @@ export function useItem(itemId: string) {
     queryKey: queryKeys.item(itemId),
     queryFn: () => api.get<Item>(`/items/${itemId}`),
     enabled: !!itemId && status !== 'loading',
+    refetchInterval: (query) =>
+      query.state.data?.status === 'processing' ? processingPollInterval(true) : false,
   });
 }
 
@@ -141,25 +180,18 @@ export function useCreateItem() {
           headers,
         });
       } catch {
-        if (!navigator.onLine) {
-          throw new NetworkError('You appear to be offline. Please check your connection.');
-        }
-        throw new NetworkError('Unable to connect to server. Please try again.');
+        throw networkErrorNow();
       }
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new ApiError(
-          data.detail || 'Failed to create item',
-          response.status,
-          data
-        );
+        throw apiErrorFromBody(response.status, data);
       }
 
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
     },
   });
 }
@@ -230,10 +262,21 @@ export function useRemoveBackground() {
   return useMutation({
     mutationFn: async ({ id, bg_color }: { id: string; bg_color?: string }) => {
       applySessionToken(session);
-      return api.post<Item>(`/items/${id}/remove-background`, { bg_color: bg_color ?? '#FFFFFF' });
+      return api.post<RemoveBackgroundQueuedResponse>(`/items/${id}/remove-background`, {
+        bg_color: bg_color ?? '#FFFFFF',
+      });
     },
-    onSuccess: (_, variables) => {
-      invalidatePrimaryImageQueries(queryClient, variables.id);
+    // The photo only changes when the image worker finishes; the caller refreshes image queries then.
+    onSuccess: (_, { id }) => {
+      const markQueued = (item: Item): Item =>
+        item.id === id
+          ? { ...item, status: 'processing', processing_kind: 'background_removal' }
+          : item;
+      queryClient.setQueriesData({ queryKey: queryKeys.items.all }, (old: ItemListResponse | undefined) =>
+        old?.items ? { ...old, items: old.items.map(markQueued) } : old
+      );
+      queryClient.setQueryData<Item>(queryKeys.item(id), (old) => old && markQueued(old));
+      invalidateItemCaches(queryClient, id);
     },
   });
 }
@@ -273,11 +316,13 @@ export function useReplaceItemImage() {
         body: formData,
         credentials: 'include',
         headers,
+      }).catch(() => {
+        throw networkErrorNow();
       });
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new ApiError(data.detail || 'Failed to replace image', response.status, data);
+        throw apiErrorFromBody(response.status, data);
       }
 
       return response.json() as Promise<Item>;
@@ -325,9 +370,7 @@ export function useDeleteItem() {
       }
     },
     onSettled: () => {
-      // Refetch to ensure consistency
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.itemTypes });
+      invalidateDeletedItemCaches(queryClient);
     },
   });
 }
@@ -341,8 +384,8 @@ export function useArchiveItem() {
       applySessionToken(session);
       return api.post<Item>(`/items/${id}/archive`, { reason });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+    onSuccess: (_, { id }) => {
+      invalidateItemCaches(queryClient, id);
     },
   });
 }
@@ -390,8 +433,7 @@ export function useLogWash() {
       return api.post<Item>(`/items/${id}/wash`, { washed_at, method, notes });
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.item(variables.id) });
+      invalidateItemCaches(queryClient, variables.id);
       queryClient.invalidateQueries({ queryKey: queryKeys.washHistory(variables.id) });
     },
   });
@@ -476,11 +518,13 @@ export function useAddItemImage() {
         body: formData,
         credentials: 'include',
         headers,
+      }).catch(() => {
+        throw networkErrorNow();
       });
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new ApiError(data.detail || 'Failed to upload image', response.status, data);
+        throw apiErrorFromBody(response.status, data);
       }
 
       return response.json() as Promise<ItemImage>;
@@ -578,8 +622,8 @@ export function useReanalyzeItem() {
         `/items/${id}/analyze${replace ? '?replace=true' : ''}`
       );
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+    onSuccess: (_, target) => {
+      invalidateItemCaches(queryClient, typeof target === 'string' ? target : target.id);
     },
   });
 }
@@ -593,8 +637,8 @@ export function useCancelAnalysis() {
       applySessionToken(session);
       return api.post<Item>(`/items/${id}/cancel-analysis`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+    onSuccess: (_, id) => {
+      invalidateItemCaches(queryClient, id);
     },
   });
 }
@@ -606,11 +650,18 @@ export type BulkUploadErrorCode =
   | 'invalid_image'
   | 'processing_failed';
 
+// Set client-side when a whole request failed, so the dialog can translate it by code.
+export interface BulkUploadFailure {
+  code: string | null;
+  params?: ApiErrorParams;
+}
+
 export interface BulkUploadResult {
   filename: string;
   success: boolean;
   item?: Item;
   error?: string;
+  failure?: BulkUploadFailure;
   error_code?: BulkUploadErrorCode | null;
   duplicate?: boolean;
   existing_item_id?: string;
@@ -639,7 +690,10 @@ export interface BulkOperationParams {
   filters?: BulkItemFilters;
 }
 
-const BULK_ACTION_LIMIT_ERROR = /^Maximum (\d+) items per bulk action$/;
+function limitParam(params: Record<string, unknown>): number | null {
+  const { limit } = params;
+  return typeof limit === 'number' && Number.isFinite(limit) ? limit : null;
+}
 
 // The server's max_bulk_action_count is admin-tunable on a self-hosted install
 // and is not exposed to the client, so it is learned from the first rejection
@@ -647,9 +701,8 @@ const BULK_ACTION_LIMIT_ERROR = /^Maximum (\d+) items per bulk action$/;
 let learnedBulkActionLimit: number | null = null;
 
 function bulkActionLimitFrom(error: unknown): number | null {
-  if (!(error instanceof ApiError) || error.status !== 400) return null;
-  const match = error.message.match(BULK_ACTION_LIMIT_ERROR);
-  return match ? Number(match[1]) : null;
+  if (!(error instanceof ApiError) || error.code !== 'BULK_ACTION_LIMIT_EXCEEDED') return null;
+  return limitParam(error.params);
 }
 
 async function drainIdList<T extends BulkBatchResponse>(
@@ -741,9 +794,7 @@ export function useBulkDeleteItems() {
       }
     },
     onSettled: () => {
-      // Refetch to ensure consistency
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.itemTypes });
+      invalidateDeletedItemCaches(queryClient);
     },
   });
 }
@@ -820,8 +871,7 @@ export function useBulkReanalyzeItems() {
       }
     },
     onSettled: () => {
-      // Refetch to ensure consistency
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
     },
   });
 }
@@ -845,7 +895,7 @@ export function useBulkCancelAnalysis() {
       );
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
       queryClient.invalidateQueries({ queryKey: queryKeys.taggingProgress });
     },
   });
@@ -905,7 +955,7 @@ export function useBulkRotateItems() {
       }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
     },
   });
 }
@@ -985,8 +1035,7 @@ export function useBulkRemoveBackgroundItems() {
       }
     },
     onSettled: () => {
-      // Refetch to ensure consistency
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
     },
   });
 }
@@ -1018,31 +1067,21 @@ function uploadBulkItemsChunk(
           const response = JSON.parse(xhr.responseText) as BulkUploadResponse;
           resolve(response);
         } catch {
-          reject(new ApiError('Invalid response from server', xhr.status, {}));
+          reject(apiErrorFromBody(xhr.status, {}));
         }
       } else {
-        let errorMessage = 'Failed to upload items';
+        let errorData: unknown = {};
         try {
-          const errorData = JSON.parse(xhr.responseText);
-          errorMessage = errorData.detail || errorMessage;
-          reject(new ApiError(errorMessage, xhr.status, errorData));
+          errorData = JSON.parse(xhr.responseText);
         } catch {
-          reject(new ApiError(errorMessage, xhr.status, {}));
+          errorData = {};
         }
+        reject(apiErrorFromBody(xhr.status, errorData));
       }
     });
 
-    xhr.addEventListener('error', () => {
-      if (!navigator.onLine) {
-        reject(new NetworkError('You appear to be offline. Please check your connection.'));
-      } else {
-        reject(new NetworkError('Unable to connect to server. Please try again.'));
-      }
-    });
-
-    xhr.addEventListener('abort', () => {
-      reject(new NetworkError('Upload was cancelled.'));
-    });
+    xhr.addEventListener('error', () => reject(networkErrorNow()));
+    xhr.addEventListener('abort', () => reject(new NetworkError('unreachable')));
 
     xhr.open('POST', `${API_BASE_PATH}/items/bulk`);
     xhr.withCredentials = true;
@@ -1053,14 +1092,12 @@ function uploadBulkItemsChunk(
   });
 }
 
-// The backend's wording is matched verbatim; it is the fallback when
-// /health/features does not report the limit.
-const BULK_LIMIT_ERROR = /^Maximum (\d+) images per bulk upload$/;
-
-export function bulkUploadLimitFromDetail(detail: unknown): number | null {
-  if (typeof detail !== 'string') return null;
-  const match = detail.match(BULK_LIMIT_ERROR);
-  return match ? Number(match[1]) : null;
+// The fallback when /health/features does not report the limit.
+export function bulkUploadLimitFromBody(body: unknown): number | null {
+  if (!body || typeof body !== 'object') return null;
+  const { error_code: code, params } = body as { error_code?: unknown; params?: unknown };
+  if (code !== 'BULK_LIMIT_EXCEEDED' || !params || typeof params !== 'object') return null;
+  return limitParam(params as Record<string, unknown>);
 }
 
 // Same server-side cap upload-manager.ts's durable path works around: a
@@ -1078,8 +1115,8 @@ export async function uploadFilesWithinServerLimit(
     return await uploadBulkItemsChunk(files, skipAi, token, onProgress);
   } catch (error) {
     const limit =
-      error instanceof ApiError && error.status === 400
-        ? bulkUploadLimitFromDetail(error.message)
+      error instanceof ApiError && error.code === 'BULK_LIMIT_EXCEEDED'
+        ? limitParam(error.params)
         : null;
     if (limit && limit > 0 && limit < files.length) {
       const responses: BulkUploadResponse[] = [];
@@ -1163,11 +1200,14 @@ export function deriveQueueSummary(progress?: TaggingProgress): QueueSummary {
   };
 }
 
+function failureOf(error: unknown): BulkUploadFailure {
+  if (error instanceof ApiError) return { code: error.code, params: error.params };
+  if (error instanceof NetworkError) return { code: networkErrorCode(error.kind) };
+  return { code: null };
+}
+
 function failedChunkResponse(files: File[], error: unknown): BulkUploadResponse {
-  const message =
-    error instanceof ApiError || error instanceof NetworkError
-      ? error.message
-      : 'Failed to upload items';
+  const failure = failureOf(error);
   return {
     total: files.length,
     successful: 0,
@@ -1175,7 +1215,7 @@ function failedChunkResponse(files: File[], error: unknown): BulkUploadResponse 
     results: files.map((file) => ({
       filename: file.name,
       success: false,
-      error: message,
+      failure,
     })),
   };
 }
@@ -1240,7 +1280,7 @@ export function useBulkCreateItems() {
       setUploadProgress(0);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateItemListCaches(queryClient);
     },
     onSettled: () => {
       setUploadProgress(0);

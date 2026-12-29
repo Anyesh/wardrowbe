@@ -191,7 +191,10 @@
     "turtleneck": "Cuello vuelto",
     "v-neck": "Cuello de pico",
     "windbreaker": "Cortavientos",
-    "wrap": "Cruzado"
+    "wrap": "Cruzado",
+    "waistcoat": "Chaleco de traje",
+    "sweater-vest": "Chaleco de punto",
+    "puffer": "Plumífero"
   },
   "timezones": {
     "America/Chicago": "Hora central (EE. UU.)",

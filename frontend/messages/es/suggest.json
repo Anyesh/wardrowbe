@@ -70,7 +70,9 @@
       "title": "Valoraciones de la familia"
     },
     "imageRotated": "Imagen girada",
+    "nextItem": "Prenda siguiente",
     "noImage": "Sin imagen",
+    "previousItem": "Prenda anterior",
     "rotateFailed": "No se ha podido girar la imagen",
     "rotateLeft": "Girar a la izquierda",
     "rotateRight": "Girar a la derecha",

@@ -4,7 +4,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const post = vi.hoisted(() => vi.fn())
 const toast = vi.hoisted(() => ({ info: vi.fn(), success: vi.fn(), error: vi.fn() }))
 
-vi.mock('@/lib/api', () => ({ api: { post }, getErrorMessage: (_: unknown, fallback: string) => fallback }))
+vi.mock('@/lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api')>()),
+  api: { post },
+}))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@/lib/hooks/use-features', () => ({ useAiUiEnabled: () => true }))
 // The global next-intl mock drops the namespace and ICU values, so this one keeps both to
@@ -43,6 +46,8 @@ function assistWith(canvas: StudioItem[], suggested: StudioItem[]) {
       occasion="casual"
       onNameChange={vi.fn()}
       onOccasionChange={vi.fn()}
+      seasons={[]}
+      onSeasonToggle={vi.fn()}
       onAiMerge={vi.fn()}
     />
   )
@@ -79,5 +84,21 @@ describe('CanvasPanel', () => {
     render(<CanvasPanel items={[kimono]} onRemove={vi.fn()} />)
     expect(screen.getByText('constants.types.kimono')).toBeTruthy()
     expect(screen.queryByText('kimono')).toBeNull()
+  })
+
+  it('tells two garments of the same role apart for screen readers', () => {
+    render(
+      <CanvasPanel
+        items={[studioItem('1', 'shirt', 'Oxford'), studioItem('2', 'shirt')]}
+        onRemove={vi.fn()}
+      />
+    )
+    const names = screen
+      .getAllByRole('button', { pressed: false })
+      .map((button) => button.getAttribute('aria-label'))
+    expect(names).toEqual([
+      'outfits.canvas.selectItem {"role":"constants.roles.base_top","name":"Oxford"}',
+      'outfits.canvas.selectItem {"role":"constants.roles.base_top","name":"constants.types.shirt"}',
+    ])
   })
 })

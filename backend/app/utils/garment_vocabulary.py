@@ -13,6 +13,14 @@ ITEM_ROLE: dict[str, str] = {entry["value"]: entry["role"] for entry in _DATA["t
 WORN_ALONE_TYPES: frozenset[str] = frozenset(
     entry["value"] for entry in _DATA["types"] if entry.get("worn_alone")
 )
+# Tops that go over another top (a sweater over a tee) as well as being worn as the only top.
+LAYERABLE_TOP_TYPES: frozenset[str] = frozenset(
+    entry["value"] for entry in _DATA["types"] if entry.get("layerable")
+)
+# Suggestions rather than a closed set: subtype is free text, and the model may answer outside it.
+SUBTYPES: dict[str, tuple[str, ...]] = {
+    entry["value"]: tuple(entry["subtypes"]) for entry in _DATA["types"] if "subtypes" in entry
+}
 DEFAULT_WASH_INTERVALS: dict[str, int] = {
     entry["value"]: entry["wash_interval"] for entry in _DATA["types"]
 }
@@ -83,6 +91,10 @@ def types_for_role(role: str) -> list[str]:
 def render_tagging_prompt(template: str) -> str:
     return (
         template.replace("<<TYPES>>", ", ".join(TYPES))
+        .replace(
+            "<<SUBTYPES>>",
+            "\n".join(f"- {type_} → {', '.join(subtypes)}" for type_, subtypes in SUBTYPES.items()),
+        )
         .replace("<<MATERIALS>>", ", ".join(MATERIALS))
         .replace("<<FORMALITY>>", ", ".join(FORMALITY))
         .replace("<<COLORS>>", ", ".join(COLORS))
@@ -98,4 +110,5 @@ def render_outfit_prompt(template: str) -> str:
     # ITEM_ROLE so separates, one-piece and legwear lists stay in step with the vocabulary.
     for role in ROLES:
         template = template.replace(f"<<{role.upper()}_TYPES>>", ", ".join(types_for_role(role)))
-    return template
+    layerable = ", ".join(t for t in TYPES if t in LAYERABLE_TOP_TYPES)
+    return template.replace("<<LAYERABLE_TOP_TYPES>>", layerable)

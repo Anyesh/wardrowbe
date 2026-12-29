@@ -7,6 +7,7 @@
     "channelDisabled": "Canal desactivado",
     "channelEnabled": "Canal activado",
     "channelType": "Tipo de canal",
+    "deleteChannel": "Eliminar canal",
     "deleteConfirm": {
       "description": "Se eliminará este canal de avisos y dejarán de enviarse notificaciones por él.",
       "title": "¿Eliminar el canal de avisos?"
@@ -69,11 +70,13 @@
   "schedule": {
     "addFailed": "No se ha podido añadir el horario",
     "addSchedule": "Añadir horario",
+    "aiOff": "La IA integrada que elige estos conjuntos está desactivada en este servidor, así que estas programaciones no enviarán nada hasta que se vuelva a activar.",
     "dayLabel": "Día",
     "deleteConfirm": {
       "description": "Se eliminará este horario de envío.",
       "title": "¿Eliminar el horario?"
     },
+    "deleteSchedule": "Eliminar programación",
     "description": "Elige cuándo quieres recibir las recomendaciones de conjuntos cada día",
     "dialogDescription": "Configura cuándo quieres recibir las recomendaciones de conjuntos.",
     "noSchedules": "No hay horarios configurados",

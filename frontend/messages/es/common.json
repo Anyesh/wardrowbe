@@ -74,5 +74,9 @@
   "viewAll": "Ver todo",
   "wardrobePrivate": "Tu armario es privado: no se comparte ni se vende",
   "you": "Tú",
-  "youreOffline": "Estás sin conexión"
+  "youreOffline": "Estás sin conexión",
+  "wornDate": {
+    "future": "Elige hoy o una fecha anterior.",
+    "label": "Fecha de uso"
+  }
 }

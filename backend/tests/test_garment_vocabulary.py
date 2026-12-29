@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from app.models.outfit import PAIRING_OCCASION
 from app.schemas.item import DEFAULT_WASH_INTERVALS
 from app.services.ai_service import (
     TAGGING_PROMPT,
@@ -26,7 +27,6 @@ from app.services.item_scorer import (
     RAIN_LAYER_TYPES,
     WARM_LAYER_TYPES,
 )
-from app.services.pairing_service import PAIRING_OCCASION
 from app.utils.garment_vocabulary import (
     COLOR_ALIASES,
     COLORS,
@@ -39,6 +39,7 @@ from app.utils.garment_vocabulary import (
     ROLES,
     SEASONS,
     STYLES,
+    SUBTYPES,
     TYPES,
     canonical_color,
     canonical_colors,
@@ -76,6 +77,7 @@ def test_prompt_template_tokens_are_all_rendered():
     template = load_prompt("clothing_analysis")
     for token in (
         "<<TYPES>>",
+        "<<SUBTYPES>>",
         "<<MATERIALS>>",
         "<<FORMALITY>>",
         "<<COLORS>>",
@@ -86,6 +88,37 @@ def test_prompt_template_tokens_are_all_rendered():
     ):
         assert token in template
     assert "<<" not in render_tagging_prompt(template)
+
+
+def test_prompt_suggests_exactly_the_vocabulary_subtypes():
+    match = re.search(r"^SUBTYPE \([^)]*\):[^\n]*\n((?:- .+\n)+)", TAGGING_PROMPT, re.MULTILINE)
+    assert match, "SUBTYPE examples not found in clothing_analysis prompt"
+    rendered = {}
+    for line in match.group(1).splitlines():
+        type_, subtypes = line.removeprefix("- ").split(" → ")
+        rendered[type_] = tuple(s.strip() for s in subtypes.split(","))
+    assert rendered == SUBTYPES
+    assert list(rendered) == [t for t in TYPES if t in SUBTYPES]
+
+
+def test_subtypes_belong_to_real_types():
+    assert set(SUBTYPES) <= set(TYPES)
+    for type_, subtypes in SUBTYPES.items():
+        assert subtypes, type_
+        assert len(set(subtypes)) == len(subtypes), type_
+        assert all(s == s.strip().lower() for s in subtypes), type_
+
+
+# A subtype example that names a type steers the tagger to file that garment under the wrong
+# type. Dress socks are the one homonym.
+def test_no_subtype_names_a_type():
+    clashes = [
+        f"{type_} → {subtype}"
+        for type_, subtypes in SUBTYPES.items()
+        for subtype in subtypes
+        if subtype in TYPES
+    ]
+    assert clashes == ["socks → dress"]
 
 
 @pytest.mark.parametrize(
@@ -145,6 +178,25 @@ def test_types_for_role_is_derived_from_the_vocabulary():
 def test_outfit_prompt_template_tokens_are_all_rendered():
     for name in ("recommendation", "item_pairing"):
         assert "<<" not in render_outfit_prompt(load_prompt(name))
+
+
+def test_only_tops_are_layerable():
+    data = json.loads(
+        (Path(__file__).parent.parent / "app" / "data" / "garment_vocabulary.json").read_text()
+    )
+    layerable = {entry["value"] for entry in data["types"] if entry.get("layerable")}
+    assert layerable == {"sweater", "sweatshirt"}
+    assert {ITEM_ROLE[t] for t in layerable} == {"base_top"}
+
+
+def test_recommendation_prompt_lets_a_layerable_top_go_over_the_top():
+    prompt = render_outfit_prompt(load_prompt("recommendation"))
+    assert "ONE layerable top (sweater, sweatshirt)" in prompt
+
+
+def test_recommendation_prompt_offers_a_mid_layer_over_the_top():
+    prompt = render_outfit_prompt(load_prompt("recommendation"))
+    assert "ONE mid layer (hoodie, vest, cardigan) over the top and under any outerwear" in prompt
 
 
 @pytest.mark.parametrize("prompt_name", ["recommendation", "item_pairing"])

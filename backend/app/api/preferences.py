@@ -3,7 +3,7 @@ from urllib.parse import urlparse
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from app.database import DbSession
 from app.models.user import User
@@ -11,6 +11,7 @@ from app.schemas.outfit import stored_occasion_or_default
 from app.schemas.preference import PreferenceResponse, PreferenceUpdate, StyleProfile
 from app.services.preference_service import PreferenceService
 from app.utils.auth import get_current_user
+from app.utils.errors import CodedHTTPException
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
@@ -62,6 +63,9 @@ def _build_preference_response(preferences) -> PreferenceResponse:
         if preferences.variety_level is not None
         else DEFAULT_VARIETY_LEVEL,
         ai_endpoints=preferences.ai_endpoints if preferences.ai_endpoints is not None else [],
+        excluded_item_ids=preferences.excluded_item_ids
+        if preferences.excluded_item_ids is not None
+        else [],
     )
 
 
@@ -125,16 +129,18 @@ async def test_ai_endpoint(
 ) -> dict:
     url = data.get("url", "").rstrip("/")
     if not url:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="URL is required",
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "URL_REQUIRED",
+            "URL is required",
         )
 
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only HTTP and HTTPS URLs are allowed",
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "URL_SCHEME_UNSUPPORTED",
+            "Only HTTP and HTTPS URLs are allowed",
         )
 
     try:
@@ -166,19 +172,24 @@ async def test_ai_endpoint(
                 return {
                     "status": "error",
                     "error": f"HTTP {response.status_code}",
+                    "error_code": "AI_ENDPOINT_HTTP_ERROR",
+                    "params": {"status": response.status_code},
                 }
     except httpx.ConnectError:
         return {
             "status": "error",
             "error": "Connection refused - is the server running?",
+            "error_code": "AI_ENDPOINT_REFUSED",
         }
     except httpx.TimeoutException:
         return {
             "status": "error",
             "error": "Connection timed out",
+            "error_code": "AI_ENDPOINT_TIMEOUT",
         }
     except Exception as e:
         return {
             "status": "error",
             "error": str(e),
+            "error_code": "AI_ENDPOINT_FAILED",
         }
