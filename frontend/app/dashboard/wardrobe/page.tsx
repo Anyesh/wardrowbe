@@ -121,7 +121,7 @@ function ItemCard({
             alt={item.name || typeLabel(item.type)}
             fill
             className="object-contain"
-            sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
+            sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1279px) 25vw, 20vw"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground text-sm">
