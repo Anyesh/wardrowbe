@@ -8,29 +8,41 @@
   "aiEndpoints": {
     "active": "Etkin",
     "addEndpoint": "Bağlantı Ekle",
+    "apiKeyHint": "Sunucuda saklanır ve bir daha gösterilmez. Kayıtlı anahtarı korumak için boş bırak; adresi değiştirirsen anahtarı yeniden girmen gerekir.",
     "connected": "Bağlandı",
     "description": "Görsel analiz için yapay zekâ bağlantılarını ayarla. Bağlantılar yukarıdan aşağıya sırayla denenir.",
     "disabled": "Devre dışı",
     "error": "Hata",
     "fallbackName": "Bağlantı {number}",
     "fields": {
+      "apiKey": "API Anahtarı",
       "name": "Ad",
       "textModel": "Metin Modeli",
       "url": "Adres",
       "visionModel": "Görsel Modeli"
     },
+    "modelNone": "Yok (bunun için bu sunucuyu kullanma)",
+    "modelUnavailable": "{model} (sunucuda listelenmiyor)",
     "modelsAvailable": "{count, plural, one {{count} model kullanılabilir} other {{count} model kullanılabilir}}",
+    "modelsOptionalHint": "Bu sunucuda bulunmayan modeli boş bırak: sunucu o tür istekler (görsel analizi veya kombin önerileri) için atlanır.",
     "moveDown": "{name} bağlantısını aşağı taşı",
     "moveUp": "{name} bağlantısını yukarı taşı",
     "noEndpoints": "Özel bağlantı ayarlanmamış. Sunucunun varsayılan ayarları kullanılıyor.",
+    "pickAfterTest": "Sunucudaki modellerden seçmek için bağlantıyı test et.",
     "placeholders": {
+      "apiKey": "İsteğe bağlı, ör. vLLM veya OpenAI için",
+      "apiKeySaved": "Kayıtlı (değiştirmek için yaz)",
+      "apiKeyServer": "Sunucu anahtarı kullanılıyor (AI_API_KEY)",
       "name": "ör. Yerel Ollama"
     },
     "removeEndpoint": "{name} bağlantısını kaldır",
+    "removeKey": "Anahtarı kaldır",
     "testConnection": "Bağlantıyı Test Et",
     "testFailed": "Bağlantı test edilemedi",
+    "textGroup": "Diğer modeller",
     "textModels": "Metin: {models}",
     "title": "Yapay Zekâ Bağlantıları",
+    "visionGroup": "Görsel modelleri",
     "visionModels": "Görsel: {models}"
   },
   "body": {

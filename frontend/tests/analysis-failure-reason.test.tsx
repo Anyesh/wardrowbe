@@ -37,8 +37,8 @@ function renderReason(locale: string, props: Parameters<typeof AnalysisFailureRe
 }
 
 describe('AnalysisFailureReason', () => {
-  it('covers all nine locales', () => {
-    expect(LOCALES).toHaveLength(9)
+  it('covers all ten locales', () => {
+    expect(LOCALES).toHaveLength(10)
   })
 
   describe.each(LOCALES)('%s', (locale) => {
