@@ -28,6 +28,7 @@
   "noResults": "No outfit matches this search",
   "occasions": "Occasion",
   "open": "Open {title}",
+  "partialError": "Some outfits could not be loaded",
   "photoAlt": {
     "look": "Photo of {title} laid out",
     "worn": "Photo of {title} being worn"

@@ -53,6 +53,16 @@ describe('KioskInstall', () => {
     expect(screen.queryByText('title')).toBeNull();
   });
 
+  it('uses a prompt offered before it was on the page', () => {
+    device('Mozilla/5.0 (Linux; Android 15)', 5);
+    media = ['(pointer: coarse)'];
+    const event = offerInstall();
+    expect(event.defaultPrevented).toBe(true);
+    render(<KioskInstall />);
+    fireEvent.click(screen.getByRole('button', { name: 'install' }));
+    expect(event.prompt).toHaveBeenCalledOnce();
+  });
+
   it('installs with the prompt of the browser where there is one', () => {
     device('Mozilla/5.0 (Linux; Android 15)', 5);
     media = ['(pointer: coarse)'];

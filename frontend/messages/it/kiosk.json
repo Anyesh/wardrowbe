@@ -28,6 +28,7 @@
   "noResults": "Nessun outfit corrisponde alla ricerca",
   "occasions": "Occasione",
   "open": "Apri {title}",
+  "partialError": "Non è stato possibile caricare alcuni outfit",
   "photoAlt": {
     "look": "Foto di {title} composto",
     "worn": "Foto di {title} indossato"

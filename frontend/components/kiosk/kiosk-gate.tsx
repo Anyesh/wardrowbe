@@ -6,6 +6,8 @@ import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { useAuth } from '@/lib/hooks/use-auth';
+// Listens for the install prompt while the user is being signed in.
+import '@/lib/install-prompt';
 
 const LOGIN_URL = `/login?callbackUrl=${encodeURIComponent('/kiosk')}`;
 

@@ -28,6 +28,7 @@
   "noResults": "検索に一致するコーディネートはありません",
   "occasions": "シーン",
   "open": "{title}を開く",
+  "partialError": "一部のコーディネートを読み込めませんでした",
   "photoAlt": {
     "look": "{title}を並べた写真",
     "worn": "{title}を着用した写真"

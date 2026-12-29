@@ -1,17 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Share } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import {
+  clearInstallPrompt,
+  getInstallPrompt,
+  subscribeInstallPrompt,
+} from '@/lib/install-prompt';
 
 const DISMISSED_KEY = 'kiosk-install-dismissed';
-
-/** Chromium's own install prompt, which the DOM types leave out. */
-interface InstallPromptEvent extends Event {
-  prompt: () => Promise<unknown>;
-}
 
 function isApplePhoneOrTablet(): boolean {
   // An iPad says it is a Mac, but no Mac has a touch screen.
@@ -43,32 +43,21 @@ function wasDismissed(): boolean {
  */
 export function KioskInstall() {
   const t = useTranslations('kiosk.install');
+  // Known only in the browser, so nothing shows until it has been checked there.
+  const [wanted, setWanted] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const installPrompt = useSyncExternalStore(subscribeInstallPrompt, getInstallPrompt, () => null);
 
   useEffect(() => {
     if (isOnHomeScreen() || wasDismissed()) return;
-    if (isApplePhoneOrTablet()) {
-      setShowSteps(true);
-      return;
-    }
-    const offer = (event: Event) => {
-      if (!window.matchMedia('(pointer: coarse)').matches) return;
-      event.preventDefault();
-      setInstallPrompt(event as InstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', offer);
-    return () => window.removeEventListener('beforeinstallprompt', offer);
+    setWanted(true);
+    setShowSteps(isApplePhoneOrTablet());
   }, []);
 
-  if (!showSteps && !installPrompt) return null;
+  if (!wanted || (!showSteps && !installPrompt)) return null;
 
-  const close = () => {
-    setShowSteps(false);
-    setInstallPrompt(null);
-  };
   const dismiss = () => {
-    close();
+    setWanted(false);
     try {
       localStorage.setItem(DISMISSED_KEY, '1');
     } catch {
@@ -102,8 +91,7 @@ export function KioskInstall() {
             className="h-11"
             onClick={() => {
               installPrompt.prompt().catch(() => {});
-              // The browser lets each prompt be used once.
-              close();
+              clearInstallPrompt();
             }}
           >
             {t('install')}

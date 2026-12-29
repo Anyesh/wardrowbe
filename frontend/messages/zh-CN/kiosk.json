@@ -28,6 +28,7 @@
   "noResults": "没有符合搜索的穿搭",
   "occasions": "场合",
   "open": "打开{title}",
+  "partialError": "部分穿搭无法加载",
   "photoAlt": {
     "look": "{title}的平铺照片",
     "worn": "{title}的上身照片"

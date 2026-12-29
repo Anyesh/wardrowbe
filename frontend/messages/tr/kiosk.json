@@ -28,6 +28,7 @@
   "noResults": "Bu aramayla eşleşen kombin yok",
   "occasions": "Ortam",
   "open": "{title} kombinini aç",
+  "partialError": "Bazı kombinler yüklenemedi",
   "photoAlt": {
     "look": "{title}, serilmiş hâlinin fotoğrafı",
     "worn": "{title}, giyilmiş hâlinin fotoğrafı"

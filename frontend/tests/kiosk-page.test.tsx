@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const book = vi.hoisted(() => ({ outfits: [] as unknown[] }));
+const book = vi.hoisted(() => ({ outfits: [] as unknown[], failed: false, more: vi.fn() }));
 vi.mock('@/lib/hooks/use-outfits', () => ({
   useInfiniteOutfits: () => ({
     data: { pages: [{ outfits: book.outfits }] },
-    hasNextPage: false,
+    hasNextPage: book.failed,
+    isFetchNextPageError: book.failed,
+    fetchNextPage: book.more,
     isPending: false,
     refetch: vi.fn(),
   }),
@@ -54,6 +56,11 @@ const ids = (outfits: Outfit[]) => outfits.map((o) => o.id);
 describe('kiosk search', () => {
   it('finds outfits by garment, every word counting', () => {
     expect(ids(filterOutfits(index(ALL), { ...NO_FILTERS, search: 'polo blaz' }))).toEqual(['C']);
+  });
+  it('finds an outfit by any colour of its garments', () => {
+    const scarf = { ...garment('Scarf', 'scarf'), colors: ['navy', 'coral'] };
+    const found = filterOutfits(index([A, outfit('S', [scarf])]), { ...NO_FILTERS, search: 'coral' });
+    expect(ids(found)).toEqual(['S']);
   });
   it('ignores case and accents', () => {
     expect(foldText('Été')).toBe('ete');
@@ -104,6 +111,7 @@ describe('kiosk slots', () => {
 describe('KioskPage', () => {
   beforeEach(() => {
     book.outfits = ALL;
+    book.failed = false;
     window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
   });
   afterEach(() => vi.useRealTimers());
@@ -142,6 +150,28 @@ describe('KioskPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'open' }));
     const dialog = within(screen.getByRole('dialog', { name: 'A' }));
     expect(dialog.getByRole('button', { name: 'wornToday' })).toBeDisabled();
+  });
+
+  it('remembers every outfit marked as worn before the list has them', async () => {
+    book.outfits = [A, B];
+    api.wear.mockResolvedValue({});
+    render(<KioskPage />);
+    await act(async () => press('wear'));
+    press('shuffle');
+    expect(heading('B')).toBeInTheDocument();
+    await act(async () => press('wear'));
+    press('shuffle');
+    expect(heading('A')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'wornToday' })).toBeDisabled();
+  });
+
+  it('says when some outfits are missing and tries again', () => {
+    book.failed = true;
+    render(<KioskPage />);
+    expect(heading('A')).toBeInTheDocument();
+    expect(book.more).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'retry' }));
+    expect(book.more).toHaveBeenCalledOnce();
   });
 
   it('knows an outfit is worn today from its copy, and wears a dated one as a new copy', async () => {
@@ -228,7 +258,10 @@ describe('KioskPage', () => {
 
   it('starts over when nobody touches it', () => {
     vi.useFakeTimers();
+    book.outfits = [A, B];
     render(<KioskPage />);
+    press('shuffle');
+    expect(heading('B')).toBeInTheDocument();
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'nothing like this' } });
     expect(screen.getByText('noResults')).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(2 * 60 * 1000));

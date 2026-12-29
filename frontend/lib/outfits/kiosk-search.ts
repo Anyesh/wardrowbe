@@ -57,7 +57,7 @@ export function indexOutfits(outfits: readonly Outfit[], labels: OutfitLabels): 
         item.name ?? '',
         labels.type(item.type),
         item.subtype ? labels.subtype(item.subtype) : '',
-        item.primary_color ? labels.color(item.primary_color) : '',
+        ...[item.primary_color, ...(item.colors ?? [])].map((color) => (color ? labels.color(color) : '')),
       ]),
     ];
     return { outfit, text: foldText(words.join('\n')) };

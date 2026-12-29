@@ -28,6 +28,7 @@
   "noResults": "Aucune tenue ne correspond à cette recherche",
   "occasions": "Occasion",
   "open": "Ouvrir {title}",
+  "partialError": "Certaines tenues n'ont pas pu être chargées",
   "photoAlt": {
     "look": "Photo de {title} à plat",
     "worn": "Photo de {title} portée"

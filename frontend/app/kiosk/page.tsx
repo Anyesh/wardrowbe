@@ -60,7 +60,8 @@ export default function KioskPage() {
   const subtype = useSubtypeLabel();
   const color = useColorLabel();
 
-  const { outfits, history, isLoading, isError, retry } = useKioskOutfits();
+  const { outfits, history, isLoading, isError, retry, isIncomplete, retryRest } =
+    useKioskOutfits();
   const [filters, setFilters] = useState<KioskFilters>(NO_FILTERS);
   const [view, setView] = useState<(typeof VIEWS)[number]>('mix');
   const [locked, setLocked] = useState<Slot[]>([]);
@@ -68,8 +69,8 @@ export default function KioskPage() {
   const [mix, setMix] = useState<OutfitItem[] | null>(null);
   // Shown at once, before the list has it.
   const [created, setCreated] = useState<Outfit | null>(null);
-  // With its day rather than a flag: the page can stay open for weeks.
-  const [worn, setWorn] = useState<{ id: string; day: string } | null>(null);
+  // The day each outfit was last marked here, not a flag: the page can stay open for weeks.
+  const [worn, setWorn] = useState<Record<string, string>>({});
   // The outfit on screen in the mixer, and the one last opened from the grid.
   const [currentId, setCurrentId] = useState<string | null>(null);
   // The picture the full-screen outfit starts on; null while it is closed.
@@ -109,6 +110,7 @@ export default function KioskPage() {
   useWakeLock();
   useIdle(() => {
     setOpen(null);
+    setCurrentId(null);
     showAll();
     setView('mix');
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -159,9 +161,9 @@ export default function KioskPage() {
       key={outfit.id}
       outfit={outfit}
       history={history}
-      markedOn={worn?.id === outfit.id ? worn.day : null}
+      markedOn={worn[outfit.id] ?? null}
       onSaved={handleSaved}
-      onWorn={(day) => setWorn({ id: outfit.id, day })}
+      onWorn={(day) => setWorn((prev) => ({ ...prev, [outfit.id]: day }))}
     />
   );
 
@@ -298,6 +300,17 @@ export default function KioskPage() {
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col px-4 py-4 tablet:px-6 tablet:py-5">
+        {isIncomplete && (
+          <div
+            role="alert"
+            className="mb-4 flex shrink-0 items-center justify-between gap-3 rounded-lg border bg-card px-4 py-2 text-card-foreground"
+          >
+            <p>{t('partialError')}</p>
+            <Button variant="outline" className="h-11 shrink-0" onClick={() => retryRest()}>
+              {t('retry')}
+            </Button>
+          </div>
+        )}
         {isLoading ? (
           <div className={GRID} role="status" aria-label={t('loading')}>
             {Array.from({ length: 8 }).map((_, i) => (

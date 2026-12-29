@@ -28,6 +28,7 @@
   "noResults": "Ningún conjunto coincide con esta búsqueda",
   "occasions": "Ocasión",
   "open": "Abrir {title}",
+  "partialError": "No se han podido cargar algunos conjuntos",
   "photoAlt": {
     "look": "Foto de {title} extendido",
     "worn": "Foto de {title} puesto"

@@ -39,6 +39,9 @@ export function useKioskOutfits() {
     isLoading: query.isPending,
     isError: query.isError && !data,
     retry: refetch,
+    /** A later page failed, so some outfits are missing until it loads. */
+    isIncomplete: isFetchNextPageError,
+    retryRest: fetchNextPage,
   };
 }
 

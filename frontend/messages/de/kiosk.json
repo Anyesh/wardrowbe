@@ -28,6 +28,7 @@
   "noResults": "Kein Outfit passt zu dieser Suche",
   "occasions": "Anlass",
   "open": "{title} öffnen",
+  "partialError": "Einige Outfits konnten nicht geladen werden",
   "photoAlt": {
     "look": "Foto von {title}, ausgelegt",
     "worn": "Foto von {title}, getragen"

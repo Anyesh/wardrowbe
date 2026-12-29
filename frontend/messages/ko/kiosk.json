@@ -28,6 +28,7 @@
   "noResults": "검색과 일치하는 코디가 없습니다",
   "occasions": "상황",
   "open": "{title} 열기",
+  "partialError": "일부 코디를 불러오지 못했습니다",
   "photoAlt": {
     "look": "{title} 펼쳐 놓은 사진",
     "worn": "{title} 착용 사진"
