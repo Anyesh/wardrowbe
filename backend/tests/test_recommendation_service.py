@@ -125,7 +125,6 @@ class TestPromptTemplate:
             preferences_text="",
             items_text="[1] shirt | blue | cotton",
             mandatory_items_section="",
-            language="English",
         )
         assert "evening" in formatted
         assert "casual" in formatted
@@ -146,7 +145,6 @@ class TestPromptTemplate:
                 preferences_text="",
                 items_text="[1] shirt",
                 mandatory_items_section="",
-                language="English",
             )
             assert tod in formatted
 
@@ -197,7 +195,6 @@ class TestPromptTemplateTempRange:
             preferences_text="",
             items_text="[1] shirt",
             mandatory_items_section="",
-            language="English",
         )
         assert "Temperature ahead" not in formatted
 
@@ -213,7 +210,6 @@ class TestPromptTemplateTempRange:
             preferences_text="",
             items_text="[1] shirt",
             mandatory_items_section="",
-            language="English",
         )
         assert "ranges from 5.0°C to 30.0°C" in formatted
 
@@ -1150,8 +1146,8 @@ class TestHotDayLegwear:
     ):
         test_user.locale = locale
         await self._hot_day_outfits(db_session, test_user, [[3, 2, 4]], single_outfit=single_outfit)
-        prompt = self.ai.generate_text.await_args.args[0]
-        assert f"Write headline, highlights and styling_tip in {language}" in prompt
+        last_line = self.ai.generate_text.await_args.args[0].splitlines()[-1]
+        assert last_line.startswith(f"Write headline, highlights and styling_tip in {language}")
 
     @pytest.mark.asyncio
     async def test_a_cached_suggestion_in_another_language_is_not_served(

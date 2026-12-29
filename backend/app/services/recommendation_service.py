@@ -52,12 +52,16 @@ from app.utils.clothing import (
 )
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
-from app.utils.locale import language_name
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_TEMPERATURE_SENSITIVITY,
 )
-from app.utils.prompts import PAIRS_WELL_WITH, load_prompt, picked_item_ids
+from app.utils.prompts import (
+    PAIRS_WELL_WITH,
+    load_prompt,
+    picked_item_ids,
+    with_outfit_language,
+)
 from app.utils.timezone import get_user_now, get_user_today
 
 logger = logging.getLogger(__name__)
@@ -993,7 +997,6 @@ class RecommendationService:
             preferences_text=preferences_text,
             items_text=items_text,
             mandatory_items_section=mandatory_items_section,
-            language=language_name(user.locale),
         )
 
         # For single_outfit mode (notifications), replace multi-outfit format
@@ -1004,6 +1007,7 @@ class RecommendationService:
                 prompt,
                 flags=re.DOTALL,
             )
+        prompt = with_outfit_language(prompt, user.locale)
 
         logger.info(
             f"Generating recommendation for user {user.id}, "

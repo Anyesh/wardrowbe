@@ -1,0 +1,1 @@
+Write headline, highlights and styling_tip in {language}, whatever language the item details and the examples above are in. Keep the JSON keys in English.

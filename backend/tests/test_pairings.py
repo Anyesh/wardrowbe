@@ -503,8 +503,8 @@ class TestGeneratePairingsLanguage:
                 user=test_user, source_item_id=source.id, num_pairings=1
             )
 
-        prompt = ai.generate_text.await_args.args[0]
-        assert f"Write headline, highlights and styling_tip in {language}" in prompt
+        last_line = ai.generate_text.await_args.args[0].splitlines()[-1]
+        assert last_line.startswith(f"Write headline, highlights and styling_tip in {language}")
 
 
 class TestGeneratePairingsTruncatedAnswer:
