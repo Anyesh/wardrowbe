@@ -4,7 +4,15 @@
   "count": "{count, plural, one {# tenue} other {# tenues}}",
   "empty": "Aucune tenue pour le moment",
   "enter": "Mode borne",
-  "exit": "Quitter le mode borne",
+  "exit": "Quitter la borne",
+  "install": {
+    "add": "Choisissez « Sur l'écran d'accueil ».",
+    "body": "Elle s'ouvre en plein écran, directement ici.",
+    "install": "Installer",
+    "later": "Pas maintenant",
+    "share": "Touchez Partager <icon></icon>. S'il n'apparaît pas, ouvrez d'abord le menu du navigateur.",
+    "title": "Ajoutez la borne à l'écran d'accueil"
+  },
   "loadError": "Impossible de charger les tenues",
   "loading": "Chargement des tenues",
   "lock": "Verrouiller : {slot}",

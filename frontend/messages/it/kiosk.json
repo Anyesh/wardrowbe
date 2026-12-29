@@ -4,7 +4,15 @@
   "count": "{count, plural, one {# outfit} other {# outfit}}",
   "empty": "Non ci sono ancora outfit",
   "enter": "Modalità kiosk",
-  "exit": "Esci dalla modalità kiosk",
+  "exit": "Esci da kiosk",
+  "install": {
+    "add": "Scegli “Aggiungi alla schermata Home”.",
+    "body": "Si apre a tutto schermo, direttamente qui.",
+    "install": "Installa",
+    "later": "Non ora",
+    "share": "Tocca Condividi <icon></icon>. Se non lo vedi, apri prima il menu del browser.",
+    "title": "Aggiungi la modalità kiosk alla schermata Home"
+  },
   "loadError": "Non è stato possibile caricare gli outfit",
   "loading": "Caricamento degli outfit",
   "lock": "Blocca: {slot}",

@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Minimize2, Search, Shirt, Shuffle, X } from 'lucide-react';
+import { Search, Shirt, Shuffle, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { KioskAction } from '@/components/kiosk/kiosk-action';
 import { KioskCard } from '@/components/kiosk/kiosk-card';
+import { KioskInstall } from '@/components/kiosk/kiosk-install';
 import { KioskMixer } from '@/components/kiosk/kiosk-mixer';
 import { KioskViewer } from '@/components/kiosk/kiosk-viewer';
 import { Button } from '@/components/ui/button';
@@ -211,7 +212,7 @@ export default function KioskPage() {
                 }}
                 aria-pressed={view === v}
                 className={cn(
-                  'h-11 px-5 text-sm font-medium transition-colors',
+                  'h-11 px-3 text-sm font-medium transition-colors sm:px-5',
                   view === v
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-background text-muted-foreground'
@@ -254,13 +255,9 @@ export default function KioskPage() {
               </button>
             )}
           </div>
-          <Link
-            href="/dashboard/outfits"
-            aria-label={t('exit')}
-            className="ml-auto inline-flex h-12 w-12 items-center justify-center rounded-md text-muted-foreground active:bg-muted"
-          >
-            <Minimize2 className="h-6 w-6" />
-          </Link>
+          <Button asChild variant="outline" size="lg" className="ml-auto px-3 sm:px-4">
+            <Link href="/dashboard/outfits">{t('exit')}</Link>
+          </Button>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
           <div className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] sm:flex-1 [&::-webkit-scrollbar]:hidden">
@@ -351,6 +348,8 @@ export default function KioskPage() {
           </>
         )}
       </main>
+
+      <KioskInstall />
 
       {open && openOutfit && (
         <KioskViewer

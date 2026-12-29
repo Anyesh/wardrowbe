@@ -4,7 +4,15 @@
   "count": "{count, plural, one {# Outfit} other {# Outfits}}",
   "empty": "Noch keine Outfits",
   "enter": "Kioskmodus",
-  "exit": "Kioskmodus verlassen",
+  "exit": "Kiosk verlassen",
+  "install": {
+    "add": "Wähle „Zum Home-Bildschirm“.",
+    "body": "Er öffnet sich im Vollbild, direkt hier.",
+    "install": "Installieren",
+    "later": "Nicht jetzt",
+    "share": "Tippe auf Teilen <icon></icon>. Falls es fehlt, öffne zuerst das Menü des Browsers.",
+    "title": "Kiosk auf den Home-Bildschirm legen"
+  },
   "loadError": "Die Outfits konnten nicht geladen werden",
   "loading": "Outfits werden geladen",
   "lock": "Sperren: {slot}",
