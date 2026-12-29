@@ -333,7 +333,7 @@ function OutfitCard({
                   isBase && 'border-primary/60 ring-2 ring-primary/20'
                 )}
               >
-                <div className="aspect-square relative bg-muted">
+                <div className="aspect-square relative bg-white">
                   {isBase && (
                     <Badge className="absolute top-2 left-2 z-10 bg-primary/95 text-primary-foreground text-[10px] px-2 py-0.5 shadow-sm">
                       {t('baseItem.basePiece')}

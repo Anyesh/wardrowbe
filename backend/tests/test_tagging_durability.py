@@ -290,7 +290,7 @@ class TestAiStartedAtLifecycle:
         monkeypatch.setattr(tagging_module, "_tagging_call_budget", lambda ai_service: 0.05)
         started = False
 
-        async def _hang(self, path, locale="en"):
+        async def _hang(self, path, locale="en", extra_image_paths=()):
             nonlocal started
             started = True
             await asyncio.sleep(10)

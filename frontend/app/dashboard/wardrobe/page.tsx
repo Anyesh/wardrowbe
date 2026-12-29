@@ -110,7 +110,7 @@ function ItemCard({
       }`}
       onClick={onClick}
     >
-      <div className="relative aspect-square bg-muted">
+      <div className="relative aspect-square bg-white">
         {item.thumbnail_url ? (
           <Image
             src={item.thumbnail_url}
@@ -120,7 +120,7 @@ function ItemCard({
             sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
+          <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground text-sm">
             {typeLabel(item.type)}
           </div>
         )}

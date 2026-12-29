@@ -1,7 +1,7 @@
 """add secondhand to clothing_items
 
 Revision ID: b8e4f2a6c1d3
-Revises: a7d3c9e1f5b2
+Revises: b5e2f8a4c1d7
 Create Date: 2026-12-07
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "b8e4f2a6c1d3"
-down_revision: str | None = "a7d3c9e1f5b2"
+down_revision: str | None = "b5e2f8a4c1d7"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

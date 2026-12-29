@@ -327,7 +327,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                   <img
                     src={preview}
                     alt={t('previewAlt')}
-                    className="w-full h-48 object-contain rounded-lg bg-muted"
+                    className="w-full h-48 object-contain rounded-lg bg-white"
                   />
                   <Button
                     type="button"
@@ -516,7 +516,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                             <img
                               src={f.preview}
                               alt={f.file.name}
-                              className="w-full aspect-square object-contain rounded-md bg-muted"
+                              className="w-full aspect-square object-contain rounded-md bg-white"
                             />
                             <Button
                               type="button"

@@ -25,11 +25,11 @@ from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
 from app.services.item_scorer import (
-    get_season,
     rain_likely,
     rank_by_fit,
     score_items,
     scoring_temp_range,
+    season_for_user,
     stays_above_hot_threshold,
     temperature_band,
 )
@@ -714,11 +714,13 @@ class RecommendationService:
         reasoning = outfit_data.get("headline") or outfit_data.get("reasoning")
         style_notes = outfit_data.get("styling_tip") or outfit_data.get("style_notes")
 
+        day = scheduled_date or get_user_today(user)
         outfit = Outfit(
             user_id=user.id,
             occasion=occasion,
             weather_data=weather.to_dict(),
-            scheduled_for=scheduled_date or get_user_today(user),
+            scheduled_for=day,
+            seasons=[season_for_user(user, day)],
             reasoning=reasoning,
             style_notes=style_notes,
             ai_raw_response=outfit_data,
@@ -939,8 +941,7 @@ class RecommendationService:
 
         # Score items (replaces old filter approach)
         user_today = get_user_today(user)
-        lat = float(user.location_lat) if user.location_lat is not None else None
-        current_season = get_season(user_today.month, lat)
+        current_season = season_for_user(user, scheduled_date or user_today)
         scored = score_items(
             items=candidates,
             weather=weather,

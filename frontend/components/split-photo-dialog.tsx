@@ -13,6 +13,7 @@ import {
   MAX_BOXES,
   moveBox,
   newBox,
+  padBox,
   resizeBox,
   type Box,
   type Handle,
@@ -66,10 +67,7 @@ export function SplitPhotoDialog({ itemId, imageUrl, open, onClose, onDone }: Sp
       ...all,
       ...garments.slice(0, MAX_BOXES - all.length).map((g) => ({
         key: nextKey.current++,
-        left: g.left,
-        top: g.top,
-        width: g.width,
-        height: g.height,
+        ...padBox(g),
       })),
     ]);
   }, [detect.data, detect.dataUpdatedAt]);

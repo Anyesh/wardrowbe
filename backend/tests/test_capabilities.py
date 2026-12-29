@@ -277,7 +277,7 @@ async def test_tag_item_image_runs_ai_when_enabled(monkeypatch):
         def __init__(self, *args, **kwargs):
             constructed["called"] = True
 
-        async def analyze_image(self, path, locale="en"):  # pragma: no cover - not reached
+        async def analyze_image(self, path, locale="en", **_):  # pragma: no cover - not reached
             raise RuntimeError("stop after construction")
 
     monkeypatch.setattr(tagging, "AIService", _StubAI)
@@ -290,8 +290,13 @@ async def test_tag_item_image_runs_ai_when_enabled(monkeypatch):
     # The prefs lookup now runs before the AI client is built, so stub the session
     # out to let the run reach the AI path at all.
     class _Result:
+        def unique(self):
+            return self
+
         def scalar_one_or_none(self):
-            return SimpleNamespace(user_id=uuid4(), ai_endpoints=None, image_path=None)
+            return SimpleNamespace(
+                user_id=uuid4(), ai_endpoints=None, image_path=None, additional_images=[]
+            )
 
     class _Session:
         async def execute(self, *args, **kwargs):
