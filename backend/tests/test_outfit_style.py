@@ -7,15 +7,60 @@ import pytest
 
 from app.models.item import ClothingItem
 from app.services.ai_service import TextGenerationResult
-from app.services.item_scorer import MAX_ACCESSORIES, TOP_N, score_items
+from app.services.item_scorer import MAX_ACCESSORIES, TOP_N, _weather_score, score_items
 from app.services.recommendation_service import (
     RecommendationService,
     format_outerwear_text,
     order_options,
 )
 from app.services.weather_service import WeatherData
-from app.utils.garment_vocabulary import ITEM_ROLE
-from app.utils.outfit_style import outfit_conflicts, outfit_doubts
+from app.utils.garment_vocabulary import ITEM_ROLE, MATERIALS
+from app.utils.outfit_style import STATEMENT_FABRICS, outfit_conflicts, outfit_doubts
+
+HEAVY, LIGHT, MEDIUM = {"weight": "heavy"}, {"weight": "light"}, {"weight": "medium"}
+CORDUROY = {"weight": "heavy", "material": "corduroy"}
+
+
+@pytest.mark.parametrize(
+    "pieces",
+    [
+        [("shirt", CORDUROY), ("pants", CORDUROY)],
+        [("t-shirt", LIGHT), ("pants", HEAVY)],
+        [("shirt", HEAVY), ("pants", LIGHT)],
+        [("sweater", HEAVY), ("pants", MEDIUM), ("blazer", LIGHT)],
+        [("polo", LIGHT), ("pants", LIGHT), ("boots", {})],
+        [("t-shirt", {}), ("cardigan", MEDIUM), ("blazer", LIGHT), ("jeans", MEDIUM)],
+    ],
+    ids=[
+        "corduroy-twice",
+        "tee-corduroy",
+        "heavy-shirt-linen",
+        "summer-blazer",
+        "summer-boots",
+        "blazer-on-knit",
+    ],
+)
+def test_clashing_fabrics_are_reported(pieces):
+    assert outfit_conflicts(pieces)
+
+
+@pytest.mark.parametrize(
+    "pieces",
+    [
+        [("t-shirt", LIGHT), ("jeans", MEDIUM), ("jacket", HEAVY), ("boots", {})],
+        [("t-shirt", LIGHT), ("sweater", HEAVY), ("pants", HEAVY)],
+        [("shirt", {}), ("pants", HEAVY)],
+        [("shirt", CORDUROY), ("jeans", MEDIUM), ("bag", LIGHT)],
+        [],
+    ],
+    ids=["tee-under-jacket", "tee-under-jumper", "unknown-fabric", "one-corduroy", "empty"],
+)
+def test_ordinary_outfits_pass(pieces):
+    assert outfit_conflicts(pieces) == []
+
+
+def test_statement_fabrics_use_the_vocabulary():
+    assert set(STATEMENT_FABRICS) <= set(MATERIALS)
 
 
 def _item(type_: str, **kwargs) -> ClothingItem:
@@ -130,3 +175,26 @@ def test_the_prompt_says_what_outerwear_the_day_needs(temperature, expected):
     text = format_outerwear_text(_weather(temperature), None)
     assert expected in text
     assert bool(text) is bool(expected)
+
+
+def test_short_sleeves_rank_below_long_ones_in_the_cold():
+    short = _item("t-shirt", tags={"sleeve": "short"})
+    items = [short, *(_item("t-shirt", tags={"sleeve": "long"}) for _ in range(50))]
+    assert _score(items, temperature=2.0)[-1].item is short
+
+
+def test_the_weight_of_a_knit_decides_whether_it_is_warm():
+    def score(weight, temperature):
+        polo = _item("polo", material="knit", tags={"weight": weight})
+        return _weather_score(polo, _weather(temperature), None)
+
+    assert score("heavy", 2.0) > score("medium", 2.0) > score("light", 2.0)
+    assert score("light", 32.0) > score("heavy", 32.0)
+
+
+def test_a_summer_and_a_winter_fabric_together_go_last():
+    tee, corduroy, jeans, polo = (uuid4() for _ in range(4))
+    types = {tee: "t-shirt", corduroy: "pants", jeans: "jeans", polo: "polo"}
+    tags = {tee: LIGHT, corduroy: CORDUROY, jeans: MEDIUM, polo: LIGHT}
+    clash, fine = ({"n": 1}, [tee, corduroy]), ({"n": 2}, [polo, jeans])
+    assert [od["n"] for od, _ in order_options([clash, fine], types, tags)] == [2, 1]
