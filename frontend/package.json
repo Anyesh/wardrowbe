@@ -37,7 +37,7 @@
     "date-fns": "^3.3.1",
     "konva": "^9.3.22",
     "lucide-react": "^0.577.0",
-    "next": "14.2.35",
+    "next": "16.5.3",
     "next-auth": "^4.24.15",
     "next-intl": "^4.17.4",
     "next-themes": "^0.4.6",
