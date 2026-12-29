@@ -59,6 +59,10 @@ const SORT_LABEL_KEYS = [
   'mostWorn', 'leastWorn', 'nameAZ', 'nameZA',
 ] as const;
 
+// The sidebar appears at lg and takes 288px, so an upright tablet has less room for the cards
+// than a phone on its side: fewer columns there keep the item names readable.
+const ITEM_GRID = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-5 gap-4';
+
 function ItemCard({
   item,
   selected,
@@ -259,7 +263,10 @@ function ItemCard({
       <CardContent className="p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <p className="font-medium text-sm truncate">
+            <p
+              className="font-medium text-sm line-clamp-2 break-words"
+              title={item.name || typeLabel(item.type)}
+            >
               {item.name || typeLabel(item.type)}
             </p>
             <p className="text-xs text-muted-foreground capitalize">
@@ -910,7 +917,7 @@ export default function WardrobePage() {
           </Button>
         </div>
       ) : isLoading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        <div className={ITEM_GRID}>
           {Array.from({ length: 10 }).map((_, i) => (
             <ItemCardSkeleton key={i} />
           ))}
@@ -939,7 +946,7 @@ export default function WardrobePage() {
           <EmptyWardrobe onAddClick={() => setAddDialogOpen(true)} />
         )
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 pb-20">
+        <div className={`${ITEM_GRID} pb-20`}>
           {items.map((item) => {
             // Determine if item is selected based on selection mode
             const isSelected = selection.mode === 'all'
