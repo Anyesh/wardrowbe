@@ -88,4 +88,32 @@ describe('WardrobePage item card', () => {
     expect(photo).toHaveClass('object-contain')
     expect(photo).not.toHaveClass('object-cover')
   })
+  it('lets a long name wrap and offers all of it as a tooltip', () => {
+    const name = 'Off-the-shoulder ribbed cotton top with long balloon sleeves'
+    listed.items = [
+      {
+        id: 'i1',
+        type: 'top',
+        name,
+        status: 'ready',
+        processing_kind: null,
+        favorite: false,
+        needs_wash: false,
+        primary_color: 'purple',
+        colors: ['purple'],
+        tags: {},
+        wear_count: 0,
+        last_worn_at: null,
+        thumbnail_url: '/top-thumb.jpg',
+        image_url: '/top.jpg',
+        updated_at: '2026-12-01T00:00:00Z',
+      },
+    ]
+    render(<WardrobePage />)
+
+    const label = screen.getByText(name)
+    expect(label).toHaveAttribute('title', name)
+    expect(label).toHaveClass('line-clamp-2')
+    expect(label).not.toHaveClass('truncate')
+  })
 })
