@@ -4,6 +4,7 @@
   "AI_ANALYSIS_FAILED": "Algo ha fallado al analizar esta foto. Repite el análisis.",
   "AI_ENDPOINT_FAILED": "No hemos podido probar este endpoint.",
   "AI_ENDPOINT_HTTP_ERROR": "El servidor ha respondido con HTTP {status}.",
+  "AI_ENDPOINT_KEY_REJECTED": "El servidor ha rechazado la clave de API (HTTP {status}).",
   "AI_ENDPOINT_REFUSED": "Conexión rechazada. ¿Está en marcha el servidor?",
   "AI_ENDPOINT_TIMEOUT": "Se ha agotado el tiempo de conexión.",
   "AI_HTTP_ERROR": "El servicio de IA ha devuelto un error (HTTP {status}). Repite el análisis y, si sigue fallando, revisa el nombre del modelo y la clave de API.",
