@@ -94,6 +94,7 @@
     "rotating": "Girando…"
   },
   "allTypes": "Todos los tipos",
+  "allColors": "Todos los colores",
   "bulkActions": {
     "cancelAllError": "No se ha podido cancelar el análisis",
     "cancelAllQueued": "{count, plural, one {Se ha cancelado # análisis en curso} other {Se han cancelado # análisis en curso}}",
