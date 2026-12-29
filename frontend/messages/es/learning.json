@@ -1,11 +1,11 @@
 {
   "bestCombinations": {
-    "description": "Prendas que sueles querer llevar juntas",
+    "description": "Pares de prendas que te encanta llevar juntas",
     "title": "Tus mejores combinaciones"
   },
   "colorPreferences": {
     "description": "Colores que sueles aceptar o rechazar",
-    "noData": "Todavía no hay suficientes valoraciones para saber tus colores.",
+    "noData": "Todavía no hay suficientes valoraciones para conocer tus preferencias de color.",
     "title": "Colores aprendidos"
   },
   "confidence": "{percent} % de confianza",
@@ -17,13 +17,13 @@
   "insightCategoryWeather": "Tiempo",
   "insightColorAvoidedDescription": "Sueles rechazar los conjuntos con {color}. Te propondremos alternativas.",
   "insightColorAvoidedTitle": "{color} no te convence",
-  "insightColorLovedDescription": "Tus valoraciones muestran que te gustan mucho las prendas de {color}. Las priorizaremos en las recomendaciones.",
+  "insightColorLovedDescription": "Tus valoraciones muestran que te gustan mucho las prendas de color {color}. Las priorizaremos en las recomendaciones.",
   "insightColorLovedTitle": "¡Te encanta el {color}!",
   "insightGreatMatchDescription": "Aceptas el {percent} de nuestras sugerencias. Estamos aprendiendo bien tu estilo.",
   "insightGreatMatchTitle": "¡Encaja muy bien!",
   "insightHelpUsLearnDescription": "Has rechazado muchas sugerencias. Actualiza tus preferencias para que podamos mejorar.",
   "insightHelpUsLearnTitle": "Ayúdanos a aprender tu estilo",
-  "insightStyleLeaningDescription": "Según tus valoraciones, te inclinas por estilos {styles}.",
+  "insightStyleLeaningDescription": "Según tus valoraciones, te inclinas por estos estilos: {styles}.",
   "insightStyleLeaningTitle": "Tu estilo: {style}",
   "interpretationDisliked": "no te gusta",
   "interpretationLiked": "te gusta",
@@ -67,7 +67,7 @@
   },
   "stylePreferences": {
     "description": "Estilos que encajan con tu gusto",
-    "noData": "Todavía no hay suficientes valoraciones para saber tus estilos.",
+    "noData": "Todavía no hay suficientes valoraciones para conocer tus estilos preferidos.",
     "title": "Estilos aprendidos"
   },
   "subtitle": "Cómo aprende la IA de tus valoraciones",
@@ -80,7 +80,7 @@
     "title": "Cambios de preferencias sugeridos",
     "updatePreferences": "Actualizar preferencias"
   },
-  "timesPaired": "combinado {count} veces",
+  "timesPaired": "{count, plural, one {combinadas # vez} other {combinadas # veces}}",
   "title": "Aprendizaje de la IA",
   "weatherPreferences": {
     "description": "Cómo te vistes según el tiempo",

@@ -1,5 +1,5 @@
 {
-  "insightColorHeavy": "Tu armario tiene mucho {color} ({percent}). Prueba a añadir variedad.",
+  "insightColorHeavy": "En tu armario predomina el color {color} ({percent}). Prueba a añadir variedad.",
   "insightGreatTaste": "¡Buen gusto! Aceptas el {percent} de las sugerencias.",
   "insightLimitedColors": "Tu armario tiene poca variedad de color. Prueba colores nuevos.",
   "insightManyRejections": "Rechazas muchas sugerencias. Plantéate actualizar tus preferencias de estilo.",
@@ -54,16 +54,16 @@
       "title": "Conjuntos generados"
     },
     "totalItems": {
-      "description": "{count} listas para ponerte",
+      "description": "{count, plural, one {# lista para ponerte} other {# listas para ponerte}}",
       "title": "Prendas en total"
     },
     "totalWears": {
-      "description": "Sigue tus conjuntos",
+      "description": "Registra tus conjuntos",
       "noData": "Todavía no hay datos",
       "title": "Usos en total"
     }
   },
   "subtitle": "Ideas y estadísticas de tu armario",
   "title": "Estadísticas",
-  "wearCount": "{count} veces"
+  "wearCount": "{count, plural, one {{count} vez} other {{count} veces}}"
 }

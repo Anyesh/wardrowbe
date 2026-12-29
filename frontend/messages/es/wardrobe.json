@@ -12,7 +12,7 @@
       "clearAll": "Quitar todas",
       "discardConfirm": {
         "discard": "Descartar",
-        "imageCount": "{count, plural, one {# imagen seleccionada} other {# imágenes seleccionadas}} que se perderán si cierras este diálogo.",
+        "imageCount": "{count, plural, one {# imagen seleccionada que se perderá si cierras este diálogo.} other {# imágenes seleccionadas que se perderán si cierras este diálogo.}}",
         "keepEditing": "Seguir editando",
         "singleImage": "Hay 1 imagen seleccionada que se perderá si cierras este diálogo.",
         "title": "¿Descartar las imágenes seleccionadas?"
@@ -80,7 +80,7 @@
       "unknownError": "No se ha indicado el motivo.",
       "unnamedItem": "Prenda sin título",
       "concurrency": "{count, plural, one {Esta instancia analiza # prenda a la vez.} other {Esta instancia analiza # prendas a la vez.}}",
-      "concurrencyLink": "Cambiar esto",
+      "concurrencyLink": "Cómo cambiar esto",
       "open": "Ver la cola"
     },
     "queued": "En cola",
@@ -121,7 +121,7 @@
   "bulkDelete": {
     "confirmDescription": "Se eliminarán para siempre las prendas seleccionadas y sus imágenes. Esta acción no se puede deshacer.",
     "confirmTitle": "¿Eliminar {count, plural, one {# prenda} other {# prendas}}?",
-    "confirmTitleAll": "¿Eliminar {count, plural, one {la # prenda} other {las # prendas}}?"
+    "confirmTitleAll": "¿Eliminar {count, plural, one {# prenda} other {las # prendas}}?"
   },
   "clearFilters": "Quitar filtros",
   "filtersToggle": "{count, plural, =0 {Filtros} one {Filtros, # activo} other {Filtros, # activos}}",
@@ -266,14 +266,14 @@
     "replaceAnalysis": {
       "alreadyQueued": "Esta prenda ya se está analizando, así que no se ha sustituido nada. Vuelve a intentarlo cuando termine.",
       "confirm": "Volver a analizar y sustituir",
-      "description": "La IA vuelve a mirar la foto y sustituye lo que adivinó antes. Las etiquetas que has editado tú se conservan. Algunos cambios de versiones antiguas no quedaron registrados y también pueden sustituirse.",
+      "description": "La IA vuelve a mirar las fotos de la prenda y sustituye lo que adivinó antes. Las etiquetas que has editado tú se conservan. Algunos cambios de versiones antiguas no quedaron registrados y también pueden sustituirse.",
       "title": "¿Volver a analizar y sustituir las etiquetas de la IA?"
     },
     "subtype": "Subtipo",
     "tagsEditor": {
       "fit": "Corte",
       "formality": "Formalidad",
-      "hint": "Corrige lo que la IA haya fallado. Tus cambios se conservan si la prenda se vuelve a analizar.",
+      "hint": "Corrige lo que la IA haya detectado mal. Tus cambios se conservan si la prenda se vuelve a analizar.",
       "material": "Material",
       "none": "Ninguno",
       "pattern": "Estampado",
@@ -305,7 +305,7 @@
     "unrecognizedType": "La IA ha detectado «{value}», que no es un tipo admitido. Elige abajo el tipo más cercano; puedes dejar «{value}» como subtipo.",
     "usage": {
       "empty": "Todavía no está en ningún conjunto ni combinación.",
-      "loadFailed": "No se ha podido cargar todo lo que usa esta prenda.",
+      "loadFailed": "No se ha podido cargar dónde se usa esta prenda.",
       "lookbook": "Lookbook",
       "outfits": "Conjuntos ({count})",
       "pairings": "Combinaciones ({count})",
@@ -366,7 +366,7 @@
     "create": "{count, plural, =0 {Crear prendas} one {Crear # prenda} other {Crear # prendas}}",
     "createFailed": "No se ha podido dividir la foto",
     "created": "{count, plural, one {Se ha creado # prenda a partir de esta foto} other {Se han creado # prendas a partir de esta foto}}",
-    "description": "Localiza cada prenda en esta foto y crea un elemento aparte para cada una.",
+    "description": "Localiza cada prenda en esta foto y añádela al armario por separado.",
     "detectFailed": "La IA no ha podido analizar esta foto.",
     "detecting": "Buscando prendas…",
     "errors": {

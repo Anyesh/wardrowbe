@@ -13,7 +13,7 @@
   "feed": {
     "lookbook": "Lookbook",
     "noFamily": {
-      "description": "Crea o únete a una familia para ver y valorar los conjuntos de los demás.",
+      "description": "Crea una familia o únete a una para ver y valorar los conjuntos de los demás.",
       "setUpFamily": "Configurar familia",
       "title": "Primero únete a una familia"
     },
@@ -32,7 +32,7 @@
     "subtitle": "Explora y valora los conjuntos de tu familia",
     "title": "Muro familiar",
     "unknownMember": "Esta persona",
-    "unknownMemberShort": "su"
+    "unknownMemberShort": "esta persona"
   },
   "invalidInviteCode": "El código de invitación no es válido. Revísalo e inténtalo de nuevo.",
   "inviteCode": "Código de invitación",
@@ -57,7 +57,7 @@
       "description": "¿Seguro que quieres quitar a {name} de la familia?",
       "title": "¿Quitar a este miembro?"
     },
-    "removeMember": "Expulsar a {name}",
+    "removeMember": "Quitar a {name}",
     "title": "Miembros"
   },
   "pendingInvites": {
@@ -80,12 +80,12 @@
     "yourRating": "Tu valoración:"
   },
   "roles": {
-    "admin": "Admin",
+    "admin": "Administrador",
     "member": "Miembro"
   },
   "sendInvite": "Enviar invitación",
   "sendInviteDesc": "Invita a alguien por correo",
-  "subtitle": "Crea o únete a una familia para compartir la experiencia del armario",
+  "subtitle": "Crea una familia o únete a una para compartir la experiencia del armario",
   "title": "Familia",
   "toasts": {
     "codeRegenerateFailed": "No se ha podido generar un código nuevo. Inténtalo de nuevo.",

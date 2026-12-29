@@ -12,12 +12,12 @@
     "updateRating": "Actualizar valoración"
   },
   "empty": {
-    "description": "Elige una prenda del armario y usa «Buscar combinaciones» para descubrir conjuntos que funcionan bien juntos.",
+    "description": "Elige una prenda del armario y usa «Buscar conjuntos que combinen» para descubrir combinaciones de prendas que funcionan bien juntas.",
     "goToWardrobe": "Ir al armario",
     "title": "Todavía no hay combinaciones"
   },
   "generate": {
-    "colorAndType": "{color} {type}",
+    "colorAndType": "{type} · {color}",
     "description": "La IA creará conjuntos completos con esta prenda",
     "failed": "No se han podido generar las combinaciones",
     "generate": "Generar conjuntos",

@@ -1,14 +1,14 @@
 {
   "bulkActions": {
     "deleteError": "No se han podido eliminar los conjuntos",
-    "deletePartialFailed": "No se ha podido eliminar {count, plural, one {# conjunto} other {# conjuntos}}",
+    "deletePartialFailed": "{count, plural, one {No se ha podido eliminar # conjunto} other {No se han podido eliminar # conjuntos}}",
     "deleteSuccess": "{count, plural, one {# conjunto eliminado} other {# conjuntos eliminados}}",
     "select": "Seleccionar"
   },
   "bulkDelete": {
     "confirmDescription": "Se eliminarán para siempre los conjuntos seleccionados. Esta acción no se puede deshacer.",
     "confirmTitle": "¿Eliminar {count, plural, one {# conjunto} other {# conjuntos}}?",
-    "confirmTitleAll": "¿Eliminar {count, plural, one {el # conjunto} other {los # conjuntos}}?"
+    "confirmTitleAll": "¿Eliminar {count, plural, one {# conjunto} other {los # conjuntos}}?"
   },
   "calendar": {
     "legendOnDemand": "Bajo demanda",

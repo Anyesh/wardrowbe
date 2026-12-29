@@ -9,7 +9,7 @@
   "family": {
     "createFamily": "Crear familia",
     "createFamilyDesc": "Empieza una familia nueva",
-    "description": "Crea o únete a una familia para compartir la experiencia del armario",
+    "description": "Crea una familia o únete a una para compartir la experiencia del armario",
     "error": "No se ha podido configurar la familia. Inténtalo de nuevo.",
     "familyName": "Nombre de la familia",
     "familyNamePlaceholder": "p. ej., Familia García",
