@@ -438,7 +438,7 @@ function OutfitsPageContent() {
           <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
           <p className="text-muted-foreground">{t('subtitle')}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div
             className="inline-flex rounded-full border-2 border-muted overflow-hidden"
             role="group"
