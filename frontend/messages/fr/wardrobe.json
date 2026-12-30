@@ -7,8 +7,8 @@
     "brandInputPlaceholder": "ex. J.Crew",
     "brandPlaceholder": "Marque",
     "bulk": {
-      "allFailed": "{count, plural, one {Échec de l’import de # article} other {Échec de l’import des # articles}}",
-      "allSuccess": "{count, plural, one {# article importé avec succès} other {# articles importés avec succès}}",
+      "allFailed": "{count, plural, one {Échec de l’import de # photo} other {Échec de l’import des # photos}}",
+      "allSuccess": "{count, plural, one {# photo importée avec succès} other {# photos importées avec succès}}",
       "clearAll": "Tout effacer",
       "discardConfirm": {
         "discard": "Abandonner",
@@ -17,13 +17,27 @@
         "singleImage": "1 image sélectionnée qui sera perdue si vous fermez cette boîte de dialogue.",
         "title": "Ignorer les images sélectionnées ?"
       },
+      "groups": {
+        "summary": "{photos, plural, one {# photo} other {# photos}} · {items, plural, one {# article} other {# articles}}",
+        "suggest": "Regrouper avec l’IA",
+        "suggesting": "Comparaison des photos...",
+        "hint": "Sélectionnez les photos d’un même article, puis regroupez-les. La première devient la photo principale.",
+        "grouped": "Photos réparties en {count, plural, one {# article} other {# articles}}. Vérifiez les groupes avant l’import.",
+        "noneFound": "Aucune photo d’un même article trouvée. Vous pouvez toujours les regrouper vous-même.",
+        "itemLabel": "Article {number}, {count, plural, one {# photo} other {# photos}}",
+        "mainPhoto": "Principale",
+        "selected": "{count, plural, one {# photo sélectionnée} other {# photos sélectionnées}}",
+        "merge": "Même article",
+        "separate": "Séparer",
+        "setMain": "Définir comme principale",
+        "remove": "Retirer",
+        "tooMany": "Un article peut contenir jusqu’à {limit} photos."
+      },
       "hint": "Tous les articles seront automatiquement tagués par l'IA. Vous pourrez modifier les détails plus tard.",
-      "imageCount": "{count, plural, one {# image sélectionnée} other {# images sélectionnées}}",
-      "partial": "{success} importés, {failed} en échec",
+      "partial": "{success} importées, {failed} en échec",
       "queued": "{count, plural, one {# photo en attente d’import} other {# photos en attente d’import}}",
-      "removeImage": "Retirer {name}",
-      "resultFailed": "{count, plural, one {# article en échec} other {# articles en échec}}",
-      "resultSuccess": "{success} sur {total} téléchargés avec succès",
+      "resultFailed": "{count, plural, one {# photo en échec} other {# photos en échec}}",
+      "resultSuccess": "{success} sur {total} importées avec succès",
       "skipAi": "Ignorer l'analyse IA (ajouter avec des valeurs provisoires, modifier les détails plus tard)",
       "uploadButton": "{count, plural, one {Télécharger # article} other {Télécharger # articles}}",
       "uploadError": "Échec de l'import des articles. Veuillez réessayer.",
@@ -247,6 +261,8 @@
       "logEarlierWear": "Enregistrer un port à une date antérieure"
     },
     "brand": "Marque",
+    "invalidDate": "Saisissez la date complète ou effacez-la.",
+    "invalidPrice": "Saisis un prix supérieur ou égal à zéro, avec au plus deux décimales.",
     "name": "Nom",
     "neverSuggest": {
       "error": "Impossible de mettre à jour ce réglage",
@@ -263,12 +279,15 @@
       "washIntervalDefault": "Par défaut : {count}"
     },
     "primaryColor": "Couleur principale",
+    "purchaseDate": "Date d'achat",
+    "purchasePrice": "Prix d'achat",
     "replaceAnalysis": {
       "alreadyQueued": "Cet article est déjà en cours d'analyse, rien n'a donc été remplacé. Réessayez une fois l'analyse terminée.",
       "confirm": "Réanalyser et remplacer",
       "description": "L'IA examine à nouveau les photos et remplace ses estimations précédentes. Les tags que vous avez modifiés vous-même sont conservés. Certaines modifications faites avec d'anciennes versions n'ont pas été enregistrées et peuvent donc aussi être remplacées.",
       "title": "Réanalyser et remplacer les tags IA ?"
     },
+    "secondhand": "Seconde main / friperie / vintage",
     "subtype": "Sous-type",
     "tagsEditor": {
       "fit": "Coupe",
@@ -328,6 +347,9 @@
       "needsWashing": "À laver",
       "never": "Jamais",
       "primaryImage": "Principal",
+      "purchasePrice": "Payé {price}",
+      "purchasedOn": "Acheté le {date}",
+      "secondhand": "Seconde main / friperie / vintage",
       "timeline": "{count, plural, one {Chronologie (# événement)} other {Chronologie (# événements)}}",
       "today": "Aujourd'hui",
       "totalWears": "Total des portés",
@@ -396,8 +418,10 @@
     "failure": {
       "tooLarge": "{name} dépasse {limit} Mo",
       "tooLargeForServer": "{name} est trop volumineux pour être accepté par le serveur",
+      "groupTooLarge": "{name} n’a pas été importée, car les photos de son article sont trop volumineuses ensemble. Essayez avec moins de photos par article.",
       "unsupportedFormat": "{name} n'est pas dans un format pris en charge (JPEG, PNG, WebP ou HEIC)",
       "duplicate": "{name} est déjà dans votre garde-robe",
+      "mainPhotoDuplicate": "{name} n’a pas été importée, car la photo principale de son article est déjà dans votre garde-robe",
       "generic": "{name} n'a pas pu être importé"
     }
   },

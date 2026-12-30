@@ -47,6 +47,9 @@ class UserPreference(Base):
 
     # Temperature/comfort
     temperature_unit: Mapped[str] = mapped_column(String(20), default=DEFAULT_TEMPERATURE_UNIT)
+    # ISO 4217 code shown next to purchase prices; NULL shows plain numbers. Only a label:
+    # amounts are never converted.
+    currency: Mapped[str | None] = mapped_column(String(3), nullable=True)
     temperature_sensitivity: Mapped[str] = mapped_column(
         String(20), default=DEFAULT_TEMPERATURE_SENSITIVITY
     )
