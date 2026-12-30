@@ -410,6 +410,7 @@
     "failure": {
       "tooLarge": "{name}의 크기가 {limit}MB를 초과합니다",
       "tooLargeForServer": "{name}은(는) 서버에서 받기에 너무 큽니다",
+      "groupTooLarge": "{name}은(는) 아이템의 사진을 모두 합친 크기가 너무 커서 업로드되지 않았습니다. 아이템당 사진 수를 줄여 보세요.",
       "unsupportedFormat": "{name}은(는) 지원되지 않는 형식입니다(JPEG, PNG, WebP, HEIC 지원)",
       "duplicate": "{name}은(는) 이미 옷장에 있습니다",
       "mainPhotoDuplicate": "{name}은(는) 아이템의 대표 사진이 이미 옷장에 있어서 업로드되지 않았습니다",

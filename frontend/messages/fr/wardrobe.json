@@ -410,6 +410,7 @@
     "failure": {
       "tooLarge": "{name} dépasse {limit} Mo",
       "tooLargeForServer": "{name} est trop volumineux pour être accepté par le serveur",
+      "groupTooLarge": "{name} n’a pas été importée, car les photos de son article sont trop volumineuses ensemble. Essayez avec moins de photos par article.",
       "unsupportedFormat": "{name} n'est pas dans un format pris en charge (JPEG, PNG, WebP ou HEIC)",
       "duplicate": "{name} est déjà dans votre garde-robe",
       "mainPhotoDuplicate": "{name} n’a pas été importée, car la photo principale de son article est déjà dans votre garde-robe",

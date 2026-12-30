@@ -410,6 +410,7 @@
     "failure": {
       "tooLarge": "{name} is larger than {limit} MB",
       "tooLargeForServer": "{name} is too large for the server to accept",
+      "groupTooLarge": "{name} was not uploaded because the photos of its item are too large together. Try fewer photos per item.",
       "unsupportedFormat": "{name} is not a supported format (JPEG, PNG, WebP or HEIC)",
       "duplicate": "{name} is already in your wardrobe",
       "mainPhotoDuplicate": "{name} was not uploaded because the main photo of its item is already in your wardrobe",

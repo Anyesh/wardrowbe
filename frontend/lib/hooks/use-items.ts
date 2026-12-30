@@ -646,6 +646,7 @@ export function useCancelAnalysis() {
 
 export type BulkUploadErrorCode =
   | 'too_large'
+  | 'group_too_large'
   | 'unsupported_format'
   | 'duplicate'
   | 'main_photo_duplicate'

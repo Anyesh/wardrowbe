@@ -27,6 +27,8 @@ function failureMessage(
       return limitMb !== undefined && record.size > limitMb * BYTES_PER_MB
         ? t('failure.tooLarge', { name, limit: limitMb })
         : t('failure.tooLargeForServer', { name });
+    case 'group_too_large':
+      return t('failure.groupTooLarge', { name });
     case 'unsupported_format':
       return t('failure.unsupportedFormat', { name });
     case 'duplicate':

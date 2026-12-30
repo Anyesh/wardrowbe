@@ -410,6 +410,7 @@
     "failure": {
       "tooLarge": "{name} supera los {limit} MB",
       "tooLargeForServer": "{name} es demasiado grande para que el servidor lo acepte",
+      "groupTooLarge": "{name} no se ha subido porque las fotos de la prenda son demasiado grandes en conjunto. Prueba con menos fotos por prenda.",
       "unsupportedFormat": "{name} no tiene un formato admitido (JPEG, PNG, WebP o HEIC)",
       "duplicate": "{name} ya está en tu armario",
       "generic": "No se ha podido subir {name}",

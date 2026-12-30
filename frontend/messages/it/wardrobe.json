@@ -410,6 +410,7 @@
     "failure": {
       "tooLarge": "{name} supera {limit} MB",
       "tooLargeForServer": "{name} è troppo grande perché il server lo accetti",
+      "groupTooLarge": "{name} non è stata caricata perché le foto del capo sono troppo grandi nel loro insieme. Prova con meno foto per capo.",
       "unsupportedFormat": "{name} non è in un formato supportato (JPEG, PNG, WebP o HEIC)",
       "duplicate": "{name} è già nel tuo guardaroba",
       "mainPhotoDuplicate": "{name} non è stata caricata perché la foto principale del capo è già nel tuo guardaroba",

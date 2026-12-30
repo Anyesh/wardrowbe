@@ -410,6 +410,7 @@
     "failure": {
       "tooLarge": "{name} 超過 {limit} MB",
       "tooLargeForServer": "{name} 太大，伺服器無法接收",
+      "groupTooLarge": "{name} 沒有上傳，因為這件單品的照片加起來太大。請減少每件單品的照片數量後重試。",
       "unsupportedFormat": "{name} 的格式不受支援（支援 JPEG、PNG、WebP、HEIC）",
       "duplicate": "{name} 已在你的衣櫥中",
       "mainPhotoDuplicate": "{name} 沒有上傳，因為這件單品的主圖已在你的衣櫥中",

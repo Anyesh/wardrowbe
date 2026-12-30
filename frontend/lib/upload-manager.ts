@@ -51,6 +51,7 @@ class PayloadTooLargeError extends Error {
 // so offering a retry for them would only repeat the failure.
 const PERMANENT_ERROR_CODES: ReadonlySet<BulkUploadErrorCode> = new Set<BulkUploadErrorCode>([
   'too_large',
+  'group_too_large',
   'unsupported_format',
   'duplicate',
   'main_photo_duplicate',
@@ -221,7 +222,7 @@ async function failChunk(chunk: QueuedUpload[], error: unknown): Promise<void> {
   // body limit, so resending it can never succeed.
   const units = queuedUnits(chunk);
   if (error instanceof PayloadTooLargeError && units.length === 1) {
-    await markTerminal(idsOf(chunk), message, 'too_large');
+    await markTerminal(idsOf(chunk), message, chunk.length > 1 ? 'group_too_large' : 'too_large');
     return;
   }
   // Decided per item, so its photos are given up or tried again together.

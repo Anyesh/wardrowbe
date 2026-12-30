@@ -538,7 +538,7 @@ describe('photos of one item', () => {
     }
   })
 
-  it('are all reported too large when the item alone is refused with a 413', async () => {
+  it('are reported too large together when the item alone is refused with a 413', async () => {
     vi.mocked(fetch).mockResolvedValue(jsonResponse({}, false, 413))
     await enqueueFiles(['a', 'b'].map(makeFile), false, ['g', 'g'])
 
@@ -546,8 +546,8 @@ describe('photos of one item', () => {
 
     const { terminalRecords } = await manager.getState()
     expect(terminalRecords.map((r) => [r.errorCode, r.retryable])).toEqual([
-      ['too_large', false],
-      ['too_large', false],
+      ['group_too_large', false],
+      ['group_too_large', false],
     ])
   })
 })

@@ -410,6 +410,7 @@
     "failure": {
       "tooLarge": "{name} は {limit} MB を超えています",
       "tooLargeForServer": "{name} はサーバーが受け付けるには大きすぎます",
+      "groupTooLarge": "{name} は、アイテムの写真の合計サイズが大きすぎるためアップロードされませんでした。1つのアイテムの写真を減らしてお試しください。",
       "unsupportedFormat": "{name} はサポートされていない形式です（JPEG、PNG、WebP、HEIC に対応）",
       "duplicate": "{name} はすでにワードローブにあります",
       "mainPhotoDuplicate": "{name} は、アイテムのメイン写真がすでにワードローブにあるためアップロードされませんでした",

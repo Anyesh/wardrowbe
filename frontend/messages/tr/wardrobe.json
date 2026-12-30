@@ -410,6 +410,7 @@
     "failure": {
       "tooLarge": "{name} {limit} MB'tan büyük",
       "tooLargeForServer": "{name} sunucunun kabul edemeyeceği kadar büyük",
+      "groupTooLarge": "{name} yüklenmedi, çünkü parçanın fotoğrafları birlikte çok büyük. Parça başına daha az fotoğrafla dene.",
       "unsupportedFormat": "{name} desteklenen bir biçimde değil (JPEG, PNG, WebP ya da HEIC)",
       "duplicate": "{name} zaten gardırobunda",
       "generic": "{name} yüklenemedi",
