@@ -49,6 +49,39 @@ export interface WardrobeStats {
   total_wears: number;
 }
 
+export interface SpendingByYear {
+  year: number;
+  total: number;
+  count: number;
+}
+
+export interface SpendingByType {
+  type: string;
+  total: number;
+  count: number;
+}
+
+export interface SpendingByBrand {
+  brand: string;
+  total: number;
+  count: number;
+}
+
+// Over the items still in the wardrobe that have a purchase price. Plain amounts: the
+// currency picked in Settings is only a label, added when they are shown.
+export interface SpendingStats {
+  total: number;
+  priced_items: number;
+  average: number | null;
+  by_year: SpendingByYear[];
+  undated_total: number;
+  undated_count: number;
+  by_type: SpendingByType[];
+  by_brand: SpendingByBrand[];
+  unbranded_total: number;
+  unbranded_count: number;
+}
+
 export interface AnalyticsData {
   wardrobe: WardrobeStats;
   color_distribution: ColorDistribution[];
@@ -57,6 +90,8 @@ export interface AnalyticsData {
   least_worn: WearStats[];
   never_worn: WearStats[];
   acceptance_trend: AcceptanceRateTrend[];
+  // Missing from API versions that predate purchase prices.
+  spending?: SpendingStats;
   // English sentences from older API versions; insight_items is what the UI renders.
   insights: string[];
   insight_items?: KeyedInsight[];

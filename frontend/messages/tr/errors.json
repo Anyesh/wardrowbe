@@ -147,5 +147,6 @@
     "title": "Bu sayfa yüklenemedi"
   },
   "WASH_DATE_IN_FUTURE": "Yıkama tarihi bugünden sonra olamaz.",
-  "WORN_DATE_IN_FUTURE": "Giyim tarihi bugünden sonra olamaz."
+  "WORN_DATE_IN_FUTURE": "Giyim tarihi bugünden sonra olamaz.",
+  "AI_ENDPOINT_KEY_REJECTED": "Sunucu API anahtarını reddetti (HTTP {status})."
 }

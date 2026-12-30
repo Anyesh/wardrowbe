@@ -136,6 +136,22 @@ def test_k8s_backend_deployments_share_secret_env():
     assert names["image-worker.yaml"] - {"BG_REMOVAL_API_KEY"} == names["worker.yaml"]
 
 
+@pytest.mark.parametrize("filename", ["backend.yaml", "worker.yaml", "image-worker.yaml"])
+def test_k8s_s3_credentials_use_optional_secret_keys(filename):
+    env = {entry["name"]: entry for entry in _k8s_container(filename)["env"]}
+    for name in AWS_CREDENTIAL_KEYS:
+        assert env[name]["valueFrom"]["secretKeyRef"] == {
+            "name": "wardrobe-secrets",
+            "key": name.lower().replace("_", "-"),
+            "optional": True,
+        }
+
+    frontend = _k8s_container("frontend.yaml")
+    assert AWS_CREDENTIAL_KEYS.isdisjoint(entry["name"] for entry in frontend["env"])
+    (configmap,) = _load_repo_yaml("k8s/configmap.yaml")
+    assert AWS_CREDENTIAL_KEYS.isdisjoint(configmap["data"])
+
+
 def test_every_k8s_configmap_key_is_read():
     (configmap,) = _load_repo_yaml("k8s/configmap.yaml")
 

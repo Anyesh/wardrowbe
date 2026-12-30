@@ -210,6 +210,81 @@ async def test_s3_upload_signed_delivery_and_deletion(
         stub.assert_no_pending_responses()
 
 
+@pytest.mark.parametrize(
+    "validators",
+    [
+        {"If-None-Match": ETAG},
+        {"If-None-Match": "*"},
+        {"If-None-Match": f'"old", W/{ETAG}'},
+        {"If-Modified-Since": LAST_MODIFIED},
+        {"If-Modified-Since": "Fri, 02 Jan 2026 03:04:06 GMT"},
+        {"If-None-Match": ETAG, "Range": "bytes=1-3", "If-Range": ETAG},
+    ],
+)
+async def test_s3_cache_hit_uses_only_metadata(aws_client, client, monkeypatch, validators):
+    store = S3Storage(BUCKET, prefix="photos")
+    monkeypatch.setattr("app.api.images.get_object_store", lambda: store)
+    key = f"{uuid4()}/photo.jpg"
+    # Validators must never let a caller probe a private object's existence.
+    unauthorized = await client.get(sign_image_url(key).split("?")[0], headers=validators)
+    assert unauthorized.status_code == 401
+    with Stubber(aws_client) as stub:
+        stub.add_response("head_object", {"ETag": ETAG, "LastModified": MODIFIED}, _objects(key))
+        response = await client.get(sign_image_url(key), headers=validators)
+        assert response.status_code == 304 and not response.content
+        assert response.headers["etag"] == ETAG
+        assert response.headers["last-modified"] == LAST_MODIFIED
+        assert response.headers["cache-control"].startswith("private")
+        assert "content-length" not in response.headers
+        assert "content-range" not in response.headers
+        stub.assert_no_pending_responses()
+
+
+@pytest.mark.parametrize(
+    "validators",
+    [
+        {"If-None-Match": '"different"', "If-Modified-Since": LAST_MODIFIED},
+        {"If-Modified-Since": "Fri, 02 Jan 2026 03:04:04 GMT"},
+        {"If-Modified-Since": "invalid"},
+    ],
+)
+async def test_s3_stale_or_invalid_validators_stream_current_photo(
+    aws_client, client, monkeypatch, validators
+):
+    store = S3Storage(BUCKET, prefix="photos")
+    monkeypatch.setattr("app.api.images.get_object_store", lambda: store)
+    key = f"{uuid4()}/photo.jpg"
+    with Stubber(aws_client) as stub:
+        stub.add_response("head_object", {"ETag": ETAG, "LastModified": MODIFIED}, _objects(key))
+        stub.add_response("get_object", _download(b"current"), _objects(key))
+        response = await client.get(sign_image_url(key), headers=validators)
+        assert response.status_code == 200 and response.content == b"current"
+        stub.assert_no_pending_responses()
+
+
+async def test_s3_stale_cache_validator_and_matching_if_range_share_one_head(
+    aws_client, client, monkeypatch
+):
+    store = S3Storage(BUCKET, prefix="photos")
+    monkeypatch.setattr("app.api.images.get_object_store", lambda: store)
+    key = f"{uuid4()}/photo.jpg"
+    params = _objects(key)
+    with Stubber(aws_client) as stub:
+        stub.add_response("head_object", {"ETag": ETAG, "LastModified": MODIFIED}, params)
+        stub.add_response(
+            "get_object",
+            _download(b"urr", content_range="bytes 1-3/7"),
+            {**params, "Range": "bytes=1-3", "IfMatch": ETAG},
+        )
+        response = await client.get(
+            sign_image_url(key),
+            headers={"If-None-Match": '"old"', "Range": "bytes=1-3", "If-Range": ETAG},
+        )
+        assert response.status_code == 206 and response.content == b"urr"
+        assert response.headers["content-range"] == "bytes 1-3/7"
+        stub.assert_no_pending_responses()
+
+
 @pytest.mark.parametrize("if_range", [None, ETAG, LAST_MODIFIED, '"old-version"'])
 async def test_s3_signed_image_single_range_and_if_range(aws_client, client, monkeypatch, if_range):
     store = S3Storage(BUCKET, prefix="photos")

@@ -4,6 +4,8 @@ import re
 from pathlib import Path
 from uuid import UUID
 
+from app.utils.locale import language_name
+
 logger = logging.getLogger(__name__)
 
 PROMPTS_DIR = Path(__file__).parent.parent / "prompts"
@@ -15,6 +17,13 @@ def load_prompt(name: str) -> str:
     if not prompt_path.exists():
         raise FileNotFoundError(f"Prompt file not found: {prompt_path}")
     return prompt_path.read_text().strip()
+
+
+# Has to stay the last thing in the prompt: placed above the English JSON example, small models
+# answer in English.
+def with_outfit_language(prompt: str, locale: str | None) -> str:
+    rule = load_prompt("outfit_language").format(language=language_name(locale))
+    return f"{prompt}\n\n{rule}"
 
 
 def _json(value: object) -> object:

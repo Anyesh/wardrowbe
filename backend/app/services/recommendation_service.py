@@ -56,7 +56,12 @@ from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_TEMPERATURE_SENSITIVITY,
 )
-from app.utils.prompts import PAIRS_WELL_WITH, load_prompt, picked_item_ids
+from app.utils.prompts import (
+    PAIRS_WELL_WITH,
+    load_prompt,
+    picked_item_ids,
+    with_outfit_language,
+)
 from app.utils.timezone import get_user_now, get_user_today
 
 logger = logging.getLogger(__name__)
@@ -104,6 +109,7 @@ def suggestion_context(
     time_of_day: TimeOfDay,
     preferences: UserPreference | None,
     body_measurements: dict | None,
+    locale: str,
 ) -> dict:
     return {
         "temps": [weather.temperature, weather.feels_like, *(scoring_temp_range(weather) or ())],
@@ -115,6 +121,8 @@ def suggestion_context(
         "body_measurements": hashlib.sha256(
             json.dumps(body_measurements, sort_keys=True).encode()
         ).hexdigest(),
+        # The cached text is already written, so it cannot follow a change of language.
+        "locale": locale,
     }
 
 
@@ -830,7 +838,11 @@ class RecommendationService:
         preferences = user.preferences
         hot_day = stays_above_hot_threshold(weather, preferences)
         context = suggestion_context(
-            weather, time_of_day, preferences, getattr(user, "body_measurements", None)
+            weather,
+            time_of_day,
+            preferences,
+            getattr(user, "body_measurements", None),
+            user.locale,
         )
 
         ai_endpoints = None
@@ -995,6 +1007,7 @@ class RecommendationService:
                 prompt,
                 flags=re.DOTALL,
             )
+        prompt = with_outfit_language(prompt, user.locale)
 
         logger.info(
             f"Generating recommendation for user {user.id}, "

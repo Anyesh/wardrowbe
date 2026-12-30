@@ -21,6 +21,7 @@ LANGUAGE_NAMES = {
     "de": "German",
     "it": "Italian",
     "tr": "Turkish",
+    "es": "Spanish",
 }
 
 

@@ -23,7 +23,7 @@ from app.services.item_scorer import season_for_user
 from app.utils.clothing import covered_regions, deduplicate_by_body_slot
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
-from app.utils.prompts import load_prompt, picked_item_ids
+from app.utils.prompts import load_prompt, picked_item_ids, with_outfit_language
 from app.utils.timezone import get_user_today
 
 logger = logging.getLogger(__name__)
@@ -219,6 +219,7 @@ class PairingService:
             items_text=items_text,
             num_pairings=num_pairings,
         )
+        prompt = with_outfit_language(prompt, user.locale)
 
         logger.info(
             f"Generating {num_pairings} pairings for user {user.id}, "
