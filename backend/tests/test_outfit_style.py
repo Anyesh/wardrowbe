@@ -152,6 +152,13 @@ async def test_two_malformed_answers_still_fail():
     assert ai.generate_text.await_count == 2
 
 
+def test_a_matching_set_is_not_two_patterns():
+    pinstripe = {"pattern": "striped", "primary_color": "black", "material": "wool"}
+    assert not outfit_conflicts([("vest", pinstripe), ("pants", pinstripe)])
+    assert outfit_conflicts([("vest", pinstripe), ("pants", {**pinstripe, "primary_color": "red"})])
+    assert outfit_conflicts([("vest", pinstripe), ("pants", {**pinstripe, "material": "cotton"})])
+
+
 def test_two_patterns_clash_but_a_patterned_shoe_does_not_count():
     plaid = {"pattern": "plaid"}
     assert outfit_conflicts([("jacket", plaid), ("shirt", {"pattern": "solid"}), ("pants", plaid)])

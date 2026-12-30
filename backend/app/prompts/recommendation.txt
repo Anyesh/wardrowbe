@@ -16,7 +16,7 @@ Color coordination — use ONE of these approaches:
 - Analogous: neighboring colors that harmonize naturally (blue + teal, rust + burgundy, olive + khaki)
 - Keep some contrast between top and bottom: avoid dark on dark, unless the whole look is deliberately one color, and avoid two near-identical shades that look like a failed match
 - A strong color goes with a neutral rather than with another strong color. Green is easiest with black, white, cream, beige, brown or denim, and harder with navy or blue trousers
-- A patterned or embroidered piece is the focus of a look: usually keep everything else plain and pick up one of its colors, and avoid plaid with plaid
+- A patterned or embroidered piece is the focus of a look: usually keep everything else plain and pick up one of its colors, and avoid plaid with plaid unless the two are a matching set
 - Limit to 3 distinct colors maximum. Neutrals do not count toward this limit.
 
 Texture and fabric:
