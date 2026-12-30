@@ -479,10 +479,10 @@ def _ensure_role_diversity(
     return new_head + [s for s in scored if s.item.id not in new_head_ids]
 
 
-def _limit_accessories(
+def _split_accessories(
     scored: list[ScoredItem], mandatory_item_ids: set[UUID] | None
-) -> list[ScoredItem]:
-    """Accessories after the garments, and only the best few.
+) -> tuple[list[ScoredItem], list[ScoredItem]]:
+    """The garments, and apart from them the best few accessories.
 
     Weather and formality barely touch a bag, so it would otherwise top the list, and the prompt
     tells the model to prefer what is near the top.
@@ -490,7 +490,7 @@ def _limit_accessories(
     mandatory = mandatory_item_ids or set()
     accessories = [s for s in scored if _role_of(s) == "accessory" and s.item.id not in mandatory]
     ids = {s.item.id for s in accessories}
-    return [s for s in scored if s.item.id not in ids] + accessories[:MAX_ACCESSORIES]
+    return [s for s in scored if s.item.id not in ids], accessories[:MAX_ACCESSORIES]
 
 
 def _pair_bonus(
@@ -577,6 +577,8 @@ def score_items(
 
     scored.sort(key=lambda s: s.score, reverse=True)
     scored = _sort_mandatory_first(scored, mandatory_item_ids)
-    scored = _limit_accessories(scored, mandatory_item_ids)
-    scored = _ensure_role_diversity(scored, TOP_N, mandatory_item_ids=mandatory_item_ids)
-    return scored[:TOP_N]
+    garments, accessories = _split_accessories(scored, mandatory_item_ids)
+    # The accessories' places are set aside first, or a large wardrobe would leave them none.
+    room = TOP_N - len(accessories)
+    garments = _ensure_role_diversity(garments, room, mandatory_item_ids=mandatory_item_ids)
+    return garments[:room] + accessories

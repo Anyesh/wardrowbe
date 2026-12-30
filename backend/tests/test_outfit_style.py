@@ -105,9 +105,11 @@ def test_a_crowded_category_does_not_push_out_layers_and_shoes():
     assert (roles.count("footwear"), roles.count("bottom")) == (8, 14)
 
 
-def test_bags_never_lead_the_list():
-    kept = _score([_item("bag") for _ in range(10)] + [_item("shirt") for _ in range(50)])
-    assert kept[0].item.type == "shirt"
+@pytest.mark.parametrize("garments", [50, 200])
+def test_a_few_bags_close_the_list_however_large_the_wardrobe(garments):
+    kept = _score([_item("bag") for _ in range(10)] + [_item("shirt") for _ in range(garments)])
+    assert len(kept) <= TOP_N
+    assert [s.item.type for s in kept[-MAX_ACCESSORIES:]] == ["bag"] * MAX_ACCESSORIES
     assert sum(s.item.type == "bag" for s in kept) == MAX_ACCESSORIES
 
 
