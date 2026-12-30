@@ -38,6 +38,7 @@ VARIANTS = (
     ImageVariant("thumbnail_path", "_thumb", 400, 88),
 )
 ORIGINAL = VARIANTS[0]
+MEDIUM = VARIANTS[1]
 
 # A split crop gets this much room around its box (of its longer side) so a box that clips a
 # sleeve or a shoe still includes it.
@@ -141,6 +142,11 @@ class ImageService:
         output = BytesIO()
         image.save(output, format="JPEG", quality=variant.quality, optimize=True)
         return output.getvalue()
+
+    def small_copy(self, image_data: bytes, original_filename: str) -> bytes:
+        """An upright, reduced JPEG of an upload, for a look at it before it is stored."""
+        image = self._open_bounded(image_data, Path(original_filename).suffix.lower())
+        return self.encode_variant(ImageOps.exif_transpose(image), MEDIUM)
 
     async def process_and_store(
         self,

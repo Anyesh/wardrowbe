@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { PhotoGroupEditor, type PreviewPhoto } from '@/components/photo-group-editor';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,18 +45,14 @@ import {
 import { translateCode, type ErrorTranslator } from '@/lib/errors';
 import { useClothingTypes, useClothingColors } from '@/lib/hooks/use-translated-constants';
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/image-types';
+import { addPhotos, removePhotos, type PhotoGroups } from '@/lib/photo-groups';
+import { useSuggestPhotoGroups } from '@/lib/hooks/use-photo-groups';
 import { useTranslations } from 'next-intl';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 
 interface AddItemDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}
-
-interface FileWithPreview {
-  file: File;
-  preview: string;
-  id: string;
 }
 
 export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
@@ -80,7 +77,8 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
   const [secondhand, setSecondhand] = useState(false);
 
   // Bulk upload state
-  const [bulkFiles, setBulkFiles] = useState<FileWithPreview[]>([]);
+  const [bulkFiles, setBulkFiles] = useState<PreviewPhoto[]>([]);
+  const [bulkGroups, setBulkGroups] = useState<PhotoGroups>([]);
   const [bulkResult, setBulkResult] = useState<BulkUploadResponse | null>(null);
   const [skipAi, setSkipAi] = useState(false);
   const [activeTab, setActiveTab] = useState('single');
@@ -91,6 +89,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
 
   const createItem = useCreateItem();
   const bulkCreateItems = useBulkCreateItems();
+  const suggestGroups = useSuggestPhotoGroups(bulkGroups, setBulkGroups);
 
   // Cleanup blob URLs on unmount to prevent memory leaks
   useEffect(() => {
@@ -115,7 +114,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
 
   // Bulk file drop handler
   const onDropBulk = useCallback((acceptedFiles: File[]) => {
-    const newFiles: FileWithPreview[] = acceptedFiles.map((file) => {
+    const newFiles: PreviewPhoto[] = acceptedFiles.map((file) => {
       const preview = URL.createObjectURL(file);
       blobUrlsRef.current.add(preview);
       return {
@@ -125,6 +124,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
       };
     });
     setBulkFiles((prev) => [...prev, ...newFiles]);
+    setBulkGroups((prev) => addPhotos(prev, newFiles.map((f) => f.id)));
   }, []);
 
   const { getRootProps: getSingleRootProps, getInputProps: getSingleInputProps, isDragActive: isSingleDragActive } = useDropzone({
@@ -173,6 +173,8 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
     switch (result.error_code) {
       case 'duplicate':
         return tq('failure.duplicate', { name });
+      case 'main_photo_duplicate':
+        return tq('failure.mainPhotoDuplicate', { name });
       case 'unsupported_format':
         return tq('failure.unsupportedFormat', { name });
       default:
@@ -184,8 +186,17 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
     if (bulkFiles.length === 0) return;
 
     try {
+      const fileById = new Map(bulkFiles.map((f) => [f.id, f.file]));
+      const entries = bulkGroups.flatMap((group) =>
+        group.flatMap((id) => {
+          const file = fileById.get(id);
+          // Photo ids are unique, so the main photo's names its group.
+          return file ? [{ file, groupKey: group.length > 1 ? group[0] : undefined }] : [];
+        })
+      );
       const result = await bulkCreateItems.mutateAsync({
-        files: bulkFiles.map((f) => f.file),
+        files: entries.map((entry) => entry.file),
+        groupKeys: entries.map((entry) => entry.groupKey),
         skipAi,
       });
 
@@ -248,6 +259,9 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
       blobUrlsRef.current.delete(f.preview);
     });
     setBulkFiles([]);
+    setBulkGroups([]);
+    // An answer still on its way is about photos that are gone.
+    suggestGroups.reset();
     setBulkResult(null);
     setSkipAi(false);
     setActiveTab('single');
@@ -261,15 +275,28 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
     setPreview(null);
   };
 
-  const removeBulkFile = (id: string) => {
-    setBulkFiles((prev) => {
-      const fileToRemove = prev.find((f) => f.id === id);
-      if (fileToRemove) {
-        URL.revokeObjectURL(fileToRemove.preview);
-        blobUrlsRef.current.delete(fileToRemove.preview);
-      }
-      return prev.filter((f) => f.id !== id);
+  const askForGroups = () => {
+    // The mutation cache reports a failure; the photos stay as they were.
+    suggestGroups.mutate(bulkFiles, {
+      onSuccess: ({ items, changed }) => {
+        if (changed) {
+          toast.success(t('bulk.groups.grouped', { count: items }));
+        } else {
+          toast.info(t('bulk.groups.noneFound'));
+        }
+      },
     });
+  };
+
+  const removeBulkFiles = (ids: ReadonlySet<string>) => {
+    bulkFiles
+      .filter((f) => ids.has(f.id))
+      .forEach((f) => {
+        URL.revokeObjectURL(f.preview);
+        blobUrlsRef.current.delete(f.preview);
+      });
+    setBulkFiles((prev) => prev.filter((f) => !ids.has(f.id)));
+    setBulkGroups((prev) => removePhotos(prev, ids));
   };
 
   const clearBulkFiles = () => {
@@ -278,6 +305,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
       blobUrlsRef.current.delete(f.preview);
     });
     setBulkFiles([]);
+    setBulkGroups([]);
     setBulkResult(null);
     setSkipAi(false);
   };
@@ -285,7 +313,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
   return (
     <>
     <Dialog open={open} onOpenChange={handleCloseRequest}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
@@ -495,46 +523,16 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
 
                 {bulkFiles.length > 0 && (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-medium">
-                        {t('bulk.imageCount', { count: bulkFiles.length })}
-                      </p>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={clearBulkFiles}
-                      >
-                        {t('bulk.clearAll')}
-                      </Button>
-                    </div>
-
-                    <ScrollArea className="h-[200px] rounded-md border p-2">
-                      <div className="grid grid-cols-4 gap-2">
-                        {bulkFiles.map((f) => (
-                          <div key={f.id} className="relative group">
-                            <img
-                              src={f.preview}
-                              alt={f.file.name}
-                              className="w-full aspect-square object-contain rounded-md bg-white"
-                            />
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="icon"
-                              className="absolute top-1 right-1 h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity"
-                              onClick={() => removeBulkFile(f.id)}
-                              aria-label={t('bulk.removeImage', { name: f.file.name })}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                            <p className="text-[10px] text-muted-foreground truncate mt-1 px-1">
-                              {f.file.name}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </ScrollArea>
+                    <PhotoGroupEditor
+                      photos={bulkFiles}
+                      groups={bulkGroups}
+                      onGroupsChange={setBulkGroups}
+                      onRemove={removeBulkFiles}
+                      onClear={clearBulkFiles}
+                      onSuggest={aiUiEnabled ? askForGroups : undefined}
+                      isSuggesting={suggestGroups.isPending}
+                      disabled={bulkCreateItems.isPending}
+                    />
 
                     {aiUiEnabled && (
                       <>
@@ -563,7 +561,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        <span className="text-sm">{t('bulk.uploadingCount', { count: bulkFiles.length })}</span>
+                        <span className="text-sm">{t('bulk.uploadingCount', { count: bulkGroups.length })}</span>
                       </div>
                       <span className="text-sm text-muted-foreground">{bulkCreateItems.uploadProgress}%</span>
                     </div>
@@ -577,7 +575,9 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                   </Button>
                   <Button
                     onClick={handleBulkSubmit}
-                    disabled={bulkFiles.length === 0 || bulkCreateItems.isPending}
+                    disabled={
+                      bulkFiles.length === 0 || bulkCreateItems.isPending || suggestGroups.isPending
+                    }
                   >
                     {bulkCreateItems.isPending ? (
                       <>
@@ -587,7 +587,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                     ) : (
                       <>
                         <Upload className="mr-2 h-4 w-4" />
-                        {t('bulk.uploadButton', { count: bulkFiles.length })}
+                        {t('bulk.uploadButton', { count: bulkGroups.length })}
                       </>
                     )}
                   </Button>
