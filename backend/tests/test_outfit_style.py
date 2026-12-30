@@ -39,10 +39,10 @@ def _weather(temperature: float) -> WeatherData:
     )
 
 
-def _score(items, temperature=18.0, rotation=None):
+def _score(items, temperature=18.0, rotation=None, occasion="casual", chosen=None):
     return score_items(
-        items, _weather(temperature), "casual", None, date(2026, 12, 22), "winter", None, {}, {},
-        rotation=rotation,
+        items, _weather(temperature), occasion, None, date(2026, 12, 22), "winter", None, {}, {},
+        mandatory_item_ids=chosen, rotation=rotation,
     )  # fmt: skip
 
 
@@ -66,6 +66,18 @@ def test_a_few_bags_close_the_list_however_large_the_wardrobe(garments):
     assert len(kept) <= TOP_N
     assert [s.item.type for s in kept[-MAX_ACCESSORIES:]] == ["bag"] * MAX_ACCESSORIES
     assert sum(s.item.type == "bag" for s in kept) == MAX_ACCESSORIES
+
+
+def test_a_backpack_is_not_offered_for_dinner_unless_it_was_chosen():
+    backpack, clutch = _item("bag", subtype="backpack"), _item("bag", subtype="clutch")
+    items = [backpack, clutch, *(_item("shirt") for _ in range(60))]
+
+    def bags(**kwargs):
+        return {s.item.id for s in _score(items, **kwargs) if s.item.type == "bag"}
+
+    assert bags(occasion="dinner") == {clutch.id}
+    assert bags(occasion="office") == {backpack.id, clutch.id}
+    assert bags(occasion="dinner", chosen={backpack.id}) == {backpack.id, clutch.id}
 
 
 def test_rotation_varies_items_that_suit_the_day_equally():
