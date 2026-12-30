@@ -61,8 +61,14 @@ export interface SpendingByType {
   count: number;
 }
 
-// Over the items still in the wardrobe that have a purchase price. No currency: the app does
-// not know which one was paid in.
+export interface SpendingByBrand {
+  brand: string;
+  total: number;
+  count: number;
+}
+
+// Over the items still in the wardrobe that have a purchase price. Plain amounts: the
+// currency picked in Settings is only a label, added when they are shown.
 export interface SpendingStats {
   total: number;
   priced_items: number;
@@ -71,6 +77,9 @@ export interface SpendingStats {
   undated_total: number;
   undated_count: number;
   by_type: SpendingByType[];
+  by_brand: SpendingByBrand[];
+  unbranded_total: number;
+  unbranded_count: number;
 }
 
 export interface AnalyticsData {

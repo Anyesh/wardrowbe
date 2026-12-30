@@ -115,6 +115,14 @@
     "title": "Posizione",
     "useMyLocation": "Usa la mia posizione"
   },
+  "prices": {
+    "common": "Più usate",
+    "currency": "Valuta",
+    "description": "Come vengono mostrati i prezzi dei tuoi capi. Cambiare valuta cambia solo il simbolo: gli importi non vengono convertiti.",
+    "none": "Nessuna (solo numeri)",
+    "others": "Altre valute",
+    "title": "Prezzi di acquisto"
+  },
   "recommendations": {
     "avoidRepeatDays": "Evita ripetizioni capi entro (giorni)",
     "defaultOccasion": "Occasione predefinita",

@@ -60,6 +60,35 @@ async def test_spending_totals_by_year_and_type(
 
 
 @pytest.mark.asyncio
+async def test_spending_by_brand_merges_spellings_of_the_same_brand(
+    client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+):
+    db_session.add_all(
+        [
+            _item(test_user.id, "jeans", "20.00", date(2023, 5, 1), brand="Zara"),
+            _item(test_user.id, "shirt", "10.00", None, brand="Zara"),
+            _item(test_user.id, "shirt", "5.50", date(2024, 1, 1), brand=" ZARA "),
+            _item(test_user.id, "coat", "90.00", None, brand="Scotch & Soda"),
+            _item(test_user.id, "coat", "7.00", None, brand="  "),
+            _item(test_user.id, "coat", "3.00", None),
+            _item(test_user.id, "coat", None, None, brand="Uniqlo"),
+        ]
+    )
+    await db_session.commit()
+
+    response = await client.get("/api/v1/analytics", headers=auth_headers)
+
+    assert response.status_code == 200, response.text
+    spending = response.json()["spending"]
+    assert spending["by_brand"] == [
+        {"brand": "Scotch & Soda", "total": 90.0, "count": 1},
+        {"brand": "Zara", "total": 35.5, "count": 3},
+    ]
+    assert spending["unbranded_total"] == 10.0
+    assert spending["unbranded_count"] == 2
+
+
+@pytest.mark.asyncio
 async def test_spending_is_empty_without_prices(client: AsyncClient, test_user, auth_headers):
     response = await client.get("/api/v1/analytics", headers=auth_headers)
 
@@ -72,4 +101,7 @@ async def test_spending_is_empty_without_prices(client: AsyncClient, test_user, 
         "undated_total": 0.0,
         "undated_count": 0,
         "by_type": [],
+        "by_brand": [],
+        "unbranded_total": 0.0,
+        "unbranded_count": 0,
     }

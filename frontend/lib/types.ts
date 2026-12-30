@@ -177,6 +177,8 @@ export interface Preferences {
   style_profile: StyleProfile;
   default_occasion: string;
   temperature_unit: 'celsius' | 'fahrenheit';
+  // ISO 4217 code shown with purchase prices; null shows plain numbers.
+  currency: string | null;
   temperature_sensitivity: 'low' | 'normal' | 'high';
   cold_threshold: number;
   hot_threshold: number;

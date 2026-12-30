@@ -115,6 +115,14 @@
     "title": "위치",
     "useMyLocation": "내 위치 사용"
   },
+  "prices": {
+    "common": "자주 쓰는 통화",
+    "currency": "통화",
+    "description": "옷 가격이 표시되는 방식이에요. 통화를 바꾸면 기호만 바뀌고 금액은 환산되지 않아요.",
+    "none": "없음(숫자만)",
+    "others": "기타 통화",
+    "title": "구매 가격"
+  },
   "recommendations": {
     "avoidRepeatDays": "반복 착용 제한 기간 (일)",
     "defaultOccasion": "기본 상황",

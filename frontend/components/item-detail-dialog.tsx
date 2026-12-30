@@ -108,7 +108,8 @@ import {
 } from '@/lib/tag-edits';
 import { useAiUiEnabled, useFeatures } from '@/lib/hooks/use-features';
 import { useLocale, useTranslations } from 'next-intl';
-import { formatDate, formatPrice } from '@/lib/utils';
+import { useFormatPrice } from '@/lib/hooks/use-format-price';
+import { formatDate } from '@/lib/utils';
 
 interface ItemDetailDialogProps {
   item: Item | null;
@@ -165,6 +166,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const tc = useTranslations('common');
   const tw = useTranslations('wardrobe');
   const locale = useLocale();
+  const formatPrice = useFormatPrice();
   const describeError = useDescribeError();
   const router = useRouter();
   const { data: preferences } = usePreferences();
@@ -1034,7 +1036,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                             item.purchase_date &&
                               t('view.purchasedOn', { date: formatDate(item.purchase_date, locale) }),
                             item.purchase_price != null &&
-                              t('view.purchasePrice', { price: formatPrice(item.purchase_price, locale) }),
+                              t('view.purchasePrice', { price: formatPrice(item.purchase_price) }),
                           ]
                             .filter(Boolean)
                             .join(' · ')}

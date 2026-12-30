@@ -115,6 +115,14 @@
     "title": "位置",
     "useMyLocation": "使用我的位置"
   },
+  "prices": {
+    "common": "常用",
+    "currency": "貨幣",
+    "description": "衣物價格的顯示方式。變更貨幣只會改變符號，不會換算金額。",
+    "none": "無（僅顯示數字）",
+    "others": "其他貨幣",
+    "title": "購買價格"
+  },
   "recommendations": {
     "avoidRepeatDays": "避免重複單品的間隔天數",
     "defaultOccasion": "預設場合",

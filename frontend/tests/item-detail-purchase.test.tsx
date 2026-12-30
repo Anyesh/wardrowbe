@@ -107,6 +107,14 @@ describe('purchase details', () => {
     expect(screen.getByText(labels.view.secondhand)).toBeInTheDocument()
   })
 
+  it('shows the price in the currency picked in Settings', async () => {
+    vi.mocked(api.get).mockImplementation(async (path: string) =>
+      path === '/users/me/preferences' ? { currency: 'USD' } : []
+    )
+    renderDialog({ purchase_price: '12.50' })
+    expect(await screen.findByText('Paid $12.50')).toBeInTheDocument()
+  })
+
   it('shows nothing for an item without purchase details', () => {
     renderDialog()
     expect(screen.queryByText(/Paid /)).not.toBeInTheDocument()

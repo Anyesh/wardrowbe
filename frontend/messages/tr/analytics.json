@@ -44,6 +44,12 @@
   "loadError": "İstatistikler yüklenemedi. Lütfen tekrar dene.",
   "percent": "%{value}",
   "spending": {
+    "byBrand": {
+      "description": "Markaya göre ne kadar ödediğin",
+      "others": "Ayrıca {count, plural, one {# diğer marka} other {# diğer marka}} için {amount}",
+      "title": "Markaya Göre Harcama",
+      "unbranded": "Ayrıca markası olmayan {amount} ({count, plural, one {# parça} other {# parça}})"
+    },
     "byType": {
       "description": "Kıyafet türüne göre ne kadar ödediğin",
       "title": "Kıyafet Türüne Göre Harcama"

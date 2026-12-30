@@ -44,6 +44,12 @@
   "loadError": "載入分析失敗，請重試。",
   "percent": "{value}%",
   "spending": {
+    "byBrand": {
+      "description": "按品牌統計的花費",
+      "others": "另有 {amount} 來自其他 {count} 個品牌",
+      "title": "按品牌的支出",
+      "unbranded": "另有 {amount} 沒有品牌（{count} 件）"
+    },
     "byType": {
       "description": "按服裝類型統計的花費",
       "title": "按類型的支出"

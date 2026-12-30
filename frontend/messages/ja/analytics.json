@@ -44,6 +44,12 @@
   "loadError": "分析の読み込みに失敗しました。もう一度お試しください。",
   "percent": "{value}%",
   "spending": {
+    "byBrand": {
+      "description": "ブランドごとの支払額",
+      "others": "ほかに {count} ブランドで {amount}",
+      "title": "ブランド別の支出",
+      "unbranded": "ほかにブランドなしで {amount}（{count} 点）"
+    },
     "byType": {
       "description": "アイテムの種類ごとの支払額",
       "title": "種類別の支出"

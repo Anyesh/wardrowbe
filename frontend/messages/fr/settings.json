@@ -115,6 +115,14 @@
     "title": "Localisation",
     "useMyLocation": "Utiliser ma localisation"
   },
+  "prices": {
+    "common": "Courantes",
+    "currency": "Devise",
+    "description": "Affichage des prix de vos vêtements. Changer de devise ne change que le symbole : les montants ne sont pas convertis.",
+    "none": "Aucune (nombres seuls)",
+    "others": "Autres devises",
+    "title": "Prix d'achat"
+  },
   "recommendations": {
     "avoidRepeatDays": "Éviter les répétitions d'articles dans (jours)",
     "defaultOccasion": "Occasion par défaut",

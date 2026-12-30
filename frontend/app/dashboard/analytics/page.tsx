@@ -16,14 +16,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { useAnalytics } from '@/lib/hooks/use-analytics';
 import { AcceptanceTrendChart } from '@/components/acceptance-trend-chart';
-import { SpendingByTypeChart, SpendingByYearChart } from '@/components/spending-charts';
-import { formatPrice } from '@/lib/utils';
+import { SpendingByBrandChart, SpendingByTypeChart, SpendingByYearChart } from '@/components/spending-charts';
+import { useFormatPrice } from '@/lib/hooks/use-format-price';
 import { useColorLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useAnalyticsInsightLines } from '@/lib/hooks/use-insight-text';
 import { colorSwatch } from '@/lib/colors';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 function StatCard({
   title,
@@ -155,7 +155,7 @@ function ItemCard({ item }: { item: { id: string; name: string | null; type: str
 export default function AnalyticsPage() {
   const typeLabel = useTypeLabel();
   const t = useTranslations('analytics');
-  const locale = useLocale();
+  const formatPrice = useFormatPrice();
   const { data, isLoading, isError } = useAnalytics(60);
   const insights = useAnalyticsInsightLines(data);
 
@@ -218,12 +218,12 @@ export default function AnalyticsPage() {
         {spending && (
           <StatCard
             title={t('stats.totalInvestment.title')}
-            value={spending.priced_items > 0 ? formatPrice(spending.total, locale) : '-'}
+            value={spending.priced_items > 0 ? formatPrice(spending.total) : '-'}
             description={
               spending.priced_items > 0 && spending.average != null
                 ? t('stats.totalInvestment.description', {
                     count: spending.priced_items,
-                    average: formatPrice(spending.average, locale),
+                    average: formatPrice(spending.average),
                   })
                 : t('stats.totalInvestment.noData')
             }
@@ -382,8 +382,8 @@ export default function AnalyticsPage() {
 
       {/* Spending */}
       {spending && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
+        <div className="grid gap-4 xl:grid-cols-2">
+          <Card className="xl:col-span-2">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Wallet className="h-5 w-5" />
@@ -405,6 +405,18 @@ export default function AnalyticsPage() {
             </CardHeader>
             <CardContent>
               <SpendingByTypeChart spending={spending} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Wallet className="h-5 w-5" />
+                {t('spending.byBrand.title')}
+              </CardTitle>
+              <CardDescription>{t('spending.byBrand.description')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SpendingByBrandChart spending={spending} />
             </CardContent>
           </Card>
         </div>

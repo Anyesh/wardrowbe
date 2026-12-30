@@ -44,6 +44,12 @@
   "loadError": "분석 데이터를 불러오지 못했어요. 다시 시도해 주세요.",
   "percent": "{value}%",
   "spending": {
+    "byBrand": {
+      "description": "브랜드별 지불 금액",
+      "others": "다른 브랜드 {count}개 {amount} 추가",
+      "title": "브랜드별 지출",
+      "unbranded": "브랜드 없는 {amount} 추가 ({count}개)"
+    },
     "byType": {
       "description": "의류 종류별 지불 금액",
       "title": "종류별 지출"

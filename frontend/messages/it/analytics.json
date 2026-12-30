@@ -44,6 +44,12 @@
   "loadError": "Caricamento analisi fallito. Riprova.",
   "percent": "{value}%",
   "spending": {
+    "byBrand": {
+      "description": "Quanto hai speso, per marca",
+      "others": "Più {amount} per {count, plural, one {# altra marca} other {# altre marche}}",
+      "title": "Spesa per marca",
+      "unbranded": "Più {amount} senza marca ({count, plural, one {# capo} other {# capi}})"
+    },
     "byType": {
       "description": "Quanto hai speso, per tipo di capo",
       "title": "Spesa per tipo di capo"

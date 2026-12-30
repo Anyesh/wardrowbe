@@ -44,6 +44,12 @@
   "loadError": "Failed to load analytics. Please try again.",
   "percent": "{value}%",
   "spending": {
+    "byBrand": {
+      "description": "What you paid, by brand",
+      "others": "Plus {amount} on {count, plural, one {# other brand} other {# other brands}}",
+      "title": "Spending by brand",
+      "unbranded": "Plus {amount} without a brand ({count, plural, one {# item} other {# items}})"
+    },
     "byType": {
       "description": "What you paid, by clothing type",
       "title": "Spending by clothing type"

@@ -44,6 +44,12 @@
   "loadError": "Statistiken konnten nicht geladen werden. Bitte versuche es erneut.",
   "percent": "{value} %",
   "spending": {
+    "byBrand": {
+      "description": "Was du bezahlt hast, nach Marke",
+      "others": "Dazu {amount} für {count, plural, one {# weitere Marke} other {# weitere Marken}}",
+      "title": "Ausgaben nach Marke",
+      "unbranded": "Dazu {amount} ohne Marke ({count, plural, one {# Teil} other {# Teile}})"
+    },
     "byType": {
       "description": "Was du bezahlt hast, nach Kleidungsart",
       "title": "Ausgaben nach Kleidungsart"

@@ -44,6 +44,12 @@
   "loadError": "加载分析数据失败，请重试。",
   "percent": "{value}%",
   "spending": {
+    "byBrand": {
+      "description": "按品牌统计的花费",
+      "others": "另有 {amount} 来自其他 {count} 个品牌",
+      "title": "按品牌的支出",
+      "unbranded": "另有 {amount} 没有品牌（{count} 件）"
+    },
     "byType": {
       "description": "按服装类型统计的花费",
       "title": "按类型的支出"

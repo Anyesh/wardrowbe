@@ -56,7 +56,7 @@ async def test_remaps_and_deduplicates_colours_idempotently(
     user_id = test_user.id
     async with migration_downgrade(db_session, PREVIOUS):
         # A Core insert names only the columns given here, so a column added to the model
-        # after this revision does not break the insert into the downgraded table.
+        # after this revision does not break the inserts into the downgraded tables.
         await db_session.execute(
             insert(ClothingItem.__table__),
             [
@@ -117,13 +117,12 @@ async def test_remaps_and_deduplicates_colours_idempotently(
                 },
             ],
         )
-        db_session.add(
-            UserPreference(
+        await db_session.execute(
+            insert(UserPreference.__table__).values(
                 user_id=user_id,
                 color_favorites=["khaki", "tan", "NAVY", "charcoal", "Army Green"],
             )
         )
-        await db_session.flush()
         await db_session.execute(
             update(UserPreference).where(UserPreference.user_id == user_id).values(color_avoid=None)
         )
