@@ -86,6 +86,8 @@ MIN_CANDIDATES_PER_ROLE = {
 }
 # Bags and hats finish a look rather than make one, so a few are enough.
 MAX_ACCESSORIES = 4
+# The prompt rules a backpack out for these, yet the model adds one when it is the only bag it sees.
+NO_BACKPACK_OCCASIONS = {"date", "dinner", "formal", "party", "wedding"}
 # Items this close in score suit the day equally well, so their order is drawn anew each time.
 ROTATION_SPREAD = 0.15
 
@@ -480,7 +482,7 @@ def _ensure_role_diversity(
 
 
 def _split_accessories(
-    scored: list[ScoredItem], mandatory_item_ids: set[UUID] | None
+    scored: list[ScoredItem], occasion: str, mandatory_item_ids: set[UUID] | None
 ) -> tuple[list[ScoredItem], list[ScoredItem]]:
     """The garments, and apart from them the best few accessories.
 
@@ -490,7 +492,10 @@ def _split_accessories(
     mandatory = mandatory_item_ids or set()
     accessories = [s for s in scored if _role_of(s) == "accessory" and s.item.id not in mandatory]
     ids = {s.item.id for s in accessories}
-    return [s for s in scored if s.item.id not in ids], accessories[:MAX_ACCESSORIES]
+    garments = [s for s in scored if s.item.id not in ids]
+    if occasion in NO_BACKPACK_OCCASIONS:
+        accessories = [s for s in accessories if s.item.subtype != "backpack"]
+    return garments, accessories[:MAX_ACCESSORIES]
 
 
 def _pair_bonus(
@@ -577,7 +582,7 @@ def score_items(
 
     scored.sort(key=lambda s: s.score, reverse=True)
     scored = _sort_mandatory_first(scored, mandatory_item_ids)
-    garments, accessories = _split_accessories(scored, mandatory_item_ids)
+    garments, accessories = _split_accessories(scored, occasion, mandatory_item_ids)
     # The accessories' places are set aside first, or a large wardrobe would leave them none.
     room = TOP_N - len(accessories)
     garments = _ensure_role_diversity(garments, room, mandatory_item_ids=mandatory_item_ids)
