@@ -64,6 +64,7 @@ from app.schemas.item import (
     failure_reason,
 )
 from app.services.export_service import ExportService, ExportTooLargeError
+from app.services.grouped_upload import GroupedUpload, GroupPhoto, queue_tagging
 from app.services.image_service import ImageService
 from app.services.item_service import ImageJobClaim, ItemService, TagVocabularyError
 from app.utils.auth import get_current_user
@@ -306,6 +307,29 @@ async def create_item(
     return ItemResponse.model_validate(item)
 
 
+def _upload_units(count: int, group_keys: list[str] | None) -> list[list[int]]:
+    """Positions of the files that become one item, in the order of each item's first file."""
+    if group_keys is None:
+        return [[position] for position in range(count)]
+    if len(group_keys) != count:
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "UPLOAD_KEYS_MISMATCH",
+            "group_keys must have the same length as images",
+        )
+    units: dict[str | int, list[int]] = {}
+    for position, key in enumerate(group_keys):
+        units.setdefault(key or position, []).append(position)
+    if any(len(unit) > 1 + MAX_ADDITIONAL_IMAGES for unit in units.values()):
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "MAX_ADDITIONAL_IMAGES",
+            f"Maximum of {MAX_ADDITIONAL_IMAGES} additional images per item",
+            {"limit": MAX_ADDITIONAL_IMAGES},
+        )
+    return list(units.values())
+
+
 @router.post("/bulk", response_model=BulkUploadResponse, status_code=status.HTTP_201_CREATED)
 async def bulk_create_items(
     db: DbSession,
@@ -318,8 +342,17 @@ async def bulk_create_items(
         "Used by the durable upload queue so a retried chunk cannot create a "
         "duplicate item for a file already accepted.",
     ),
+    group_keys: list[str] | None = Form(
+        None,
+        description="Optional per-file group, same order/length as images. Files sharing a "
+        "non-empty key are photos of one garment and become one item: the first is its main "
+        "photo, the rest its extra photos. A passing failure saves none of them, so the whole group "
+        "can be sent again.",
+    ),
 ) -> BulkUploadResponse:
-    if len(images) > settings.max_bulk_upload_count:
+    units = _upload_units(len(images), group_keys)
+    # A group cannot be sent in parts, so one on its own is accepted whatever the limit.
+    if len(images) > settings.max_bulk_upload_count and len(units) > 1:
         raise CodedHTTPException(
             status.HTTP_400_BAD_REQUEST,
             "BULK_LIMIT_EXCEEDED",
@@ -361,7 +394,22 @@ async def bulk_create_items(
             logger.error(f"Failed to connect to Redis for bulk upload: {e}")
 
     try:
-        for idx, upload_file in enumerate(images):
+        grouped = GroupedUpload(db, user_id, auto_tag=do_auto_tag, redis=redis)
+        for unit in units:
+            if len(unit) > 1:
+                group_results = await grouped.create(
+                    [
+                        GroupPhoto(images[idx], upload_keys[idx] if upload_keys else None)
+                        for idx in unit
+                    ]
+                )
+                results.extend(group_results)
+                successful += sum(result.success for result in group_results)
+                failed += sum(not result.success for result in group_results)
+                continue
+
+            idx = unit[0]
+            upload_file = images[idx]
             filename = upload_file.filename or "unknown.jpg"
             upload_key = upload_keys[idx] if upload_keys is not None else None
 
@@ -455,22 +503,9 @@ async def bulk_create_items(
                     # the worker for the whole upload, which strands the batch in
                     # `processing` whenever the AI is fast enough to win the race.
                     await db.commit()
-                    try:
-                        full_image_path = str(
-                            image_service.get_image_path(image_paths["image_path"])
-                        )
-                        job = await redis.enqueue_job(
-                            "tag_item_image",
-                            str(item.id),
-                            full_image_path,
-                            _queue_name=TAGGING_QUEUE,
-                        )
-                        item.ai_job_id = job.job_id
-                        await db.commit()
-                        await db.refresh(item, attribute_names=["updated_at"])
-                        logger.info(f"Queued AI tagging for bulk item {item.id}")
-                    except Exception as e:
-                        logger.error(f"Failed to queue AI tagging for {item.id}: {e}")
+                    await queue_tagging(
+                        db, redis, item, image_service.get_image_path(image_paths["image_path"])
+                    )
 
                 results.append(
                     BulkUploadResult(
@@ -533,12 +568,27 @@ async def bulk_create_items(
         if redis:
             await redis.aclose()
 
+    # Each unit added one result per file, so back in file order the client can match them up.
+    positions = [idx for unit in units for idx in unit]
+    by_position = dict(zip(positions, results, strict=True))
     return BulkUploadResponse(
         total=len(images),
         successful=successful,
         failed=failed,
-        results=results,
+        results=[by_position[idx] for idx in range(len(images))],
     )
+
+
+def _delete_item_files(image_service: ImageService, item: ClothingItem) -> None:
+    image_service.delete_images({"original_backup_path": item.original_image_path})
+    for photo in (item, *item.additional_images):
+        image_service.delete_images(
+            {
+                "image_path": photo.image_path,
+                "medium_path": photo.medium_path,
+                "thumbnail_path": photo.thumbnail_path,
+            }
+        )
 
 
 @router.post("/bulk/delete", response_model=BulkDeleteResponse)
@@ -566,15 +616,7 @@ async def bulk_delete_items(
                 failed += 1
                 continue
 
-            image_service.delete_images(
-                {
-                    "image_path": item.image_path,
-                    "medium_path": item.medium_path,
-                    "thumbnail_path": item.thumbnail_path,
-                    "original_backup_path": item.original_image_path,
-                }
-            )
-
+            _delete_item_files(image_service, item)
             await item_service.delete(item)
             deleted += 1
         except Exception as e:
@@ -1358,16 +1400,7 @@ async def delete_item(
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
-    image_service = ImageService()
-    image_service.delete_images(
-        {
-            "image_path": item.image_path,
-            "medium_path": item.medium_path,
-            "thumbnail_path": item.thumbnail_path,
-            "original_backup_path": item.original_image_path,
-        }
-    )
-
+    _delete_item_files(ImageService(), item)
     await item_service.delete(item)
 
 

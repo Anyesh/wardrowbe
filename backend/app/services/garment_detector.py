@@ -51,7 +51,7 @@ class DetectedGarment:
     height: float = 0.0
 
 
-def _json_values(text: str) -> list[object]:
+def json_values(text: str) -> list[object]:
     try:
         return [json.loads(text.strip())]
     except json.JSONDecodeError:
@@ -82,7 +82,7 @@ def _extract_entries(text: str) -> list | None:
     """The last non-empty answer in the reply, else an empty one; echoed examples never count."""
     answers = [
         entries
-        for value in _json_values(text)
+        for value in json_values(text)
         if value != DETECTION_EXAMPLE and (entries := _garment_entries(value)) is not None
     ]
     non_empty = [entries for entries in answers if entries]
