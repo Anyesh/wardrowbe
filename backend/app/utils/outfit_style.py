@@ -15,12 +15,14 @@ def outfit_conflicts(pieces: list[tuple[str, dict]]) -> list[str]:
     """
     problems = []
     patterned = [
-        type_
+        (tags.get("pattern"), tags.get("primary_color"), tags.get("material"))
         for type_, tags in pieces
         if tags.get("pattern") not in PLAIN_PATTERNS
         and ITEM_ROLE.get(type_) in LAYER_ROLES | {"base_top", "full_body", "bottom", "suit"}
     ]
-    if len(patterned) > 1:
+    # A waistcoat and trousers in one pinstripe are a set. An unknown colour proves no such thing.
+    is_set = len(set(patterned)) == 1 and patterned[0][1] is not None
+    if len(patterned) > 1 and not is_set:
         problems.append("two patterned pieces are worn together")
     return problems
 

@@ -1169,11 +1169,13 @@ class RecommendationService:
                 else:
                     complete.append((od, item_ids))
 
-            # Items keep their pattern in a column too, which older tags may lack.
+            # Items keep these in columns too, which older tags may lack.
             tags_by_id = {
                 item.id: {
                     **(item.tags or {}),
+                    "primary_color": item.primary_color,
                     "pattern": item.pattern,
+                    "material": item.material,
                 }
                 for item in candidates
             }
