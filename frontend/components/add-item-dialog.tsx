@@ -44,6 +44,7 @@ import {
 } from '@/lib/hooks/use-items';
 import { translateCode, type ErrorTranslator } from '@/lib/errors';
 import { useClothingTypes, useClothingColors } from '@/lib/hooks/use-translated-constants';
+import { parsePrice } from '@/lib/currency';
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/image-types';
 import { addPhotos, removePhotos, type PhotoGroups } from '@/lib/photo-groups';
 import { useSuggestPhotoGroups } from '@/lib/hooks/use-photo-groups';
@@ -72,6 +73,9 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
   const [brand, setBrand] = useState('');
   const [primaryColor, setPrimaryColor] = useState('');
   const [notes, setNotes] = useState('');
+  const [purchaseDate, setPurchaseDate] = useState('');
+  const [purchasePrice, setPurchasePrice] = useState('');
+  const [secondhand, setSecondhand] = useState(false);
 
   // Bulk upload state
   const [bulkFiles, setBulkFiles] = useState<PreviewPhoto[]>([]);
@@ -141,6 +145,11 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
     e.preventDefault();
 
     if (!file) return;
+    const price = parsePrice(purchasePrice);
+    if (price === undefined) {
+      toast.error(tDetail('invalidPrice'));
+      return;
+    }
 
     const formData = new FormData();
     formData.append('image', file);
@@ -150,6 +159,9 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
     if (brand) formData.append('brand', brand);
     if (primaryColor) formData.append('primary_color', primaryColor);
     if (notes) formData.append('notes', notes);
+    if (purchaseDate) formData.append('purchase_date', purchaseDate);
+    if (price) formData.append('purchase_price', price);
+    if (secondhand) formData.append('secondhand', 'true');
 
     try {
       await createItem.mutateAsync(formData);
@@ -243,6 +255,9 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
     setBrand('');
     setPrimaryColor('');
     setNotes('');
+    setPurchaseDate('');
+    setPurchasePrice('');
+    setSecondhand(false);
 
     // Bulk upload cleanup - also clean up from the ref
     bulkFiles.forEach((f) => {
@@ -430,6 +445,40 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder={t('notesInputPlaceholder')}
                   />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="purchase-date">{tDetail('purchaseDate')}</Label>
+                    <Input
+                      id="purchase-date"
+                      type="date"
+                      value={purchaseDate}
+                      onChange={(e) => setPurchaseDate(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="purchase-price">{tDetail('purchasePrice')}</Label>
+                    <Input
+                      id="purchase-price"
+                      type="text"
+                      inputMode="decimal"
+                      value={purchasePrice}
+                      onChange={(e) => setPurchasePrice(e.target.value)}
+                      placeholder="0.00"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="secondhand"
+                    checked={secondhand}
+                    onCheckedChange={(checked) => setSecondhand(checked === true)}
+                  />
+                  <Label htmlFor="secondhand" className="font-normal">
+                    {tDetail('secondhand')}
+                  </Label>
                 </div>
               </div>
 

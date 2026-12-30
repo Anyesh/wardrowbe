@@ -115,6 +115,14 @@
     "title": "Standort",
     "useMyLocation": "Meinen Standort verwenden"
   },
+  "prices": {
+    "common": "Häufig",
+    "currency": "Währung",
+    "description": "Wie die Preise deiner Kleidungsstücke angezeigt werden. Ein Währungswechsel ändert nur das Symbol, Beträge werden nicht umgerechnet.",
+    "none": "Keine (nur Zahlen)",
+    "others": "Weitere Währungen",
+    "title": "Kaufpreise"
+  },
   "recommendations": {
     "avoidRepeatDays": "Wiederholungen vermeiden für (Tage)",
     "defaultOccasion": "Standardanlass",

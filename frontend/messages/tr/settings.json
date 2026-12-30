@@ -115,6 +115,14 @@
     "title": "Konum",
     "useMyLocation": "Konumumu Kullan"
   },
+  "prices": {
+    "common": "Yaygın",
+    "currency": "Para birimi",
+    "description": "Kıyafetlerinin fiyatlarının nasıl gösterileceği. Para birimini değiştirmek yalnızca simgeyi değiştirir, tutarlar dönüştürülmez.",
+    "none": "Yok (yalnızca sayılar)",
+    "others": "Diğer para birimleri",
+    "title": "Satın alma fiyatları"
+  },
   "recommendations": {
     "avoidRepeatDays": "Tekrar Önerme Aralığı (gün)",
     "defaultOccasion": "Varsayılan Ortam",

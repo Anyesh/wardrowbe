@@ -261,6 +261,8 @@
       "logEarlierWear": "Registrar un uso en una fecha anterior"
     },
     "brand": "Marca",
+    "invalidDate": "Introduce la fecha completa o bórrala.",
+    "invalidPrice": "Introduce un precio igual o superior a cero, con dos decimales como máximo.",
     "name": "Nombre",
     "neverSuggest": {
       "error": "No se ha podido cambiar este ajuste",
@@ -277,12 +279,15 @@
       "washIntervalDefault": "Predeterminado: {count}"
     },
     "primaryColor": "Color principal",
+    "purchaseDate": "Fecha de compra",
+    "purchasePrice": "Precio de compra",
     "replaceAnalysis": {
       "alreadyQueued": "Esta prenda ya se está analizando, así que no se ha sustituido nada. Vuelve a intentarlo cuando termine.",
       "confirm": "Volver a analizar y sustituir",
       "description": "La IA vuelve a mirar las fotos de la prenda y sustituye lo que adivinó antes. Las etiquetas que has editado tú se conservan. Algunos cambios de versiones antiguas no quedaron registrados y también pueden sustituirse.",
       "title": "¿Volver a analizar y sustituir las etiquetas de la IA?"
     },
+    "secondhand": "Segunda mano / vintage",
     "subtype": "Subtipo",
     "tagsEditor": {
       "fit": "Corte",
@@ -342,6 +347,9 @@
       "needsWashing": "Necesita lavado",
       "never": "Nunca",
       "primaryImage": "Principal",
+      "purchasePrice": "Pagado: {price}",
+      "purchasedOn": "Comprado el {date}",
+      "secondhand": "Segunda mano / vintage",
       "timeline": "{count, plural, one {Cronología (# evento)} other {Cronología (# eventos)}}",
       "today": "Hoy",
       "totalWears": "Usos en total",

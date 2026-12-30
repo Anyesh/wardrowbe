@@ -29,8 +29,11 @@ export interface Item {
   name?: string;
   brand?: string;
   notes?: string;
-  purchase_date?: string;
-  purchase_price?: number;
+  purchase_date?: string | null;
+  // A decimal string ("12.50"): the API sends money as text so no cents are lost.
+  purchase_price?: string | null;
+  // Bought secondhand, thrifted or vintage.
+  secondhand: boolean;
   favorite: boolean;
   image_path: string;
   thumbnail_path?: string;
@@ -174,6 +177,8 @@ export interface Preferences {
   style_profile: StyleProfile;
   default_occasion: string;
   temperature_unit: 'celsius' | 'fahrenheit';
+  // ISO 4217 code shown with purchase prices; null shows plain numbers.
+  currency: string | null;
   temperature_sensitivity: 'low' | 'normal' | 'high';
   cold_threshold: number;
   hot_threshold: number;

@@ -43,6 +43,25 @@
   },
   "loadError": "No se han podido cargar las estadísticas. Inténtalo de nuevo.",
   "percent": "{value} %",
+  "spending": {
+    "byBrand": {
+      "description": "Lo que has pagado, por marca",
+      "others": "Más {amount} en {count, plural, one {# otra marca} other {# otras marcas}}",
+      "title": "Gasto por marca",
+      "unbranded": "Más {amount} sin marca ({count, plural, one {# prenda} other {# prendas}})"
+    },
+    "byType": {
+      "description": "Lo que has pagado, por tipo de prenda",
+      "title": "Gasto por tipo de prenda"
+    },
+    "byYear": {
+      "description": "Lo que has pagado, por año de compra",
+      "title": "Gasto por año",
+      "undated": "Más {amount} sin fecha de compra ({count, plural, one {# prenda} other {# prendas}})"
+    },
+    "itemCount": "{count, plural, one {# prenda} other {# prendas}}",
+    "noData": "No hay datos disponibles"
+  },
   "stats": {
     "acceptanceRate": {
       "description": "de las sugerencias aceptadas",
@@ -52,6 +71,11 @@
     "outfitsGenerated": {
       "description": "{count} esta semana",
       "title": "Conjuntos generados"
+    },
+    "totalInvestment": {
+      "description": "{count, plural, one {# prenda con precio} other {# prendas con precio}} · media {average}",
+      "noData": "Añade precios de compra a tus prendas",
+      "title": "Inversión total"
     },
     "totalItems": {
       "description": "{count, plural, one {# lista para ponerte} other {# listas para ponerte}}",

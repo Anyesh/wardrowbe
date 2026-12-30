@@ -55,6 +55,7 @@ def _build_preference_response(preferences) -> PreferenceResponse:
         layering_preference=preferences.layering_preference
         if preferences.layering_preference is not None
         else DEFAULT_LAYERING_PREFERENCE,
+        currency=preferences.currency,
         avoid_repeat_days=preferences.avoid_repeat_days
         if preferences.avoid_repeat_days is not None
         else DEFAULT_AVOID_REPEAT_DAYS,

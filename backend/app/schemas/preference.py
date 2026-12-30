@@ -27,6 +27,8 @@ from app.utils.scales import (
     STYLE_SCORE_MIN,
 )
 
+CURRENCY_CODE_PATTERN = "^[A-Z]{3}$"
+
 
 class AIEndpointBase(BaseModel):
     id: str | None = Field(default=None, max_length=64, description="Stable id assigned on save")
@@ -141,6 +143,13 @@ class PreferenceBase(BaseModel):
         description="Layering preference",
     )
 
+    # Purchase prices
+    currency: str | None = Field(
+        default=None,
+        pattern=CURRENCY_CODE_PATTERN,
+        description="ISO 4217 code shown with purchase prices, null for plain numbers",
+    )
+
     # Recommendation settings
     avoid_repeat_days: int = Field(
         default=DEFAULT_AVOID_REPEAT_DAYS,
@@ -178,6 +187,7 @@ class PreferenceUpdate(BaseModel):
     cold_threshold: int | None = Field(default=None, ge=COLD_THRESHOLD_MIN, le=COLD_THRESHOLD_MAX)
     hot_threshold: int | None = Field(default=None, ge=HOT_THRESHOLD_MIN, le=HOT_THRESHOLD_MAX)
     layering_preference: str | None = Field(default=None, pattern="^(minimal|moderate|heavy)$")
+    currency: str | None = Field(default=None, pattern=CURRENCY_CODE_PATTERN)
     avoid_repeat_days: int | None = Field(
         default=None, ge=AVOID_REPEAT_DAYS_MIN, le=AVOID_REPEAT_DAYS_MAX
     )

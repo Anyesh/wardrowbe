@@ -261,6 +261,8 @@
       "logEarlierWear": "Daha önceki bir tarihte giyildi olarak kaydet"
     },
     "brand": "Marka",
+    "invalidDate": "Tarihin tamamını gir ya da alanı boşalt.",
+    "invalidPrice": "Sıfır veya daha büyük, en fazla iki ondalık basamaklı bir fiyat gir.",
     "name": "Ad",
     "neverSuggest": {
       "error": "Bu ayar güncellenemedi",
@@ -277,12 +279,15 @@
       "washIntervalDefault": "Varsayılan: {count}"
     },
     "primaryColor": "Ana Renk",
+    "purchaseDate": "Satın alma tarihi",
+    "purchasePrice": "Satın alma fiyatı",
     "replaceAnalysis": {
       "alreadyQueued": "Bu parça zaten analiz ediliyor, bu yüzden hiçbir şey değiştirilmedi. Bitince tekrar dene.",
       "confirm": "Yeniden analiz et ve değiştir",
       "description": "Yapay zekâ fotoğrafa yeniden bakar ve önceki tahminlerinin yerine yenilerini koyar. Kendi düzenlediğin etiketler korunur. Eski sürümlerdeki bazı düzenlemeler kaydedilmediği için onlar da değişebilir.",
       "title": "Yeniden analiz edip yapay zekâ etiketleri değiştirilsin mi?"
     },
+    "secondhand": "İkinci el / vintage",
     "subtype": "Alt tür",
     "tagsEditor": {
       "fit": "Kesim",
@@ -342,6 +347,9 @@
       "needsWashing": "Yıkanması gerekiyor",
       "never": "Hiç",
       "primaryImage": "Ana görsel",
+      "purchasePrice": "Ödenen: {price}",
+      "purchasedOn": "Satın alma: {date}",
+      "secondhand": "İkinci el / vintage",
       "timeline": "{count, plural, one {Zaman çizelgesi (# olay)} other {Zaman çizelgesi (# olay)}}",
       "today": "Bugün",
       "totalWears": "Toplam giyim",

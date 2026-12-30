@@ -17,6 +17,7 @@ DEFAULT_PREFERENCES_RESPONSE = {
     "cold_threshold": 10,
     "hot_threshold": 25,
     "layering_preference": "moderate",
+    "currency": None,
     "avoid_repeat_days": 7,
     "prefer_underused_items": True,
     "variety_level": "moderate",
@@ -198,3 +199,30 @@ class TestPreferenceDefaults:
         response = _build_preference_response(SimpleNamespace(**dict.fromkeys(fields)))
 
         assert response.model_dump() == DEFAULT_PREFERENCES_RESPONSE
+
+
+class TestCurrency:
+    @pytest.mark.asyncio
+    async def test_is_saved_kept_by_other_changes_and_cleared(
+        self, client: AsyncClient, test_user: User, auth_headers: dict
+    ):
+        url = "/api/v1/users/me/preferences"
+        saved = await client.patch(url, json={"currency": "EUR"}, headers=auth_headers)
+        assert saved.status_code == 200
+        assert saved.json()["currency"] == "EUR"
+
+        other = await client.patch(url, json={"avoid_repeat_days": 3}, headers=auth_headers)
+        assert other.json()["currency"] == "EUR"
+
+        cleared = await client.patch(url, json={"currency": None}, headers=auth_headers)
+        assert cleared.json()["currency"] is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("value", ["eur", "EURO", "€", ""])
+    async def test_must_be_a_code(
+        self, client: AsyncClient, test_user: User, auth_headers: dict, value: str
+    ):
+        response = await client.patch(
+            "/api/v1/users/me/preferences", json={"currency": value}, headers=auth_headers
+        )
+        assert response.status_code == 422
