@@ -261,6 +261,7 @@
       "logEarlierWear": "以前の日付で着用を記録"
     },
     "brand": "ブランド",
+    "invalidDate": "日付をすべて入力するか、空にしてください。",
     "invalidPrice": "0以上、小数点以下2桁までの価格を入力してください。",
     "name": "名前",
     "neverSuggest": {

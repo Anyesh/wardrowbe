@@ -261,6 +261,7 @@
       "logEarlierWear": "Log a wear on an earlier date"
     },
     "brand": "Brand",
+    "invalidDate": "Enter the whole date, or clear it.",
     "invalidPrice": "Enter a price of zero or more, with at most two decimals.",
     "name": "Name",
     "neverSuggest": {

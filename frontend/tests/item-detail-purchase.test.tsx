@@ -145,6 +145,28 @@ describe('purchase details', () => {
     expect(body).toEqual({ purchase_date: null, purchase_price: null, secondhand: false })
   })
 
+  it('reads a decimal comma', async () => {
+    renderDialog()
+    startEditing()
+    fireEvent.change(screen.getByLabelText(labels.purchasePrice), { target: { value: '12,50' } })
+
+    const { body } = await save()
+
+    expect(body).toEqual({ purchase_price: '12.50' })
+  })
+
+  it('keeps the saved date when the new one is half typed', async () => {
+    renderDialog({ purchase_date: '2024-03-15' })
+    startEditing()
+    const input = screen.getByLabelText(labels.purchaseDate)
+    fireEvent.change(input, { target: { value: '' } })
+    Object.defineProperty(input, 'validity', { value: { badInput: true } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(labels.invalidDate))
+    expect(api.patch).not.toHaveBeenCalled()
+  })
+
   it('refuses a price with more than two decimals', async () => {
     renderDialog()
     startEditing()

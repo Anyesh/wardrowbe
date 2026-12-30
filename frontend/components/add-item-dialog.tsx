@@ -44,6 +44,7 @@ import {
 } from '@/lib/hooks/use-items';
 import { translateCode, type ErrorTranslator } from '@/lib/errors';
 import { useClothingTypes, useClothingColors } from '@/lib/hooks/use-translated-constants';
+import { parsePrice } from '@/lib/currency';
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/image-types';
 import { addPhotos, removePhotos, type PhotoGroups } from '@/lib/photo-groups';
 import { useSuggestPhotoGroups } from '@/lib/hooks/use-photo-groups';
@@ -144,6 +145,11 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
     e.preventDefault();
 
     if (!file) return;
+    const price = parsePrice(purchasePrice);
+    if (price === undefined) {
+      toast.error(tDetail('invalidPrice'));
+      return;
+    }
 
     const formData = new FormData();
     formData.append('image', file);
@@ -154,7 +160,7 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
     if (primaryColor) formData.append('primary_color', primaryColor);
     if (notes) formData.append('notes', notes);
     if (purchaseDate) formData.append('purchase_date', purchaseDate);
-    if (purchasePrice.trim()) formData.append('purchase_price', purchasePrice.trim());
+    if (price) formData.append('purchase_price', price);
     if (secondhand) formData.append('secondhand', 'true');
 
     try {
@@ -455,11 +461,8 @@ export function AddItemDialog({ open, onOpenChange }: AddItemDialogProps) {
                     <Label htmlFor="purchase-price">{tDetail('purchasePrice')}</Label>
                     <Input
                       id="purchase-price"
-                      type="number"
+                      type="text"
                       inputMode="decimal"
-                      min={0}
-                      max={99999999.99}
-                      step="0.01"
                       value={purchasePrice}
                       onChange={(e) => setPurchasePrice(e.target.value)}
                       placeholder="0.00"

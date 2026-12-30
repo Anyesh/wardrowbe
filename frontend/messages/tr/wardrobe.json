@@ -261,6 +261,7 @@
       "logEarlierWear": "Daha önceki bir tarihte giyildi olarak kaydet"
     },
     "brand": "Marka",
+    "invalidDate": "Tarihin tamamını gir ya da alanı boşalt.",
     "invalidPrice": "Sıfır veya daha büyük, en fazla iki ondalık basamaklı bir fiyat gir.",
     "name": "Ad",
     "neverSuggest": {

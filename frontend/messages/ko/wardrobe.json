@@ -261,6 +261,7 @@
       "logEarlierWear": "이전 날짜의 착용 기록"
     },
     "brand": "브랜드",
+    "invalidDate": "날짜를 모두 입력하거나 비워 두세요.",
     "invalidPrice": "0 이상, 소수점 둘째 자리까지의 가격을 입력하세요.",
     "name": "이름",
     "neverSuggest": {

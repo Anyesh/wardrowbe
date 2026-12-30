@@ -261,6 +261,7 @@
       "logEarlierWear": "Registra un utilizzo in una data precedente"
     },
     "brand": "Marca",
+    "invalidDate": "Inserisci la data completa oppure cancellala.",
     "invalidPrice": "Inserisci un prezzo pari o superiore a zero, con al massimo due decimali.",
     "name": "Nome",
     "neverSuggest": {

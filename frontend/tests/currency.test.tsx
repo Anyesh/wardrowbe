@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { CurrencySelect } from '@/components/currency-select'
-import { COMMON_CURRENCIES, currencyOptions, formatPrice } from '@/lib/currency'
+import { COMMON_CURRENCIES, currencyOptions, formatPrice, parsePrice } from '@/lib/currency'
 
 // Intl puts no-break spaces between amount and symbol.
 const plain = (text: string) => text.replace(/\s/g, ' ')
@@ -33,6 +33,22 @@ describe('formatPrice', () => {
 
   it('shows the code of a currency without a symbol', () => {
     expect(plain(formatPrice(5, 'en', 'CHF'))).toBe('CHF 5.00')
+  })
+})
+
+describe('parsePrice', () => {
+  it.each([
+    ['12.50', '12.50'],
+    ['12,50', '12.50'],
+    [' 40 ', '40'],
+    ['', null],
+    ['  ', null],
+  ])('reads %j as %j', (text, price) => {
+    expect(parsePrice(text)).toBe(price)
+  })
+
+  it.each(['1.234', '1,234', '1.234,50', '-1', '12.5e', 'abc', '999999999'])('refuses %j', (text) => {
+    expect(parsePrice(text)).toBeUndefined()
   })
 })
 

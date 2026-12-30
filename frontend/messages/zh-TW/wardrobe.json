@@ -261,6 +261,7 @@
       "logEarlierWear": "記錄更早日期的穿著"
     },
     "brand": "品牌",
+    "invalidDate": "請輸入完整日期，或將其清空。",
     "invalidPrice": "請輸入不小於零、最多兩位小數的價格。",
     "name": "名稱",
     "neverSuggest": {

@@ -261,6 +261,7 @@
       "logEarlierWear": "Tragen an einem früheren Datum erfassen"
     },
     "brand": "Marke",
+    "invalidDate": "Gib das vollständige Datum ein oder leere das Feld.",
     "invalidPrice": "Gib einen Preis von null oder mehr mit höchstens zwei Nachkommastellen ein.",
     "name": "Name",
     "neverSuggest": {

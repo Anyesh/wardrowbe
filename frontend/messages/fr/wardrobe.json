@@ -261,6 +261,7 @@
       "logEarlierWear": "Enregistrer un port à une date antérieure"
     },
     "brand": "Marque",
+    "invalidDate": "Saisissez la date complète ou effacez-la.",
     "invalidPrice": "Saisis un prix supérieur ou égal à zéro, avec au plus deux décimales.",
     "name": "Nom",
     "neverSuggest": {

@@ -109,6 +109,7 @@ import {
 import { useAiUiEnabled, useFeatures } from '@/lib/hooks/use-features';
 import { useLocale, useTranslations } from 'next-intl';
 import { useFormatPrice } from '@/lib/hooks/use-format-price';
+import { parsePrice } from '@/lib/currency';
 import { formatDate } from '@/lib/utils';
 
 interface ItemDetailDialogProps {
@@ -132,10 +133,6 @@ interface EditForm {
   favorite: boolean;
   wash_interval: number | undefined;
 }
-
-// What the API accepts for a price: a non-negative amount with at most two decimals.
-// A comma is not accepted: <input type="number"> already turns a typed "12,50" into 12.5.
-const PRICE_PATTERN = /^\d{1,8}(\.\d{1,2})?$/;
 
 // The sign-in redirect handles these, as in the global error handler.
 function isUnauthorized(error: unknown): boolean {
@@ -223,6 +220,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const restoreOriginal = useRestoreOriginal();
   const replaceImage = useReplaceItemImage();
   const replaceImageInputRef = useRef<HTMLInputElement>(null);
+  const purchaseDateInput = useRef<HTMLInputElement>(null);
   const { data: features } = useFeatures();
   const aiUiEnabled = useAiUiEnabled();
   const logWear = useLogWear();
@@ -289,17 +287,20 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     }
     if (editForm.notes !== before.notes) data.notes = editForm.notes || undefined;
     // null, not undefined, so clearing these fields actually clears them server-side.
+    // A half-typed date also reads as an empty value, and must not erase the saved one.
+    if (purchaseDateInput.current?.validity.badInput) {
+      toast.error(t('invalidDate'));
+      return;
+    }
     if (editForm.purchase_date !== before.purchase_date) {
       data.purchase_date = editForm.purchase_date || null;
     }
-    const price = editForm.purchase_price.trim();
-    if (price !== before.purchase_price) {
-      if (price && !PRICE_PATTERN.test(price)) {
-        toast.error(t('invalidPrice'));
-        return;
-      }
-      data.purchase_price = price || null;
+    const price = parsePrice(editForm.purchase_price);
+    if (price === undefined) {
+      toast.error(t('invalidPrice'));
+      return;
     }
+    if (price !== (before.purchase_price || null)) data.purchase_price = price;
     if (editForm.secondhand !== before.secondhand) data.secondhand = editForm.secondhand;
     if (editForm.favorite !== before.favorite) data.favorite = editForm.favorite;
     if (editForm.wash_interval !== before.wash_interval) data.wash_interval = editForm.wash_interval;
@@ -935,6 +936,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       <Label htmlFor="item-purchase-date">{t('purchaseDate')}</Label>
                       <Input
                         id="item-purchase-date"
+                        ref={purchaseDateInput}
                         type="date"
                         value={editForm.purchase_date}
                         onChange={(e) => setEditForm({ ...editForm, purchase_date: e.target.value })}
@@ -944,10 +946,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       <Label htmlFor="item-purchase-price">{t('purchasePrice')}</Label>
                       <Input
                         id="item-purchase-price"
-                        type="number"
+                        type="text"
                         inputMode="decimal"
-                        min={0}
-                        step="0.01"
                         value={editForm.purchase_price}
                         onChange={(e) => setEditForm({ ...editForm, purchase_price: e.target.value })}
                         placeholder="0.00"
