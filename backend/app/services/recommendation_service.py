@@ -82,6 +82,7 @@ CACHED_SUGGESTION_TEMP_TOLERANCE = 3.0
 OUTERWEAR_MARGIN = 4.0
 # From here up a heavy coat is out of place whatever the user's own thresholds are.
 MILD_FROM = 17.0
+REPEAT_ROLES = {"footwear", "bottom", "outer_layer", "full_body", "suit"}
 # A clash outweighs a doubt plus a repeated pair of shoes.
 CLASH_DEMERITS = 3
 # A malformed answer is usually one stray quote, so a second try nearly always parses.
@@ -130,8 +131,8 @@ def order_options(
 
     Every option stays in the list, so one that clashes is still shown when nothing better is left.
 
-    Only shoes, bottoms and outerwear count as repeats, since the prompt already asks for
-    different tops. The AI's own order settles the ties.
+    Tops do not count as repeats, since the prompt already asks for different ones. The AI's own
+    order settles the ties.
     """
     remaining = list(options)
     ordered: list[tuple[dict, list[UUID]]] = []
@@ -146,21 +147,20 @@ def order_options(
         best = min(remaining, key=demerits)
         remaining.remove(best)
         ordered.append(best)
-        shown |= {
-            i
-            for i in best[1]
-            if ITEM_ROLE.get(item_type_map[i]) in ("footwear", "bottom", "outer_layer")
-        }
+        shown |= {i for i in best[1] if ITEM_ROLE.get(item_type_map[i]) in REPEAT_ROLES}
     return ordered
 
 
 def format_outerwear_text(weather: WeatherData, preferences: UserPreference | None) -> str:
     if temperature_band(weather.feels_like - OUTERWEAR_MARGIN, preferences) == "cold":
         return (
-            "- It is cold out: every option needs a jacket, a coat or a blazer, and no short "
-            "sleeves on their own."
+            "- It is cold out: every option needs a jacket, a coat or a blazer if the list has "
+            "one, and no short sleeves on their own."
         )
-    if weather.feels_like >= MILD_FROM:
+    coolest = weather.feels_like
+    if weather.window_min is not None:
+        coolest = min(coolest, weather.window_min)
+    if coolest >= MILD_FROM and not rain_likely(weather):
         return (
             "- It is mild or warm: no parka, coat or heavy jacket, and most looks need no "
             "outer layer at all."
@@ -779,7 +779,8 @@ class RecommendationService:
             try:
                 return result, parse(result.content)
             except ValueError as e:
-                if attempt == PARSE_ATTEMPTS:
+                # A second answer would hit the same token limit.
+                if result.truncated or attempt == PARSE_ATTEMPTS:
                     raise
                 logger.warning(f"AI answer was not valid JSON, asking again: {e}")
         raise AssertionError("unreachable")

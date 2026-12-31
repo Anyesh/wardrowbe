@@ -55,6 +55,7 @@ class TextGenerationResult(BaseModel):
     content: str
     model: str
     endpoint: str
+    truncated: bool = False
 
 
 class ClothingTags(BaseModel):
@@ -1064,6 +1065,7 @@ class AIService:
                                 content=content,
                                 model=used_model,
                                 endpoint=endpoint.name,
+                                truncated=choice.get("finish_reason") == "length",
                             )
                         return content
 

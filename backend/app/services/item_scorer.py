@@ -83,7 +83,10 @@ MIN_CANDIDATES_PER_ROLE = {
     "base_top": 16,
     "mid_layer": 6,
     "outer_layer": 7,
+    "full_body": 6,
+    "suit": 2,
 }
+LAYERS_OUT_OF_PLACE_WHEN_HOT = ("mid_layer", "outer_layer")
 # Bags and hats finish a look rather than make one, so a few are enough.
 MAX_ACCESSORIES = 4
 # The prompt rules a backpack out for these, yet the model adds one when it is the only bag it sees.
@@ -435,6 +438,7 @@ def _ensure_role_diversity(
     scored: list[ScoredItem],
     top_n: int = TOP_N,
     mandatory_item_ids: set[UUID] | None = None,
+    hot_day: bool = False,
 ) -> list[ScoredItem]:
     if len(scored) <= top_n:
         return scored
@@ -442,6 +446,8 @@ def _ensure_role_diversity(
     mandatory = mandatory_item_ids or set()
     keep = [s for s in scored if s.item.id in mandatory]
     for role, minimum in MIN_CANDIDATES_PER_ROLE.items():
+        if hot_day and role in LAYERS_OUT_OF_PLACE_WHEN_HOT:
+            continue
         keep += [s for s in scored if _role_of(s) == role and s.item.id not in mandatory][:minimum]
     keep_ids = {s.item.id for s in keep}
     # scored is already score-ordered, so taking the front of it drops the weakest entries.
@@ -454,8 +460,21 @@ def _ensure_role_diversity(
     return new_head + [s for s in scored if s.item.id not in new_head_ids]
 
 
-def _split_accessories(
+def _without_unfit_bags(
     scored: list[ScoredItem], occasion: str, mandatory_item_ids: set[UUID] | None
+) -> list[ScoredItem]:
+    if occasion not in NO_BACKPACK_OCCASIONS:
+        return scored
+    mandatory = mandatory_item_ids or set()
+    return [
+        s
+        for s in scored
+        if s.item.id in mandatory or (s.item.subtype or "").strip().lower() != "backpack"
+    ]
+
+
+def _split_accessories(
+    scored: list[ScoredItem], mandatory_item_ids: set[UUID] | None
 ) -> tuple[list[ScoredItem], list[ScoredItem]]:
     """The garments, and apart from them the best few accessories.
 
@@ -466,8 +485,6 @@ def _split_accessories(
     accessories = [s for s in scored if _role_of(s) == "accessory" and s.item.id not in mandatory]
     ids = {s.item.id for s in accessories}
     garments = [s for s in scored if s.item.id not in ids]
-    if occasion in NO_BACKPACK_OCCASIONS:
-        accessories = [s for s in accessories if s.item.subtype != "backpack"]
     return garments, accessories[:MAX_ACCESSORIES]
 
 
@@ -503,6 +520,7 @@ def score_items(
 ) -> list[ScoredItem]:
     if len(items) < MIN_ITEMS_FOR_SCORING:
         scored = [ScoredItem(item=item) for item in items]
+        scored = _without_unfit_bags(scored, occasion, mandatory_item_ids)
         return _sort_mandatory_first(scored, mandatory_item_ids)
 
     avoid_days = DEFAULT_AVOID_REPEAT_DAYS
@@ -555,8 +573,14 @@ def score_items(
 
     scored.sort(key=lambda s: s.score, reverse=True)
     scored = _sort_mandatory_first(scored, mandatory_item_ids)
-    garments, accessories = _split_accessories(scored, occasion, mandatory_item_ids)
+    scored = _without_unfit_bags(scored, occasion, mandatory_item_ids)
+    garments, accessories = _split_accessories(scored, mandatory_item_ids)
     # The accessories' places are set aside first, or a large wardrobe would leave them none.
     room = TOP_N - len(accessories)
-    garments = _ensure_role_diversity(garments, room, mandatory_item_ids=mandatory_item_ids)
+    garments = _ensure_role_diversity(
+        garments,
+        room,
+        mandatory_item_ids=mandatory_item_ids,
+        hot_day=stays_above_hot_threshold(weather, preferences),
+    )
     return garments[:room] + accessories
