@@ -284,7 +284,7 @@ Upgrading from a release before sign-in identities (the `user_identities` table)
 
 ### Account backup
 
-**Settings > Backup** downloads one ZIP with a user's own items, outfits, history, preferences and photos. It is not encrypted. It leaves out AI endpoint keys, notification channels, sign-in identities and family data, and there is no import for it yet, so it does not replace the server backup: a dump of the database (see [Upgrading](#upgrading)) together with a copy of the photos in the `wardrobe_data` volume.
+**Settings > Backup** downloads one ZIP with a user's own items, outfits, history, preferences and photos, and restores it on the same or another Wardrowbe server. Restoring replaces the account's content; it does not merge. The file is not encrypted. It leaves out AI endpoint keys, notification channels, sign-in identities and family data, so it does not replace the server backup: a dump of the database (see [Upgrading](#upgrading)) together with a copy of the photos in the `wardrobe_data` volume.
 
 ## Configuration
 

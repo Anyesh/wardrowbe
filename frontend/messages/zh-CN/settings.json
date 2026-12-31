@@ -52,6 +52,20 @@
     "failed": "无法下载备份，请重试。",
     "leftOut": "文件未加密，请妥善保管。不包含 AI 端点密钥、通知渠道和家庭数据。",
     "preparing": "正在准备备份…",
+    "restore": {
+      "alsoLost": "家人对你穿搭的评分也会丢失。如果你可能还需要现有内容，请先取消并下载备份。",
+      "choose": "从文件恢复",
+      "confirm": "删除并恢复",
+      "done": "备份已恢复",
+      "failed": "无法恢复备份，请重试。",
+      "inBackup": "备份包含 {items, plural, other {# 件单品}}、{outfits, plural, other {# 套穿搭}}和 {photos, plural, other {# 张照片}}。",
+      "madeOn": "创建于 {date}。",
+      "missingPhotos": "{count, plural, other {备份中缺少 # 张照片。}}",
+      "replaces": "你账号中现有的所有内容都将被删除：{items, plural, other {# 件单品}}和 {outfits, plural, other {# 套穿搭}}，以及相关照片和历史记录。此操作无法撤销。",
+      "restoring": "正在恢复…",
+      "title": "用此备份替换你的衣柜？",
+      "uploading": "正在上传… {percent}%"
+    },
     "title": "备份"
   },
   "body": {

@@ -52,6 +52,20 @@
     "failed": "Impossible de télécharger la sauvegarde. Veuillez réessayer.",
     "leftOut": "Le fichier n'est pas chiffré, conservez-le donc en lieu sûr. Les clés des points de terminaison IA, les canaux de notification et les données de la famille ne sont pas inclus.",
     "preparing": "Préparation de la sauvegarde…",
+    "restore": {
+      "alsoLost": "Les notes de votre famille sur vos tenues seront aussi perdues. Si le contenu actuel peut encore vous servir, annulez et téléchargez d'abord une sauvegarde.",
+      "choose": "Restaurer depuis un fichier",
+      "confirm": "Supprimer et restaurer",
+      "done": "Sauvegarde restaurée",
+      "failed": "Impossible de restaurer la sauvegarde. Veuillez réessayer.",
+      "inBackup": "La sauvegarde contient {items, plural, one {# article} other {# articles}}, {outfits, plural, one {# tenue} other {# tenues}} et {photos, plural, one {# photo} other {# photos}}.",
+      "madeOn": "Elle a été créée le {date}.",
+      "missingPhotos": "{count, plural, one {# photo n’y figure pas.} other {# photos n’y figurent pas.}}",
+      "replaces": "Tout le contenu actuel de votre compte sera supprimé : {items, plural, one {# article} other {# articles}} et {outfits, plural, one {# tenue} other {# tenues}}, avec leurs photos et leur historique. Cette action est irréversible.",
+      "restoring": "Restauration…",
+      "title": "Remplacer votre garde-robe par cette sauvegarde ?",
+      "uploading": "Envoi… {percent} %"
+    },
     "title": "Sauvegarde"
   },
   "body": {

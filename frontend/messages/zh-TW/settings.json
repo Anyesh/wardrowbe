@@ -52,6 +52,20 @@
     "failed": "無法下載備份，請再試一次。",
     "leftOut": "檔案未加密，請妥善保管。不包含 AI 端點金鑰、通知管道和家庭資料。",
     "preparing": "正在準備備份…",
+    "restore": {
+      "alsoLost": "家人對你穿搭的評分也會遺失。如果你可能還需要現有內容，請先取消並下載備份。",
+      "choose": "從檔案還原",
+      "confirm": "刪除並還原",
+      "done": "備份已還原",
+      "failed": "無法還原備份，請再試一次。",
+      "inBackup": "備份包含 {items, plural, other {# 件單品}}、{outfits, plural, other {# 套穿搭}}和 {photos, plural, other {# 張照片}}。",
+      "madeOn": "建立於 {date}。",
+      "missingPhotos": "{count, plural, other {備份中缺少 # 張照片。}}",
+      "replaces": "你帳號中現有的所有內容都將被刪除：{items, plural, other {# 件單品}}和 {outfits, plural, other {# 套穿搭}}，以及相關照片和歷史記錄。此操作無法復原。",
+      "restoring": "正在還原…",
+      "title": "用此備份取代你的衣櫥？",
+      "uploading": "正在上傳… {percent}%"
+    },
     "title": "備份"
   },
   "body": {

@@ -52,6 +52,20 @@
     "failed": "Yedek indirilemedi. Lütfen tekrar dene.",
     "leftOut": "Dosya şifrelenmez, bu yüzden güvenli bir yerde sakla. Yapay zekâ bağlantılarının anahtarları, bildirim kanalları ve aile verileri dahil değildir.",
     "preparing": "Yedek hazırlanıyor…",
+    "restore": {
+      "alsoLost": "Ailenin kombinlerine verdiği puanlar da kaybolur. Şu anki içeriğe ihtiyacın olabilirse iptal et ve önce bir yedek indir.",
+      "choose": "Dosyadan geri yükle",
+      "confirm": "Sil ve geri yükle",
+      "done": "Yedek geri yüklendi",
+      "failed": "Yedek geri yüklenemedi. Lütfen tekrar dene.",
+      "inBackup": "Yedekte {items, plural, one {# parça} other {# parça}}, {outfits, plural, one {# kombin} other {# kombin}} ve {photos, plural, one {# fotoğraf} other {# fotoğraf}} var.",
+      "madeOn": "Oluşturulma tarihi: {date}.",
+      "missingPhotos": "{count, plural, one {# fotoğraf yedekte yok.} other {# fotoğraf yedekte yok.}}",
+      "replaces": "Hesabında şu anda bulunan her şey silinecek: fotoğrafları ve geçmişiyle birlikte {items, plural, one {# parça} other {# parça}} ve {outfits, plural, one {# kombin} other {# kombin}}. Bu işlem geri alınamaz.",
+      "restoring": "Geri yükleniyor…",
+      "title": "Gardırobun bu yedekle değiştirilsin mi?",
+      "uploading": "Yükleniyor… %{percent}"
+    },
     "title": "Yedekleme"
   },
   "body": {

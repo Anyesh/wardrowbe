@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BackupCard } from '@/components/backup-card'
 import { saveBlob } from '@/lib/download'
 
+vi.mock('@/components/restore-backup', () => ({ RestoreBackup: () => null }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/lib/download', () => ({ saveBlob: vi.fn() }))
 

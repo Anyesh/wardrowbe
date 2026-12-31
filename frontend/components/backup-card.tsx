@@ -5,6 +5,7 @@ import { Archive, Download, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { RestoreBackup } from '@/components/restore-backup';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { api } from '@/lib/api';
@@ -40,14 +41,17 @@ export function BackupCard() {
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">{t('leftOut')}</p>
-        <Button variant="outline" onClick={handleDownload} disabled={busy}>
-          {busy ? (
-            <Loader2 className="h-4 w-4 animate-spin mr-2" />
-          ) : (
-            <Download className="h-4 w-4 mr-2" />
-          )}
-          {busy ? t('preparing') : t('download')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={handleDownload} disabled={busy}>
+            {busy ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            ) : (
+              <Download className="h-4 w-4 mr-2" />
+            )}
+            {busy ? t('preparing') : t('download')}
+          </Button>
+          <RestoreBackup disabled={busy} />
+        </div>
       </CardContent>
     </Card>
   );

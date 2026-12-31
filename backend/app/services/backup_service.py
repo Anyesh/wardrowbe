@@ -67,7 +67,7 @@ def _outfits_of(user_id: UUID):
 
 
 # Parents come before the rows that refer to them, the order a restore has to insert them in.
-_TABLES: tuple[tuple[Any, Callable[[UUID], ColumnElement[bool]]], ...] = (
+TABLES: tuple[tuple[Any, Callable[[UUID], ColumnElement[bool]]], ...] = (
     (UserPreference, lambda uid: UserPreference.user_id == uid),
     (UserLearningProfile, lambda uid: UserLearningProfile.user_id == uid),
     (Schedule, lambda uid: Schedule.user_id == uid),
@@ -82,7 +82,7 @@ _TABLES: tuple[tuple[Any, Callable[[UUID], ColumnElement[bool]]], ...] = (
     (OutfitPerformance, lambda uid: OutfitPerformance.user_id == uid),
     (ItemHistory, lambda uid: ItemHistory.item_id.in_(_items_of(uid))),
 )
-BACKED_UP_TABLES = frozenset(model.__tablename__ for model, _ in _TABLES)
+BACKED_UP_TABLES = frozenset(model.__tablename__ for model, _ in TABLES)
 
 EXCLUDED_TABLES = {
     "users": "written as the profile, see PROFILE_COLUMNS",
@@ -123,7 +123,7 @@ EXCLUDED_USER_COLUMNS = frozenset(
 )
 
 # The owner is whoever restores the file, and a job id means nothing outside this server's queue.
-_SKIPPED_COLUMNS = frozenset({"user_id", "ai_job_id"})
+SKIPPED_COLUMNS = frozenset({"user_id", "ai_job_id"})
 
 
 @dataclass(frozen=True)
@@ -174,7 +174,7 @@ def _row(record: Any) -> dict[str, Any]:
     row = {
         column.key: _plain(getattr(record, column.key))
         for column in record.__mapper__.column_attrs
-        if column.key not in _SKIPPED_COLUMNS
+        if column.key not in SKIPPED_COLUMNS
     }
     if isinstance(record, UserPreference):
         row["ai_endpoints"] = [
@@ -185,14 +185,18 @@ def _row(record: Any) -> dict[str, Any]:
     return row
 
 
-def _photo_paths(tables: Mapping[str, list[dict[str, Any]]]) -> list[str]:
+def is_photo_column(name: str) -> bool:
+    return name.endswith("_path")
+
+
+def photo_paths(tables: Mapping[str, list[dict[str, Any]]]) -> list[str]:
     return sorted(
         {
             value
             for rows in tables.values()
             for row in rows
             for key, value in row.items()
-            if key.endswith("_path") and value
+            if is_photo_column(key) and value
         }
     )
 
@@ -203,7 +207,7 @@ async def collect_backup(db: AsyncSession, user: User) -> Backup:
     await db.commit()
     await db.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
     tables: dict[str, list[dict[str, Any]]] = {}
-    for model, belongs_to in _TABLES:
+    for model, belongs_to in TABLES:
         result = await db.execute(
             select(model)
             .where(belongs_to(user.id))
@@ -215,7 +219,7 @@ async def collect_backup(db: AsyncSession, user: User) -> Backup:
     profile = {name: _plain(getattr(user, name)) for name in sorted(PROFILE_COLUMNS)}
     return Backup(
         data={"profile": profile, "tables": tables},
-        photos=_photo_paths(tables),
+        photos=photo_paths(tables),
         created_at=datetime.now(UTC),
     )
 
@@ -239,7 +243,7 @@ class _Outbox:
         return data
 
 
-def _stored_photo(root: Path, relative: str) -> Path | None:
+def stored_photo(root: Path, relative: str) -> Path | None:
     path = (root / relative).resolve()
     return path if path.is_relative_to(root) and path.is_file() else None
 
@@ -257,7 +261,7 @@ def stream_backup(backup: Backup, storage_path: Path | None = None) -> Iterator[
         archive.writestr(DATA_NAME, _json_bytes(backup.data), zipfile.ZIP_DEFLATED)
         yield outbox.take()
         for relative in backup.photos:
-            path = _stored_photo(root, relative)
+            path = stored_photo(root, relative)
             try:
                 source = path.open("rb") if path else None
             except OSError:

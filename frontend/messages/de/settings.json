@@ -52,6 +52,20 @@
     "failed": "Das Backup konnte nicht heruntergeladen werden. Bitte versuch es noch einmal.",
     "leftOut": "Die Datei ist nicht verschlüsselt, bewahre sie also sicher auf. Schlüssel der KI-Endpunkte, Benachrichtigungskanäle und Familiendaten sind nicht enthalten.",
     "preparing": "Backup wird vorbereitet…",
+    "restore": {
+      "alsoLost": "Auch die Bewertungen deiner Familie zu deinen Outfits gehen verloren. Wenn du den jetzigen Stand noch brauchen könntest, brich ab und lade zuerst ein Backup herunter.",
+      "choose": "Aus Datei wiederherstellen",
+      "confirm": "Löschen und wiederherstellen",
+      "done": "Backup wiederhergestellt",
+      "failed": "Das Backup konnte nicht wiederhergestellt werden. Bitte versuch es noch einmal.",
+      "inBackup": "Das Backup enthält {items, plural, one {# Stück} other {# Stücke}}, {outfits, plural, one {# Outfit} other {# Outfits}} und {photos, plural, one {# Foto} other {# Fotos}}.",
+      "madeOn": "Es wurde am {date} erstellt.",
+      "missingPhotos": "{count, plural, one {# Foto fehlt darin.} other {# Fotos fehlen darin.}}",
+      "replaces": "Alles, was jetzt in deinem Konto ist, wird gelöscht: {items, plural, one {# Stück} other {# Stücke}} und {outfits, plural, one {# Outfit} other {# Outfits}} samt Fotos und Verlauf. Das lässt sich nicht rückgängig machen.",
+      "restoring": "Wird wiederhergestellt…",
+      "title": "Kleiderschrank durch dieses Backup ersetzen?",
+      "uploading": "Wird hochgeladen… {percent} %"
+    },
     "title": "Backup"
   },
   "body": {

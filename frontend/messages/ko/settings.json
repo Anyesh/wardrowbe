@@ -52,6 +52,20 @@
     "failed": "백업을 내려받지 못했어요. 다시 시도해 주세요.",
     "leftOut": "파일은 암호화되지 않으니 안전한 곳에 보관하세요. AI 엔드포인트 키, 알림 채널, 가족 데이터는 포함되지 않아요.",
     "preparing": "백업 준비 중…",
+    "restore": {
+      "alsoLost": "내 코디에 가족이 남긴 평가도 사라져요. 지금 내용이 필요할 수 있다면 취소하고 먼저 백업을 내려받으세요.",
+      "choose": "파일에서 복원",
+      "confirm": "삭제하고 복원",
+      "done": "백업을 복원했어요",
+      "failed": "백업을 복원하지 못했어요. 다시 시도해 주세요.",
+      "inBackup": "백업에는 아이템 {items, plural, other {#개}}, 코디 {outfits, plural, other {#개}}, 사진 {photos, plural, other {#장}}이 들어 있어요.",
+      "madeOn": "{date}에 만들었어요.",
+      "missingPhotos": "{count, plural, other {사진 #장이 백업에 없어요.}}",
+      "replaces": "지금 계정에 있는 모든 것이 삭제돼요: 아이템 {items, plural, other {#개}}, 코디 {outfits, plural, other {#개}}와 그 사진 및 기록. 되돌릴 수 없어요.",
+      "restoring": "복원 중…",
+      "title": "옷장을 이 백업으로 바꿀까요?",
+      "uploading": "업로드 중… {percent}%"
+    },
     "title": "백업"
   },
   "body": {

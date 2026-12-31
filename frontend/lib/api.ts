@@ -147,6 +147,11 @@ export const api = {
     return response.text();
   },
 
+  putBlob: async (endpoint: string, body: Blob, options?: FetchOptions): Promise<void> => {
+    const headers = { 'Content-Type': 'application/octet-stream' };
+    await send(endpoint, { ...options, method: 'PUT', body, headers });
+  },
+
   getFile: async (endpoint: string, fallbackName: string, options?: FetchOptions) => {
     const response = await send(endpoint, { ...options, method: 'GET' });
     const disposition = response.headers.get('Content-Disposition') ?? '';

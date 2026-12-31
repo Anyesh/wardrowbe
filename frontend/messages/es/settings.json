@@ -52,6 +52,20 @@
     "failed": "No se ha podido descargar la copia de seguridad. Inténtalo de nuevo.",
     "leftOut": "El archivo no está cifrado, así que guárdalo en un lugar seguro. No incluye las claves de los endpoints de IA, los canales de notificación ni los datos de la familia.",
     "preparing": "Preparando la copia…",
+    "restore": {
+      "alsoLost": "También se pierden las valoraciones de tu familia sobre tus conjuntos. Si puedes necesitar lo que tienes ahora, cancela y descarga antes una copia.",
+      "choose": "Restaurar desde un archivo",
+      "confirm": "Eliminar y restaurar",
+      "done": "Copia restaurada",
+      "failed": "No se ha podido restaurar la copia de seguridad. Inténtalo de nuevo.",
+      "inBackup": "La copia contiene {items, plural, one {# prenda} other {# prendas}}, {outfits, plural, one {# conjunto} other {# conjuntos}} y {photos, plural, one {# foto} other {# fotos}}.",
+      "madeOn": "Se creó el {date}.",
+      "missingPhotos": "{count, plural, one {# foto no está en la copia.} other {# fotos no están en la copia.}}",
+      "replaces": "Se eliminará todo lo que hay ahora en tu cuenta: {items, plural, one {# prenda} other {# prendas}} y {outfits, plural, one {# conjunto} other {# conjuntos}}, con sus fotos y su historial. No se puede deshacer.",
+      "restoring": "Restaurando…",
+      "title": "¿Sustituir tu armario por esta copia?",
+      "uploading": "Subiendo… {percent} %"
+    },
     "title": "Copia de seguridad"
   },
   "body": {

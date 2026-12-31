@@ -52,6 +52,20 @@
     "failed": "Impossibile scaricare il backup. Riprova.",
     "leftOut": "Il file non è cifrato, quindi conservalo in un posto sicuro. Le chiavi degli endpoint IA, i canali di notifica e i dati della famiglia non sono inclusi.",
     "preparing": "Preparazione del backup…",
+    "restore": {
+      "alsoLost": "Si perdono anche i voti della famiglia sui tuoi outfit. Se quello che hai ora può servirti, annulla e scarica prima un backup.",
+      "choose": "Ripristina da un file",
+      "confirm": "Elimina e ripristina",
+      "done": "Backup ripristinato",
+      "failed": "Impossibile ripristinare il backup. Riprova.",
+      "inBackup": "Il backup contiene {items, plural, one {# capo} other {# capi}}, {outfits, plural, one {# outfit} other {# outfit}} e {photos, plural, one {# foto} other {# foto}}.",
+      "madeOn": "È stato creato il {date}.",
+      "missingPhotos": "{count, plural, one {# foto non è presente nel backup.} other {# foto non sono presenti nel backup.}}",
+      "replaces": "Tutto ciò che è ora nel tuo account verrà eliminato: {items, plural, one {# capo} other {# capi}} e {outfits, plural, one {# outfit} other {# outfit}}, con foto e cronologia. L'operazione non si può annullare.",
+      "restoring": "Ripristino…",
+      "title": "Sostituire il guardaroba con questo backup?",
+      "uploading": "Caricamento… {percent}%"
+    },
     "title": "Backup"
   },
   "body": {
