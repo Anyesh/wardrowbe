@@ -150,5 +150,11 @@
     "title": "No se ha podido cargar esta página"
   },
   "WASH_DATE_IN_FUTURE": "La fecha de un lavado no puede ser posterior a hoy.",
-  "WORN_DATE_IN_FUTURE": "La fecha de uso no puede ser posterior a hoy."
+  "WORN_DATE_IN_FUTURE": "La fecha de uso no puede ser posterior a hoy.",
+  "CALENDAR_UNAVAILABLE": "Tu calendario no se puede leer en este momento. Inténtalo más tarde o vuelve a conectarlo en Ajustes.",
+  "CALENDAR_INVALID": "Esta dirección no lleva a un calendario legible.",
+  "CALENDAR_EVENT_NOT_FOUND": "Este evento ya ha terminado o ya no está en tu calendario.",
+  "FETCH_FAILED": "No se ha podido acceder a la dirección. Compruébala o inténtalo más tarde.",
+  "FETCH_REFUSED": "Esta dirección no se puede usar. Debe ser una dirección https pública.",
+  "FETCH_TOO_LARGE": "Lo que envía esta dirección es demasiado grande."
 }

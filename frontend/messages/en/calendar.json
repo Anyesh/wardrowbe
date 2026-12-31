@@ -1,0 +1,16 @@
+{
+  "address": "Private iCal address",
+  "addressHint": "In Google Calendar: Settings, your calendar, \"Secret address in iCal format\". Anyone with this address can read your calendar, so it is stored encrypted and never shown again.",
+  "allDay": "All day",
+  "connect": "Connect",
+  "connectFailed": "Could not connect the calendar",
+  "connected": "Calendar connected",
+  "description": "Get outfits that suit today's and tomorrow's events. Your calendar is only read, never changed.",
+  "disconnect": "Disconnect",
+  "disconnectFailed": "Could not disconnect the calendar",
+  "isConnected": "Your calendar is connected.",
+  "pickEvent": "Dress for an event",
+  "title": "Calendar",
+  "unavailable": "Your calendar cannot be read right now.",
+  "untitled": "Untitled event"
+}

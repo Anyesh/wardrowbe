@@ -70,6 +70,8 @@ export function useUpdateUserProfile({ toastsOwnErrors = false } = {}) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.userProfile });
+      // Events are listed by the timezone of the profile.
+      queryClient.invalidateQueries({ queryKey: queryKeys.calendar });
     },
   });
 }

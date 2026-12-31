@@ -56,6 +56,7 @@ import { api } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { applySessionToken } from '@/lib/hooks/use-session-token';
 import { ClothingTypeValue, CurrentWeather, Item, Outfit, SuggestRequest } from '@/lib/types';
+import { EventPicker } from '@/components/calendar/event-picker';
 import { useWeather } from '@/lib/hooks/use-weather';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { cn, formatShortDate } from '@/lib/utils';
@@ -595,6 +596,7 @@ function SuggestContent() {
   const { data: prefs } = usePreferences();
   const temperatureUnit: TempUnit = prefs?.temperature_unit === 'fahrenheit' ? 'fahrenheit' : 'celsius';
   const [selectedOccasion, setSelectedOccasion] = useState<string | null>(null);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [occasionInitialized, setOccasionInitialized] = useState(false);
   const [weatherOverride, setWeatherOverride] = useState<WeatherOverride | null>(null);
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
@@ -633,6 +635,8 @@ function SuggestContent() {
         include_items: selectedItem ? [selectedItem.id] : [],
       };
 
+      if (selectedEventId) request.calendar_event_id = selectedEventId;
+
       if (weatherOverride) {
         request.weather_override = {
           temperature: weatherOverride.temperature,
@@ -668,6 +672,7 @@ function SuggestContent() {
       await discardAlternatives(outfits, outfitToAccept.id);
       setOutfits([]);
       setSelectedOccasion(null);
+      setSelectedEventId(null);
     } catch (err) {
       console.error('Accept error:', err);
     }
@@ -707,6 +712,7 @@ function SuggestContent() {
     setActiveOptionIndex(0);
     setIsCompareAll(false);
     setSelectedOccasion(null);
+    setSelectedEventId(null);
     setError(null);
   };
 
@@ -740,6 +746,14 @@ function SuggestContent() {
           {/* Main selection card */}
           <Card>
             <CardContent className="p-6 space-y-6">
+              <EventPicker
+                selectedId={selectedEventId}
+                onSelect={(event) => {
+                  setSelectedEventId(event?.id ?? null);
+                  if (event?.occasion) setSelectedOccasion(event.occasion);
+                }}
+              />
+
               {/* Occasion selection */}
               <div className="space-y-3">
                 <h2 className="font-semibold">{t('occasionPrompt')}</h2>

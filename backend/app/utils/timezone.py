@@ -4,6 +4,7 @@ from functools import lru_cache
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.models import User
+from app.models.outfit import TimeOfDay
 from app.utils.errors import Coded
 
 logger = logging.getLogger(__name__)
@@ -46,6 +47,17 @@ def get_user_now(user: User) -> datetime:
 
 def get_user_today(user: User) -> date:
     return get_user_now(user).date()
+
+
+def time_of_day_at(hour: int) -> TimeOfDay:
+    if 6 <= hour < 12:
+        return TimeOfDay.morning
+    elif 12 <= hour < 17:
+        return TimeOfDay.afternoon
+    elif 17 <= hour < 21:
+        return TimeOfDay.evening
+    else:
+        return TimeOfDay.night
 
 
 class WornDateInFutureError(Coded, ValueError):

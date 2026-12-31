@@ -150,5 +150,11 @@
     "title": "Failed to load this page"
   },
   "WASH_DATE_IN_FUTURE": "A wash can't be dated after today.",
-  "WORN_DATE_IN_FUTURE": "A wear can't be dated after today."
+  "WORN_DATE_IN_FUTURE": "A wear can't be dated after today.",
+  "CALENDAR_UNAVAILABLE": "Your calendar cannot be read right now. Try again later, or connect it again in Settings.",
+  "CALENDAR_INVALID": "This address does not lead to a readable calendar.",
+  "CALENDAR_EVENT_NOT_FOUND": "This event is over or no longer in your calendar.",
+  "FETCH_FAILED": "The address could not be reached. Check it or try again later.",
+  "FETCH_REFUSED": "This address cannot be used. It must be a public https address.",
+  "FETCH_TOO_LARGE": "What this address sends is too large."
 }

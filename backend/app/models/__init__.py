@@ -1,3 +1,4 @@
+from app.models.calendar import CalendarConnection
 from app.models.family import Family, FamilyInvite
 from app.models.identity import UserIdentity
 from app.models.item import ClothingItem, ItemHistory, ItemImage, WashHistory
@@ -14,6 +15,7 @@ from app.models.schedule import Schedule
 from app.models.user import User
 
 __all__ = [
+    "CalendarConnection",
     "Family",
     "FamilyInvite",
     "User",

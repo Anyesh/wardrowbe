@@ -1,0 +1,16 @@
+{
+  "address": "私人 iCal 網址",
+  "addressHint": "在 Google 日曆中：設定、你的日曆、「iCal 格式的私人網址」。任何擁有此網址的人都能查看你的行事曆，因此會加密儲存，且不再顯示。",
+  "allDay": "全天",
+  "connect": "連結",
+  "connectFailed": "無法連結行事曆",
+  "connected": "行事曆已連結",
+  "description": "取得適合今天和明天行程的穿搭。行事曆只會被讀取，絕不會被修改。",
+  "disconnect": "中斷連結",
+  "disconnectFailed": "無法中斷行事曆連結",
+  "isConnected": "你的行事曆已連結。",
+  "pickEvent": "為行程搭配",
+  "title": "行事曆",
+  "unavailable": "目前無法讀取你的行事曆。",
+  "untitled": "無標題行程"
+}

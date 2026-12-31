@@ -1,0 +1,16 @@
+{
+  "address": "私有 iCal 地址",
+  "addressHint": "在 Google 日历中：设置、你的日历、“iCal 格式的私密地址”。任何拥有此地址的人都能查看你的日历，因此它会加密保存，且不再显示。",
+  "allDay": "全天",
+  "connect": "连接",
+  "connectFailed": "无法连接日历",
+  "connected": "日历已连接",
+  "description": "获取适合今天和明天日程的穿搭。日历只会被读取，绝不会被修改。",
+  "disconnect": "断开连接",
+  "disconnectFailed": "无法断开日历连接",
+  "isConnected": "你的日历已连接。",
+  "pickEvent": "为日程搭配",
+  "title": "日历",
+  "unavailable": "目前无法读取你的日历。",
+  "untitled": "无标题日程"
+}

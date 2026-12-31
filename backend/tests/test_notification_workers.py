@@ -19,6 +19,7 @@ from app.models.notification import Notification, NotificationSettings, Notifica
 from app.models.outfit import Outfit, OutfitSource, OutfitStatus
 from app.models.schedule import Schedule
 from app.models.user import User
+from app.services.calendar_service import CalendarError
 from app.services.notification_providers import EXPO_PUSH_URL
 from app.services.notification_service import NotificationDispatcher
 from app.services.recommendation_service import AIRecommendationError, InsufficientWardrobeError
@@ -345,6 +346,46 @@ class TestProcessScheduledNotification:
         assert result == {"status": "sent", "outfit_id": str(outfit.id)}
         kwargs = mock_rec_service.generate_recommendation.call_args.kwargs
         assert kwargs["scheduled_date"] == datetime.now(UTC).date()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("readable", [True, False], ids=["readable", "unavailable"])
+    async def test_the_events_of_the_day_are_passed_on_and_never_block_the_outfit(
+        self, db_session: AsyncSession, schedule_user: User, ntfy_channel, readable
+    ):
+        schedule = _make_due_schedule(schedule_user)
+        outfit = Outfit(
+            user_id=schedule_user.id,
+            occasion="casual",
+            scheduled_for=datetime.now(UTC).date(),
+            status=OutfitStatus.pending,
+            source=OutfitSource.scheduled,
+        )
+        db_session.add_all([schedule, outfit])
+        await db_session.commit()
+        mock_rec_service = MagicMock()
+        mock_rec_service.generate_recommendation = AsyncMock(return_value=outfit)
+        events = [MagicMock() for _ in range(5)]
+        events_on = AsyncMock(
+            **({"return_value": events} if readable else {"side_effect": CalendarError("no")})
+        )
+
+        with (
+            patch("app.workers.notifications.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+            patch(
+                "app.workers.notifications.RecommendationService",
+                return_value=mock_rec_service,
+            ),
+            patch("app.workers.notifications.WeatherService"),
+            patch("app.workers.notifications.CalendarService.events_on", events_on),
+            patch.object(httpx.AsyncClient, "post", _fake_post()),
+        ):
+            result = await process_scheduled_notification({"job_try": 1}, str(schedule.id))
+
+        assert result["status"] == "sent"
+        kwargs = mock_rec_service.generate_recommendation.call_args.kwargs
+        assert kwargs["events"] == (events[:3] if readable else [])
+        assert events_on.await_args.args[1] == kwargs["scheduled_date"]
 
     @pytest.mark.asyncio
     async def test_only_disabled_channels_returns_skipped(
