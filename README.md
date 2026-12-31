@@ -364,6 +364,91 @@ Set the same `REDIS_URL` on the API and both workers. The bundled Compose files 
 
 See [.env.example](.env.example) for all options.
 
+### Photo storage
+
+Wardrowbe stores item and outfit photos, display variants, and undo backups on disk by default.
+The API and both workers use the same uploads volume and `STORAGE_PATH`.
+
+To select an S3-compatible object store, set these values on the API, tagging worker, and image
+worker. The bundled Compose files share these settings across all three.
+
+| Variable | Value |
+|---|---|
+| `IMAGE_STORAGE_BACKEND` | `local` (default) or `s3` |
+| `S3_BUCKET` | Private bucket name, required in S3 mode |
+| `S3_REGION` | Bucket region. When omitted, the SDK resolves the region from its configuration. |
+| `S3_PREFIX` | Optional directory-like key prefix, for example `wardrowbe/photos` |
+| `AWS_ENDPOINT_URL_S3` | Optional custom S3 API endpoint. Leave empty for Amazon S3. |
+| `AWS_REQUEST_CHECKSUM_CALCULATION` | `when_supported` (default) or `when_required` for providers that require it |
+| `AWS_RESPONSE_CHECKSUM_VALIDATION` | `when_supported` (default) or `when_required` for providers that require it |
+
+Keep the bucket private. Configure an AWS IAM role or another standard SDK
+credential source for all three services. Compose also forwards
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` to those
+services. On Amazon S3, keep Block Public Access enabled and grant `s3:GetObject`,
+`s3:PutObject`, and `s3:DeleteObject` on the photo objects. Grant `s3:ListBucket`
+on the dedicated bucket so S3 can report a missing key as a 404 and the copy
+command can detect a missing destination. On other providers, grant equivalent
+bucket-scoped access using the provider's permission model.
+Successful image requests still go through Wardrowbe's signed or authenticated
+endpoint, with private caching. In S3 mode the API streams images using S3's
+cache validators and single byte-range support. Requests for multiple ranges
+return the complete image.
+[AWS credentials guide](https://docs.aws.amazon.com/boto3/latest/guide/credentials.html) ·
+[Custom S3 endpoints](https://docs.aws.amazon.com/sdkref/latest/guide/feature-ss-endpoints.html) ·
+[S3 security best practices](https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html) ·
+[S3 GetObject permissions](https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/get_object.html)
+
+#### Example: Garage
+
+For a Garage instance configured with region `garage`, create a private bucket
+and a dedicated access key with read and write permissions on that bucket. Set
+the following in `.env`, using your own S3 endpoint and credentials.
+
+```dotenv
+IMAGE_STORAGE_BACKEND=s3
+S3_BUCKET=wardrowbe
+S3_REGION=garage
+AWS_ENDPOINT_URL_S3=https://s3.example.com
+AWS_ACCESS_KEY_ID=your-access-key-id
+AWS_SECRET_ACCESS_KEY=your-secret-access-key
+AWS_REQUEST_CHECKSUM_CALCULATION=when_required
+AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
+```
+
+The checksum settings limit the SDK's additional checksum behavior for Garage
+compatibility. The S3 endpoint must be reachable from the API and both workers.
+For an existing wardrobe, keep `IMAGE_STORAGE_BACKEND=local` until the cutover
+below is complete.
+
+#### Move an existing wardrobe to S3
+
+1. Configure the S3 bucket, region, prefix, and credentials while keeping
+   `IMAGE_STORAGE_BACKEND=local`. Pause photo writes and let in-flight photo jobs
+   finish. Stop the API and both workers, keeping PostgreSQL running.
+2. Copy the photos and verify the result from a one-off backend container that
+   mounts the existing uploads volume.
+
+   ```bash
+   docker compose run --rm --no-deps backend python scripts/copy_photo_storage.py to-s3
+   docker compose run --rm --no-deps backend python scripts/copy_photo_storage.py to-s3 --verify-only
+   ```
+
+3. Set `IMAGE_STORAGE_BACKEND=s3` and start the API and both workers together.
+   Keep the former uploads volume for recovery.
+
+The copy verifies item and outfit photos, display variants, undo backups, and
+additional photos referenced by PostgreSQL. It can resume after interruption and stops if
+an existing destination file has different contents. The same image keys work
+with either backend. For production Compose, add `-f docker-compose.prod.yml` to
+the commands.
+
+To return to local storage after S3 has accepted writes, pause photo writes and
+stop the same services. Mount a fresh local uploads volume and run the same copy
+and verification commands using `to-local`. Start all three services with that
+volume and `IMAGE_STORAGE_BACKEND=local`. Copying to a fresh volume keeps photos
+deleted during the S3 rollout from reappearing on disk.
+
 ### Authentication
 
 - **Development Mode** (default): Simple email/name login, no setup required

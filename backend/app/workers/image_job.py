@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -120,10 +121,10 @@ async def run_image_job(
         )
         await _finish(db, item_uuid, job_id, ItemStatus(final_status))
         if swapped.rowcount:
-            ImageService().delete_superseded(started, written)
+            await asyncio.to_thread(ImageService().delete_superseded, started, written)
         else:
             logger.info(f"Dropping {label} result for item {item_id}: its photo changed meanwhile")
-            ImageService().delete_superseded(written, started)
+            await asyncio.to_thread(ImageService().delete_superseded, written, started)
         return {"status": "success", "item_id": item_id}
     finally:
         await db.close()

@@ -53,6 +53,24 @@ spec:
                 secretKeyRef:
                   name: wardrobe-secrets
                   key: backend-secret-key
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: wardrobe-secrets
+                  key: aws-access-key-id
+                  optional: true
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: wardrobe-secrets
+                  key: aws-secret-access-key
+                  optional: true
+            - name: AWS_SESSION_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: wardrobe-secrets
+                  key: aws-session-token
+                  optional: true
             - name: AI_API_KEY
               valueFrom:
                 secretKeyRef:

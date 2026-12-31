@@ -12,6 +12,7 @@ os.environ.pop("OIDC_CLIENT_ID", None)
 os.environ.pop("OIDC_CLIENT_SECRET", None)
 
 from collections.abc import AsyncGenerator
+from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
@@ -70,6 +71,14 @@ def event_loop():
     loop = asyncio.get_event_loop_policy().new_event_loop()
     yield loop
     loop.close()
+
+
+@pytest.fixture
+def stub_tagging_image_store(monkeypatch):
+    """Provide image bytes for tagging tests that stub AI analysis."""
+    monkeypatch.setattr(
+        "app.workers.tagging.get_object_store", lambda: SimpleNamespace(read=lambda key: b"image")
+    )
 
 
 @pytest_asyncio.fixture(scope="function")
