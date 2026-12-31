@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 from PIL import Image
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import create_access_token
@@ -35,6 +35,7 @@ from app.models.item import ItemStatus
 from app.models.outfit import OutfitSource, OutfitStatus
 from app.services import restore_service
 from app.services.backup_service import BACKED_UP_TABLES
+from app.services.restore_merge import _pair_up
 from app.services.restore_service import CHUNK_SIZE, RestoreUpload
 from tests.identity_helpers import add_users_with_identities
 
@@ -187,9 +188,11 @@ async def _upload(client: AsyncClient, headers, content: bytes) -> str:
     return upload_id
 
 
-async def _restore(client: AsyncClient, headers, content: bytes):
+async def _restore(client: AsyncClient, headers, content: bytes, mode: str = "replace"):
     upload_id = await _upload(client, headers, content)
-    return await client.post(f"{URL}/restore/{upload_id}/apply", headers=headers)
+    return await client.post(
+        f"{URL}/restore/{upload_id}/apply", json={"mode": mode}, headers=headers
+    )
 
 
 def _edited(content: bytes, edit=None, manifest=None, photos: dict[str, bytes] | None = None):
@@ -258,7 +261,7 @@ async def test_round_trip_on_the_same_account(
 
     response = await _restore(client, auth_headers, before)
 
-    assert response.status_code == 204, response.text
+    assert response.status_code == 200, response.text
     after = await _download(client, auth_headers)
     restored, expected = _comparable(after), _comparable(before)
     assert restored["profile"] == expected["profile"]
@@ -290,7 +293,7 @@ async def test_round_trip_to_another_account_leaves_the_first_alone(
 
     response = await _restore(client, headers, before)
 
-    assert response.status_code == 204, response.text
+    assert response.status_code == 200, response.text
     copied = _comparable(await _download(client, headers))
     original = _comparable(await _download(client, auth_headers))
     assert original == _comparable(before)
@@ -328,6 +331,7 @@ async def test_preview_counts_both_sides(
 
     body = response.json()
     assert body["current"] == {"items": 0, "outfits": 0}
+    assert body["new"] == {"items": 2, "outfits": 2}
     assert body["backup"].pop("created_at").startswith("20")
     assert body["backup"] == {"items": 2, "outfits": 2, "photos": 5, "missing_photos": 0}
 
@@ -342,7 +346,7 @@ async def test_uploads_belong_to_one_user_and_can_be_cancelled(
 
     for request in (
         client.get(f"{URL}/restore/{upload_id}", headers=headers),
-        client.post(f"{URL}/restore/{upload_id}/apply", headers=headers),
+        client.post(f"{URL}/restore/{upload_id}/apply", json={"mode": "replace"}, headers=headers),
     ):
         assert (await request).json()["error_code"] == "BACKUP_UPLOAD_INTERRUPTED"
 
@@ -432,7 +436,9 @@ async def test_preview_and_restore_refuse_an_unusable_archive(
     upload_id = await _upload(client, auth_headers, content)
     for request in (
         client.get(f"{URL}/restore/{upload_id}", headers=auth_headers),
-        client.post(f"{URL}/restore/{upload_id}/apply", headers=auth_headers),
+        client.post(
+            f"{URL}/restore/{upload_id}/apply", json={"mode": "replace"}, headers=auth_headers
+        ),
     ):
         response = await request
         assert (response.status_code, response.json()["error_code"]) == (400, code)
@@ -456,7 +462,7 @@ async def test_photos_are_only_stored_as_images_in_the_users_own_folder(
         client, auth_headers, _edited(content, point_elsewhere, photos={html: b"<script>"})
     )
 
-    assert response.status_code == 204, response.text
+    assert response.status_code == 200, response.text
     paths = list(
         await db_session.scalars(
             select(ClothingItem.image_path).where(ClothingItem.user_id == test_user.id)
@@ -503,7 +509,7 @@ async def test_rows_of_missing_parents_are_dropped_and_unknown_fields_ignored(
         client, auth_headers, _edited(await _download(client, auth_headers), edit)
     )
 
-    assert response.status_code == 204, response.text
+    assert response.status_code == 200, response.text
     data = _comparable(await _download(client, auth_headers))
     assert data["tables"]["wash_history"] == []
     assert data["tables"]["item_history"][0]["outfit_id"] is None
@@ -548,7 +554,7 @@ async def test_invalid_profile_values_keep_the_current_ones(
         client, auth_headers, _edited(await _download(client, auth_headers), edit)
     )
 
-    assert response.status_code == 204, response.text
+    assert response.status_code == 200, response.text
     profile = (await client.get("/api/v1/users/me", headers=auth_headers)).json()
     assert (profile["timezone"], profile["locale"]) == ("Europe/Rome", "it")
     assert profile["location_lat"] == pytest.approx(45.4642)
@@ -569,7 +575,7 @@ async def test_switched_off_endpoints_are_left_as_they_are(
     second, headers = await _second_account(db_session)
     monkeypatch.setattr(get_settings(), "user_ai_endpoints_enabled", False)
 
-    assert (await _restore(client, headers, content)).status_code == 204
+    assert (await _restore(client, headers, content)).status_code == 200
 
     assert (
         await db_session.scalar(
@@ -595,7 +601,7 @@ async def test_outfits_that_refer_to_each_other(
         client, auth_headers, _edited(await _download(client, auth_headers), edit)
     )
 
-    assert response.status_code == 204, response.text
+    assert response.status_code == 200, response.text
     tables = json.loads(
         zipfile.ZipFile(io.BytesIO(await _download(client, auth_headers))).read("data.json")
     )["tables"]
@@ -605,3 +611,164 @@ async def test_outfits_that_refer_to_each_other(
     )
     assert cloned["cloned_from_outfit_id"] == replaced["id"]
     assert replaced["replaces_outfit_id"] == cloned["id"]
+
+
+# --- Adding to what the account has -------------------------------------------------------------
+
+
+async def _merge(client: AsyncClient, headers, content: bytes) -> dict[str, int]:
+    upload_id = await _upload(client, headers, content)
+    preview = (await client.get(f"{URL}/restore/{upload_id}", headers=headers)).json()
+    response = await client.post(
+        f"{URL}/restore/{upload_id}/apply", json={"mode": "merge"}, headers=headers
+    )
+    assert response.status_code == 200, response.text
+    added = response.json()["added"]
+    assert added == preview["new"], "the preview promises what the merge does"
+    return added
+
+
+def _data(content: bytes) -> bytes:
+    return zipfile.ZipFile(io.BytesIO(content)).read("data.json")
+
+
+@pytest.mark.asyncio
+async def test_the_mode_has_to_be_chosen(client: AsyncClient, test_user: User, auth_headers):
+    upload_id = await _upload(client, auth_headers, await _download(client, auth_headers))
+    url = f"{URL}/restore/{upload_id}/apply"
+    assert (await client.post(url, headers=auth_headers)).status_code == 422
+    assert (await client.post(url, json={}, headers=auth_headers)).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_merging_what_is_already_there_changes_nothing(
+    client: AsyncClient, test_user: User, auth_headers, db_session: AsyncSession
+):
+    await _fill(db_session, test_user)
+    content, files = await _download(client, auth_headers), _files(test_user)
+
+    assert await _merge(client, auth_headers, content) == {"items": 0, "outfits": 0}
+
+    assert _data(await _download(client, auth_headers)) == _data(content)
+    assert _files(test_user) == files
+
+
+@pytest.mark.asyncio
+async def test_merging_recognizes_items_after_a_restore_gave_them_new_ids(
+    client: AsyncClient, test_user: User, auth_headers, db_session: AsyncSession
+):
+    await _fill(db_session, test_user)
+    content = await _download(client, auth_headers)
+    _, headers = await _second_account(db_session)
+    await _restore(client, headers, content)
+    before = _data(await _download(client, headers))
+
+    assert await _merge(client, headers, content) == {"items": 0, "outfits": 0}
+    assert _data(await _download(client, headers)) == before
+
+
+@pytest.mark.asyncio
+async def test_merging_brings_back_what_was_deleted_and_keeps_the_rest(
+    client: AsyncClient, test_user: User, auth_headers, db_session: AsyncSession
+):
+    ids = await _fill(db_session, test_user)
+    content = await _download(client, auth_headers)
+    for model, key in ((Outfit, "outfit"), (ClothingItem, "first")):
+        await db_session.execute(delete(model).where(model.id == ids[key]))
+    kept = await db_session.get(ClothingItem, ids["second"])
+    kept.name = "Rinominata"
+    db_session.add(
+        ClothingItem(
+            user_id=test_user.id, type="hat", name="Nuovo", image_path=_photo(test_user, "black")
+        )
+    )
+    test_user.timezone = "Asia/Tokyo"
+    await db_session.commit()
+    files = _files(test_user)
+
+    assert await _merge(client, auth_headers, content) == {"items": 1, "outfits": 1}
+
+    archive = await _download(client, auth_headers)
+    data = json.loads(_data(archive))
+    tables = data["tables"]
+    names = {row["name"]: row["id"] for row in tables["clothing_items"]}
+    assert set(names) == {"Camicia", "Rinominata", "Nuovo"}
+    assert names["Rinominata"] == str(ids["second"])
+    assert len(tables["outfits"]) == 2
+    # The outfit is complete again: one item came back with it, the other was still there.
+    outfit = next(row for row in tables["outfits"] if row["worn_photo_path"])
+    assert outfit["source_item_id"] == names["Camicia"]
+    assert {
+        row["item_id"] for row in tables["outfit_items"] if row["outfit_id"] == outfit["id"]
+    } == {names["Camicia"], names["Rinominata"]}
+    (feedback,) = tables["user_feedback"]
+    assert feedback["wore_instead_items"] == [str(ids["second"])]
+    assert len(tables["wash_history"]) == len(tables["item_images"]) == 1
+    assert tables["item_history"][0]["outfit_id"] == outfit["id"]
+    assert len(tables["item_pair_scores"]) == 1
+    # What belongs to the account rather than to its clothes stays as it is.
+    assert data["profile"]["timezone"] == "Asia/Tokyo"
+    assert len(tables["schedules"]) == len(tables["style_insights"]) == 1
+    assert files <= _files(test_user)
+    assert (
+        json.loads(zipfile.ZipFile(io.BytesIO(archive)).read("manifest.json"))["missing_photos"]
+        == []
+    ), "every photo of the merged account is there"
+
+
+@pytest.mark.asyncio
+async def test_merging_two_accounts_keeps_both_and_repeats_nothing(
+    client: AsyncClient, test_user: User, auth_headers, db_session: AsyncSession
+):
+    await _fill(db_session, test_user)
+    content = await _download(client, auth_headers)
+    second, headers = await _second_account(db_session)
+    db_session.add(ClothingItem(user_id=second.id, type="hat", image_path=_photo(second, "pink")))
+    await db_session.commit()
+
+    assert await _merge(client, headers, content) == {"items": 2, "outfits": 2}
+    assert await _merge(client, headers, content) == {"items": 0, "outfits": 0}
+    assert await _count(db_session, ClothingItem, second) == 3
+    assert await _count(db_session, UserPreference, second) == 0
+
+
+@pytest.mark.asyncio
+async def test_merging_a_bad_file_changes_nothing(
+    client: AsyncClient, test_user: User, auth_headers, db_session: AsyncSession
+):
+    await _fill(db_session, test_user)
+    content = await _download(client, auth_headers)
+    second, headers = await _second_account(db_session)
+
+    bad = _edited(content, lambda d: _row(d, "outfits").update(occasion="x" * 51))
+    response = await _restore(client, headers, bad, "merge")
+
+    assert response.json()["error_code"] == "BACKUP_INVALID"
+    assert await _count(db_session, ClothingItem, second) == 0
+    assert _files(second) == set()
+
+
+@pytest.mark.asyncio
+async def test_items_uploaded_with_the_same_key_do_not_clash(
+    client: AsyncClient, test_user: User, auth_headers, db_session: AsyncSession
+):
+    second, headers = await _second_account(db_session)
+    for user, color in ((test_user, "red"), (second, "blue")):
+        db_session.add(
+            ClothingItem(
+                user_id=user.id, type="hat", upload_key="same", image_path=_photo(user, color)
+            )
+        )
+        await db_session.commit()
+
+    content = await _download(client, auth_headers)
+    assert await _merge(client, headers, content) == {"items": 1, "outfits": 0}
+
+
+def test_the_weakest_key_needs_a_single_candidate_on_each_side():
+    a, b, c, d = (uuid4() for _ in range(4))
+    assert _pair_up({a: (a, "same day")}, {b: (b, "same day")}) == {a: b}
+    assert _pair_up({a: (a, "same day"), c: (c, "same day")}, {b: (b, "same day")}) == {}
+    assert _pair_up({a: (a, "same day")}, {b: (b, "same day"), d: (d, "same day")}) == {}
+    # Two copies of one photo need two items to match.
+    assert len(_pair_up({a: ("photo", None), c: ("photo", None)}, {b: ("photo", None)})) == 1

@@ -15,6 +15,7 @@ const RESTORE = '/users/me/backup/restore'
 const preview = {
   backup: { created_at: '2026-12-31T10:00:00+00:00', items: 2, outfits: 1, photos: 6, missing_photos: 0 },
   current: { items: 5, outfits: 3 },
+  new: { items: 1, outfits: 1 },
 }
 const client = new QueryClient()
 
@@ -34,7 +35,7 @@ const applied = () =>
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(api.post).mockImplementation(async (url) =>
-    url === RESTORE ? { upload_id: 'up', chunk_size: 3 } : undefined
+    url === RESTORE ? { upload_id: 'up', chunk_size: 3 } : { added: null }
   )
   vi.mocked(api.putBlob).mockResolvedValue(undefined)
   vi.mocked(api.get).mockResolvedValue(preview)
@@ -55,11 +56,37 @@ describe('RestoreBackup', () => {
     ])
     expect(applied()).toHaveLength(0)
 
-    fireEvent.click(screen.getByRole('button', { name: /confirm/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'confirmMerge' }))
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
-    expect(applied()).toHaveLength(1)
+    expect(applied()).toEqual([[`${RESTORE}/up/apply`, { mode: 'merge' }]])
     expect(client.getQueryData(['items'])).toBeUndefined()
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  })
+
+  it('warns about the loss before a replacement is even chosen', async () => {
+    chooseFile()
+    await screen.findByRole('alertdialog')
+    expect(screen.getByText('replaceLoses')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: /replace/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'confirmReplace' }))
+    await waitFor(() => expect(applied()).toEqual([[`${RESTORE}/up/apply`, { mode: 'replace' }]]))
+  })
+
+  it('has nothing to confirm when a merge would add nothing', async () => {
+    vi.mocked(api.get).mockResolvedValue({ ...preview, new: { items: 0, outfits: 0 } })
+    chooseFile()
+    await screen.findByText('nothingNew')
+    expect(screen.getByRole('button', { name: 'confirmMerge' })).toBeDisabled()
+  })
+
+  it('proposes a full restore, without a warning, for an empty account', async () => {
+    vi.mocked(api.get).mockResolvedValue({ ...preview, current: { items: 0, outfits: 0 } })
+    chooseFile()
+    await screen.findByText('replaceEmpty')
+    expect(screen.queryByText('replaceLoses')).toBeNull()
+    expect(screen.getByRole('radio', { name: /replace/ })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'confirmRestore' })).toBeEnabled()
   })
 
   it('discards the upload and restores nothing when cancelled', async () => {

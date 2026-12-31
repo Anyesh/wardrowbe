@@ -1,4 +1,4 @@
-"""Replaces an account's content with that of a backup made by backup_service.
+"""Restores a backup made by backup_service, in place of an account's content or added to it.
 
 The file comes from the user, so nothing in it is trusted: every id is replaced by a new one, photos
 get new names in the user's own folder, only photos that open as images are stored, and members of
@@ -50,6 +50,7 @@ from app.services.backup_service import (
     stored_photo,
 )
 from app.services.image_service import ImageService
+from app.services.restore_merge import Fingerprint, MergePlan, plan_merge
 from app.services.suggestion_cache import clear_suggestions
 from app.utils.ai_endpoints import merge_endpoints
 from app.utils.errors import CodedValueError
@@ -115,6 +116,8 @@ class BackupSummary:
     outfits: int
     photos: int
     missing_photos: int
+    new_items: int
+    new_outfits: int
 
 
 # --- Upload -----------------------------------------------------------------------------------
@@ -242,15 +245,31 @@ def _open_archive(path: Path) -> zipfile.ZipFile:
     return archive
 
 
-def summarize(path: Path) -> BackupSummary:
+def _fingerprints(archive: zipfile.ZipFile) -> dict[str, Fingerprint]:
+    prefix = f"{PHOTOS_DIR}/"
+    return {
+        info.filename.removeprefix(prefix): (info.file_size, info.CRC)
+        for info in archive.infolist()
+        if info.filename.startswith(prefix)
+    }
+
+
+def _read_archive(path: Path) -> tuple[_Content, dict[str, Fingerprint]]:
     try:
         with _open_archive(path) as archive:
-            content = _read_content(archive)
-            members = set(archive.namelist())
+            return _read_content(archive), _fingerprints(archive)
     except _BROKEN_ARCHIVE:
         raise BackupInvalidError("the archive is damaged") from None
+
+
+async def summarize(
+    db: AsyncSession, user_id: UUID, path: Path, storage_path: Path | None = None
+) -> BackupSummary:
+    root = (storage_path or ImageService().storage_path).resolve()
+    content, photos = await run_in_threadpool(_read_archive, path)
+    plan = await plan_merge(db, user_id, content.tables, photos, root)
     paths = photo_paths(content.tables)
-    present = sum(f"{PHOTOS_DIR}/{path}" in members for path in paths)
+    present = sum(photo in photos for photo in paths)
     try:
         created_at = datetime.fromisoformat(content.manifest["created_at"])
     except (KeyError, TypeError, ValueError):
@@ -261,6 +280,8 @@ def summarize(path: Path) -> BackupSummary:
         outfits=len(content.tables[Outfit.__tablename__]),
         photos=present,
         missing_photos=len(paths) - present,
+        new_items=plan.new_items,
+        new_outfits=plan.new_outfits,
     )
 
 
@@ -343,16 +364,23 @@ def _json_types(model: Any, name: str) -> tuple[type, ...]:
 
 
 class _RowReader:
-    def __init__(self, user_id: UUID, content: _Content, photos: Mapping[str, str]):
+    def __init__(
+        self,
+        user_id: UUID,
+        tables: Mapping[str, list[dict[str, Any]]],
+        photos: Mapping[str, str],
+        present: Mapping[str, dict[UUID, UUID]] | None = None,
+    ):
         self._user_id = user_id
         self._photos = photos
         self._ids: dict[str, dict[UUID, UUID]] = {}
         for model, _ in TABLES:
             name = model.__tablename__
-            self._ids[name] = {}
+            # Rows the account already has, which new rows may refer to.
+            self._ids[name] = dict((present or {}).get(name, {}))
             if "id" not in model.__table__.columns:
                 continue
-            for row in content.tables[name]:
+            for row in tables[name]:
                 try:
                     old = _uuid(row.get("id"))
                 except ValueError:
@@ -530,26 +558,23 @@ def _outfits_in_order(
         return rows, links
 
 
-async def _replace_rows(
-    db: AsyncSession, user_id: UUID, content: _Content, photos: Mapping[str, str]
-) -> None:
-    reader = _RowReader(user_id, content, photos)
+async def _lock_user(db: AsyncSession, user_id: UUID) -> User:
     # Loaded rows would clash with new ones under the same key, such as the preferences.
     db.expunge_all()
     # Locking the user also holds back rows other requests add for them until this is committed.
-    user = (await db.execute(select(User).where(User.id == user_id).with_for_update())).scalar_one()
-    endpoints = await db.scalar(
-        select(UserPreference.ai_endpoints).where(UserPreference.user_id == user_id)
-    )
-    for model, belongs_to in reversed(TABLES):
-        await db.execute(
-            delete(model).where(belongs_to(user_id)).execution_options(synchronize_session=False)
-        )
+    return (await db.execute(select(User).where(User.id == user_id).with_for_update())).scalar_one()
 
+
+async def _insert_rows(
+    db: AsyncSession,
+    reader: _RowReader,
+    tables: Mapping[str, list[dict[str, Any]]],
+    endpoints: list[dict] | None = None,
+) -> None:
     for model, _ in TABLES:
         rows = [
             values
-            for row in content.tables[model.__tablename__]
+            for row in tables[model.__tablename__]
             if (values := reader.read(model, row)) is not None
         ]
         links: list[dict[str, Any]] = []
@@ -568,6 +593,21 @@ async def _replace_rows(
                 .values(**link)
                 .execution_options(synchronize_session=False)
             )
+
+
+async def _replace_rows(
+    db: AsyncSession, user_id: UUID, content: _Content, photos: Mapping[str, str]
+) -> None:
+    reader = _RowReader(user_id, content.tables, photos)
+    user = await _lock_user(db, user_id)
+    endpoints = await db.scalar(
+        select(UserPreference.ai_endpoints).where(UserPreference.user_id == user_id)
+    )
+    for model, belongs_to in reversed(TABLES):
+        await db.execute(
+            delete(model).where(belongs_to(user_id)).execution_options(synchronize_session=False)
+        )
+    await _insert_rows(db, reader, content.tables, endpoints)
     _apply_profile(user, content.profile)
     await db.flush()
 
@@ -580,7 +620,32 @@ def _is_bad_file(error: BaseException) -> bool:
     return isinstance(error, (*_BROKEN_ARCHIVE, UnicodeEncodeError))
 
 
-async def restore_backup(
+def _copy_photos(
+    path: Path,
+    tables: Mapping[str, list[dict[str, Any]]],
+    user_id: UUID,
+    root: Path,
+    written: list[Path],
+) -> dict[str, str]:
+    with _open_archive(path) as archive:
+        return _store_photos(archive, photo_paths(tables), user_id, root, written)
+
+
+async def _undo(db: AsyncSession, written: list[Path], error: BaseException) -> None:
+    """Leave the account as it was, and name the file as the cause when it was."""
+    await db.rollback()
+    await run_in_threadpool(_remove_files, written)
+    if _is_bad_file(error):
+        logger.warning("Restore refused the file: %s", type(error).__name__)
+        raise BackupInvalidError("its content is damaged") from error
+
+
+async def _forget_suggestions(user_id: UUID) -> None:
+    for occasion in OCCASIONS:
+        await clear_suggestions(user_id, occasion)
+
+
+async def replace_with_backup(
     db: AsyncSession, user: User, path: Path, storage_path: Path | None = None
 ) -> None:
     """Replace the content of the account, or change nothing at all when anything fails."""
@@ -589,23 +654,14 @@ async def restore_backup(
     # Ends the request's transaction: copying photos can take long and must not hold a connection.
     await db.commit()
 
-    def unpack(written: list[Path]) -> tuple[_Content, dict[str, str]]:
-        with _open_archive(path) as archive:
-            content = _read_content(archive)
-            paths = photo_paths(content.tables)
-            return content, _store_photos(archive, paths, user_id, root, written)
-
     written: list[Path] = []
     try:
-        content, photos = await run_in_threadpool(unpack, written)
+        content, _ = await run_in_threadpool(_read_archive, path)
+        photos = await run_in_threadpool(_copy_photos, path, content.tables, user_id, root, written)
         old_photos = (await collect_backup(db, user)).photos
         await _replace_rows(db, user_id, content, photos)
     except BaseException as error:
-        await db.rollback()
-        await run_in_threadpool(_remove_files, written)
-        if _is_bad_file(error):
-            logger.warning("Restore refused the file: %s", type(error).__name__)
-            raise BackupInvalidError("its content is damaged") from error
+        await _undo(db, written, error)
         raise
     # Outside the block above: when a commit fails halfway it may still have gone through, and then
     # the new photos are in use.
@@ -614,5 +670,29 @@ async def restore_backup(
     # Only now that no row refers to them any more.
     old_files = [file for old in old_photos if (file := stored_photo(root, old))]
     await run_in_threadpool(_remove_files, old_files)
-    for occasion in OCCASIONS:
-        await clear_suggestions(user_id, occasion)
+    await _forget_suggestions(user_id)
+
+
+async def add_from_backup(
+    db: AsyncSession, user: User, path: Path, storage_path: Path | None = None
+) -> MergePlan:
+    """Add the items and outfits the account lacks, and change or delete nothing it has."""
+    root = (storage_path or ImageService().storage_path).resolve()
+    user_id = user.id
+    await db.commit()
+
+    written: list[Path] = []
+    try:
+        content, fingerprints = await run_in_threadpool(_read_archive, path)
+        # Locked before comparing and while photos are copied, unlike in a replacement: two merges
+        # at once would otherwise both find the same items missing and add them twice.
+        await _lock_user(db, user_id)
+        plan = await plan_merge(db, user_id, content.tables, fingerprints, root)
+        photos = await run_in_threadpool(_copy_photos, path, plan.tables, user_id, root, written)
+        await _insert_rows(db, _RowReader(user_id, plan.tables, photos, plan.present), plan.tables)
+    except BaseException as error:
+        await _undo(db, written, error)
+        raise
+    await db.commit()
+    await _forget_suggestions(user_id)
+    return plan

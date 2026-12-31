@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
@@ -15,7 +15,8 @@ from app.services.restore_service import (
     CHUNK_SIZE,
     BackupUploadError,
     RestoreUpload,
-    restore_backup,
+    add_from_backup,
+    replace_with_backup,
     summarize,
 )
 from app.utils.auth import get_current_user
@@ -56,6 +57,16 @@ class BackupContent(ContentCount):
 class RestorePreview(BaseModel):
     backup: BackupContent
     current: ContentCount
+    new: ContentCount = Field(description="What a merge would add")
+
+
+class RestoreApply(BaseModel):
+    # Without a default, because one of the two deletes everything the account has.
+    mode: Literal["merge", "replace"]
+
+
+class RestoreResult(BaseModel):
+    added: ContentCount | None = Field(description="What a merge added, null for a replacement")
 
 
 @router.get("", response_class=StreamingResponse)
@@ -111,7 +122,7 @@ async def preview_restore(
 ) -> RestorePreview:
     try:
         path = RestoreUpload(current_user.id).path(upload_id)
-        summary = await run_in_threadpool(summarize, path)
+        summary = await summarize(db, current_user.id, path)
     except CodedValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "BACKUP_INVALID") from e
     items, outfits = [
@@ -123,17 +134,27 @@ async def preview_restore(
     return RestorePreview(
         backup=BackupContent.model_validate(summary),
         current=ContentCount(items=items or 0, outfits=outfits or 0),
+        new=ContentCount(items=summary.new_items, outfits=summary.new_outfits),
     )
 
 
-@router.post("/restore/{upload_id}/apply", status_code=status.HTTP_204_NO_CONTENT)
-async def apply_restore(upload_id: UUID, db: DbSession, current_user: CurrentUser) -> None:
+@router.post("/restore/{upload_id}/apply", response_model=RestoreResult)
+async def apply_restore(
+    upload_id: UUID, data: RestoreApply, db: DbSession, current_user: CurrentUser
+) -> RestoreResult:
     upload = RestoreUpload(current_user.id)
+    added = None
     try:
-        await restore_backup(db, current_user, upload.path(upload_id))
+        path = upload.path(upload_id)
+        if data.mode == "merge":
+            plan = await add_from_backup(db, current_user, path)
+            added = ContentCount(items=plan.new_items, outfits=plan.new_outfits)
+        else:
+            await replace_with_backup(db, current_user, path)
     except CodedValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "BACKUP_INVALID") from e
     await run_in_threadpool(upload.discard)
+    return RestoreResult(added=added)
 
 
 @router.delete("/restore", status_code=status.HTTP_204_NO_CONTENT)

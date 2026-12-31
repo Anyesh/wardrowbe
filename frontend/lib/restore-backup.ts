@@ -3,6 +3,13 @@ import { api, NetworkError } from '@/lib/api';
 const RESTORE = '/users/me/backup/restore';
 const CHUNK_ATTEMPTS = 3;
 
+export type RestoreMode = 'merge' | 'replace';
+
+interface ContentCount {
+  items: number;
+  outfits: number;
+}
+
 export interface RestorePreview {
   uploadId: string;
   backup: {
@@ -12,7 +19,9 @@ export interface RestorePreview {
     photos: number;
     missing_photos: number;
   };
-  current: { items: number; outfits: number };
+  current: ContentCount;
+  // What adding the backup to the account would bring in; the rest is there already.
+  new: ContentCount;
 }
 
 // Sending the same chunk again is safe: the server writes it at its offset.
@@ -44,8 +53,11 @@ export async function uploadBackup(
   return { ...preview, uploadId };
 }
 
-export function applyRestore(uploadId: string): Promise<void> {
-  return api.post(`${RESTORE}/${uploadId}/apply`);
+export function applyRestore(
+  uploadId: string,
+  mode: RestoreMode
+): Promise<{ added: ContentCount | null }> {
+  return api.post(`${RESTORE}/${uploadId}/apply`, { mode });
 }
 
 export function discardUpload(): Promise<void> {
