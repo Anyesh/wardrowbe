@@ -5,6 +5,13 @@ from app.utils.garment_vocabulary import ITEM_ROLE
 
 PLAIN_PATTERNS = {None, "solid"}
 LOOSE_FITS = {"relaxed", "oversized"}
+TROUSERS = {"pants", "jeans"}
+SHORT_BOOTS = ("ankle", "chelsea")
+
+
+def _may_be_short_boots(type_: str, tags: dict) -> bool:
+    subtype = (tags.get("subtype") or "").lower()
+    return type_ == "boots" and (not subtype or any(name in subtype for name in SHORT_BOOTS))
 
 
 def outfit_conflicts(pieces: list[tuple[str, dict]]) -> list[str]:
@@ -30,9 +37,9 @@ def outfit_conflicts(pieces: list[tuple[str, dict]]) -> list[str]:
 def outfit_doubts(pieces: list[tuple[str, dict]]) -> list[str]:
     """Combinations that often disappoint, a milder reason than a clash to show others first."""
     doubts = []
-    loose_bottom = any(
-        ITEM_ROLE.get(type_) == "bottom" and tags.get("fit") in LOOSE_FITS for type_, tags in pieces
+    loose_trousers = any(
+        type_ in TROUSERS and tags.get("fit") in LOOSE_FITS for type_, tags in pieces
     )
-    if loose_bottom and any(type_ == "boots" for type_, _ in pieces):
+    if loose_trousers and any(_may_be_short_boots(type_, tags) for type_, tags in pieces):
         doubts.append("ankle boots under loose trousers")
     return doubts

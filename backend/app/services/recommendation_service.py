@@ -1174,6 +1174,7 @@ class RecommendationService:
             tags_by_id = {
                 item.id: {
                     **(item.tags or {}),
+                    "subtype": item.subtype,
                     "primary_color": item.primary_color,
                     "pattern": item.pattern,
                     "material": item.material,

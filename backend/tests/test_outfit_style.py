@@ -176,6 +176,22 @@ def test_boots_under_loose_trousers_are_doubtful(fit, doubtful):
     assert bool(outfit_doubts([("pants", {"fit": fit}), ("boots", {})])) is doubtful
 
 
+@pytest.mark.parametrize(
+    ("bottom", "subtype", "doubtful"),
+    [
+        ("jeans", "ankle", True),
+        ("pants", "Chelsea boots", True),
+        ("pants", "knee-high", False),
+        ("jeans", "rain", False),
+        ("skirt", "ankle", False),
+        ("shorts", "ankle", False),
+    ],
+)
+def test_only_short_boots_under_trousers_are_doubtful(bottom, subtype, doubtful):
+    pieces = [(bottom, {"fit": "relaxed"}), ("boots", {"subtype": subtype})]
+    assert bool(outfit_doubts(pieces)) is doubtful
+
+
 def test_options_with_fresh_shoes_and_no_doubts_come_first():
     boots, sneakers, loose, slim, jeans = (uuid4() for _ in range(5))
     types = {boots: "boots", sneakers: "sneakers", loose: "pants", slim: "pants", jeans: "jeans"}
