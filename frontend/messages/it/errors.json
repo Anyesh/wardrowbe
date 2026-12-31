@@ -150,5 +150,10 @@
     "title": "Caricamento della pagina fallito"
   },
   "WASH_DATE_IN_FUTURE": "Un lavaggio non può avere una data successiva a oggi.",
-  "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi."
+  "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi.",
+  "ITEM_LOOKUP_DISABLED": "La ricerca dei capi non è configurata su questo server.",
+  "ITEM_LOOKUP_FAILED": "La ricerca non ha risposto. Riprova più tardi.",
+  "FETCH_FAILED": "Impossibile raggiungere l'indirizzo. Controllalo o riprova più tardi.",
+  "FETCH_REFUSED": "Questo indirizzo non può essere usato. Deve essere un indirizzo https pubblico.",
+  "FETCH_TOO_LARGE": "Il contenuto di questo indirizzo è troppo grande."
 }

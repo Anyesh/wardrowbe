@@ -102,6 +102,14 @@ def _has_tag_content(field: str, value: Any) -> bool:
     return value not in _EMPTY_TAG_VALUES
 
 
+def mark_tagged_by_hand(item: ClothingItem, item_data: ItemUpdate) -> None:
+    update_data = item_data.model_dump(exclude_unset=True)
+    if any(_has_tag_content(f, update_data.get(f)) for f in TAG_WRITEBACK_FIELDS):
+        item.tagging_status = TaggingStatus.tagged
+        item.tagged_by = TaggedBy.manual
+        item.tagged_at = datetime.now(UTC)
+
+
 async def _resolve_bulk_item_ids(
     item_service: ItemService,
     user_id: UUID,
@@ -1382,12 +1390,7 @@ async def update_item(
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
-    update_data = item_data.model_dump(exclude_unset=True)
-    if any(_has_tag_content(f, update_data.get(f)) for f in TAG_WRITEBACK_FIELDS):
-        item.tagging_status = TaggingStatus.tagged
-        item.tagged_by = TaggedBy.manual
-        item.tagged_at = datetime.now(UTC)
-
+    mark_tagged_by_hand(item, item_data)
     try:
         item = await item_service.update(item, item_data)
     except TagVocabularyError as e:

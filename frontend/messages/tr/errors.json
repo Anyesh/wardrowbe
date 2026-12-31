@@ -150,5 +150,10 @@
   },
   "WASH_DATE_IN_FUTURE": "Yıkama tarihi bugünden sonra olamaz.",
   "WORN_DATE_IN_FUTURE": "Giyim tarihi bugünden sonra olamaz.",
-  "AI_ENDPOINT_KEY_REJECTED": "Sunucu API anahtarını reddetti (HTTP {status})."
+  "AI_ENDPOINT_KEY_REJECTED": "Sunucu API anahtarını reddetti (HTTP {status}).",
+  "ITEM_LOOKUP_DISABLED": "Bu sunucuda parça arama ayarlanmamış.",
+  "ITEM_LOOKUP_FAILED": "Arama yanıt vermedi. Daha sonra tekrar dene.",
+  "FETCH_FAILED": "Adrese ulaşılamadı. Adresi kontrol et veya daha sonra tekrar dene.",
+  "FETCH_REFUSED": "Bu adres kullanılamaz. Herkese açık bir https adresi olmalı.",
+  "FETCH_TOO_LARGE": "Bu adresin gönderdiği içerik çok büyük."
 }

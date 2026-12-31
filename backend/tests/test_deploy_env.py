@@ -127,7 +127,12 @@ def test_k8s_backend_deployments_share_secret_env():
         for filename in ("backend.yaml", "worker.yaml", "image-worker.yaml")
     }
 
-    backend_only = {"OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "FORWARD_AUTH_SECRET"}
+    backend_only = {
+        "OIDC_CLIENT_ID",
+        "OIDC_CLIENT_SECRET",
+        "FORWARD_AUTH_SECRET",
+        "ITEM_LOOKUP_API_KEY",
+    }
     assert names["backend.yaml"] - backend_only == names["worker.yaml"]
     assert names["image-worker.yaml"] - {"BG_REMOVAL_API_KEY"} == names["worker.yaml"]
 

@@ -150,5 +150,10 @@
     "title": "Seite konnte nicht geladen werden"
   },
   "WASH_DATE_IN_FUTURE": "Ein Waschen kann nicht nach heute datiert werden.",
-  "WORN_DATE_IN_FUTURE": "Ein Tragen kann nicht nach heute datiert werden."
+  "WORN_DATE_IN_FUTURE": "Ein Tragen kann nicht nach heute datiert werden.",
+  "ITEM_LOOKUP_DISABLED": "Die Artikelsuche ist auf diesem Server nicht eingerichtet.",
+  "ITEM_LOOKUP_FAILED": "Die Suche hat nicht geantwortet. Versuche es später erneut.",
+  "FETCH_FAILED": "Die Adresse ist nicht erreichbar. Prüfe sie oder versuche es später erneut.",
+  "FETCH_REFUSED": "Diese Adresse kann nicht verwendet werden. Sie muss eine öffentliche https-Adresse sein.",
+  "FETCH_TOO_LARGE": "Der Inhalt dieser Adresse ist zu groß."
 }

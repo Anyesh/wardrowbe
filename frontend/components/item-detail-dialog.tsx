@@ -34,6 +34,7 @@ import {
   CalendarClock,
   Receipt,
   Recycle,
+  Globe,
 } from 'lucide-react';
 import {
   Dialog,
@@ -93,6 +94,7 @@ import {
 import { ColorEyedropper } from '@/components/color-eyedropper';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
+import { ItemLookupDialog } from '@/components/item-lookup-dialog';
 import { ItemTagsEditor } from '@/components/item-tags-editor';
 import { ItemUsage } from '@/components/item-usage';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
@@ -162,6 +164,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const t = useTranslations('wardrobe.itemDetail');
   const tc = useTranslations('common');
   const tw = useTranslations('wardrobe');
+  const tLookup = useTranslations('itemLookup');
   const locale = useLocale();
   const formatPrice = useFormatPrice();
   const describeError = useDescribeError();
@@ -208,6 +211,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   // item would send its new tags back as clears and resend untouched fields as edits.
   const [editBase, setEditBase] = useState<Item | null>(item);
   const [showWashHistory, setShowWashHistory] = useState(false);
+  const [showLookup, setShowLookup] = useState(false);
   const [showSplit, setShowSplit] = useState(false);
   const [showWearHistory, setShowWearHistory] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -633,6 +637,17 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   <Scissors className="h-5 w-5" />
                 </Button>
               )}
+              {features?.item_lookup && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowLookup(true)}
+                  title={tLookup('title')}
+                  aria-label={tLookup('title')}
+                >
+                  <Globe className="h-5 w-5" />
+                </Button>
+              )}
               <input
                 ref={replaceImageInputRef}
                 type="file"
@@ -1028,6 +1043,18 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         <span>{item.brand}</span>
                       </div>
                     )}
+                    {/* Clients may store any text here, so only a web address becomes a link. */}
+                    {tags.source_url?.startsWith('https://') && (
+                      <a
+                        href={tags.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 text-sm text-primary hover:underline"
+                      >
+                        <Globe className="h-4 w-4 text-muted-foreground" />
+                        {tLookup('productPage')}
+                      </a>
+                    )}
                     {(item.purchase_date || item.purchase_price != null) && (
                       <div className="flex items-center gap-2 text-sm">
                         <Receipt className="h-4 w-4 text-muted-foreground" />
@@ -1395,6 +1422,16 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
           open
           onClose={() => setShowSplit(false)}
           onDone={() => onOpenChange(false)}
+        />
+      )}
+
+      {showLookup && (
+        <ItemLookupDialog
+          item={item}
+          onClose={() => {
+            setShowLookup(false);
+            setActiveImageIndex(0);
+          }}
         />
       )}
 

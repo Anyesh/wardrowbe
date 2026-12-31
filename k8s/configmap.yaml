@@ -89,3 +89,9 @@ data:
   BG_REMOVAL_PROVIDER: "rembg"
   BG_REMOVAL_MODEL: "u2net"
   BG_REMOVAL_URL: ""
+
+  # Item lookup: "searxng" (with ITEM_LOOKUP_URL) or "brave" (with the
+  # item-lookup-api-key secret) searches online for a photo and details of an item.
+  # Empty keeps it off.
+  ITEM_LOOKUP_PROVIDER: ""
+  ITEM_LOOKUP_URL: ""

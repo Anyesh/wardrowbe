@@ -178,6 +178,11 @@ class Settings(BaseSettings):
     bg_removal_url: str | None = Field(default=None)  # URL for http provider (e.g. withoutbg)
     bg_removal_api_key: str | None = Field(default=None)  # API key for http provider
 
+    # Item lookup: search online for a product photo and details of an item. Off while unset.
+    item_lookup_provider: Literal["", "searxng", "brave"] = Field(default="")
+    item_lookup_url: str | None = Field(default=None)  # address of the SearXNG instance
+    item_lookup_api_key: str | None = Field(default=None)  # Brave Search API key
+
     @property
     def effective_ai_vision_enabled(self) -> bool:
         """Whether internal vision (auto-tagging) is active.

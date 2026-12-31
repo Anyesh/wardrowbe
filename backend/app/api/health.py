@@ -7,6 +7,7 @@ from app.config import get_settings
 from app.database import DbSession
 from app.services.ai_service import get_ai_service
 from app.services.background_removal import get_provider
+from app.services.item_lookup_service import get_lookup_provider
 
 router = APIRouter()
 
@@ -70,6 +71,7 @@ async def feature_check() -> dict[str, Any]:
         "scheduled_outfits": get_settings().effective_ai_text_enabled,
         "user_ai_endpoints": get_settings().user_ai_endpoints_enabled,
         "user_notification_channels": get_settings().user_notification_channels_enabled,
+        "item_lookup": get_lookup_provider() is not None,
     }
     try:
         get_provider()
