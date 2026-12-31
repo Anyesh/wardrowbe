@@ -24,6 +24,7 @@ from app.schemas.item import (
     ItemFilterFields,
     ItemUpdate,
 )
+from app.services.item_search import search_clauses
 from app.utils.errors import Coded
 from app.utils.tag_validation import normalize_tag_edits
 from app.workers.queues import IMAGE_PROCESSING_KINDS
@@ -163,15 +164,7 @@ class ItemService:
         if filters.needs_wash is not None:
             clauses.append(ClothingItem.needs_wash == filters.needs_wash)
         if filters.search:
-            search_term = f"%{filters.search}%"
-            clauses.append(
-                or_(
-                    ClothingItem.name.ilike(search_term),
-                    ClothingItem.brand.ilike(search_term),
-                    ClothingItem.type.ilike(search_term),
-                    ClothingItem.notes.ilike(search_term),
-                )
-            )
+            clauses.extend(search_clauses(filters.search))
 
         return clauses
 
