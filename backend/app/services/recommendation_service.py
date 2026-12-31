@@ -2,8 +2,11 @@ import hashlib
 import json
 import logging
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from random import Random
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import and_, select
@@ -23,7 +26,12 @@ from app.models.outfit import (
 )
 from app.models.preference import UserPreference
 from app.models.user import User
-from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
+from app.services.ai_service import (
+    AIResponseTruncatedError,
+    AIService,
+    TextGenerationResult,
+    require_internal_ai,
+)
 from app.services.item_scorer import (
     rain_likely,
     rank_by_fit,
@@ -51,7 +59,8 @@ from app.utils.clothing import (
     remove_legwear,
 )
 from app.utils.errors import Coded, CodedValueError
-from app.utils.garment_vocabulary import render_outfit_prompt
+from app.utils.garment_vocabulary import ITEM_ROLE, render_outfit_prompt
+from app.utils.outfit_style import outfit_conflicts, outfit_doubts
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_TEMPERATURE_SENSITIVITY,
@@ -69,6 +78,15 @@ logger = logging.getLogger(__name__)
 # How far the temperature may drift before a cached option, picked by the AI for the old
 # reading, is regenerated rather than served.
 CACHED_SUGGESTION_TEMP_TOLERANCE = 3.0
+# Outerwear is asked for a little above the temperature at which the user counts as cold.
+OUTERWEAR_MARGIN = 4.0
+# From here up a heavy coat is out of place whatever the user's own thresholds are.
+MILD_FROM = 17.0
+REPEAT_ROLES = {"footwear", "bottom", "outer_layer", "full_body", "suit"}
+# A clash outweighs a doubt plus a repeated pair of shoes.
+CLASH_DEMERITS = 3
+# A malformed answer is usually one stray quote, so a second try nearly always parses.
+PARSE_ATTEMPTS = 2
 INCOMPLETE_OUTFIT_ERROR = "AI suggested an outfit that cannot be completed from your wardrobe"
 
 SINGLE_OUTFIT_FORMAT = (
@@ -102,6 +120,52 @@ def format_temp_range_text(weather: WeatherData) -> str:
         f"- Temperature ahead ranges from {low:.1f}°C to {high:.1f}°C, a large swing, "
         "favour adaptable layers that work at both ends."
     )
+
+
+def order_options(
+    options: list[tuple[dict, list[UUID]]],
+    item_type_map: dict[UUID, str],
+    tags_by_id: dict[UUID, dict],
+) -> list[tuple[dict, list[UUID]]]:
+    """Put the options in the order to show them: the most coherent and least repetitive first.
+
+    Every option stays in the list, so one that clashes is still shown when nothing better is left.
+
+    Tops do not count as repeats, since the prompt already asks for different ones. The AI's own
+    order settles the ties.
+    """
+    remaining = list(options)
+    ordered: list[tuple[dict, list[UUID]]] = []
+    shown: set[UUID] = set()
+
+    def demerits(option: tuple[dict, list[UUID]]) -> int:
+        pieces = [(item_type_map[i], tags_by_id[i]) for i in option[1]]
+        clashes = len(outfit_conflicts(pieces)) * CLASH_DEMERITS
+        return clashes + len(outfit_doubts(pieces)) + len(shown & set(option[1]))
+
+    while remaining:
+        best = min(remaining, key=demerits)
+        remaining.remove(best)
+        ordered.append(best)
+        shown |= {i for i in best[1] if ITEM_ROLE.get(item_type_map[i]) in REPEAT_ROLES}
+    return ordered
+
+
+def format_outerwear_text(weather: WeatherData, preferences: UserPreference | None) -> str:
+    if temperature_band(weather.feels_like - OUTERWEAR_MARGIN, preferences) == "cold":
+        return (
+            "- It is cold out: every option needs a jacket, a coat or a blazer if the list has "
+            "one, and no short sleeves on their own."
+        )
+    coolest = weather.feels_like
+    if weather.window_min is not None:
+        coolest = min(coolest, weather.window_min)
+    if coolest >= MILD_FROM and not rain_likely(weather):
+        return (
+            "- It is mild or warm: no parka, coat or heavy jacket, and most looks need no "
+            "outer layer at all."
+        )
+    return ""
 
 
 def suggestion_context(
@@ -707,6 +771,20 @@ class RecommendationService:
 
         return [parsed]
 
+    async def _generate_parsed(
+        self, ai_service: AIService, prompt: str, parse: Callable[[str], Any]
+    ) -> tuple[TextGenerationResult, Any]:
+        for attempt in range(1, PARSE_ATTEMPTS + 1):
+            result = await ai_service.generate_text(prompt, return_metadata=True)
+            try:
+                return result, parse(result.content)
+            except ValueError as e:
+                # A second answer would hit the same token limit.
+                if result.truncated or attempt == PARSE_ATTEMPTS:
+                    raise
+                logger.warning(f"AI answer was not valid JSON, asking again: {e}")
+        raise AssertionError("unreachable")
+
     async def _save_outfit(
         self,
         outfit_data: dict,
@@ -965,6 +1043,7 @@ class RecommendationService:
             good_pairs=good_pairs,
             recently_worn_dates=recently_worn_dates,
             mandatory_item_ids=set(include_items) if include_items else None,
+            rotation=Random(),
         )
 
         # Format enriched prompt
@@ -993,7 +1072,14 @@ class RecommendationService:
             feels_like=weather.feels_like,
             condition=weather.condition,
             precipitation_chance=weather.precipitation_chance,
-            temp_range_text=format_temp_range_text(weather),
+            temp_range_text="\n".join(
+                line
+                for line in (
+                    format_temp_range_text(weather),
+                    format_outerwear_text(weather, preferences),
+                )
+                if line
+            ),
             preferences_text=preferences_text,
             items_text=items_text,
             mandatory_items_section=mandatory_items_section,
@@ -1002,7 +1088,7 @@ class RecommendationService:
         # For single_outfit mode (notifications), replace multi-outfit format
         if single_outfit:
             prompt = re.sub(
-                r"Respond with valid JSON containing exactly 3.*$",
+                r"Respond with valid JSON containing exactly \d+.*$",
                 SINGLE_OUTFIT_FORMAT,
                 prompt,
                 flags=re.DOTALL,
@@ -1015,14 +1101,18 @@ class RecommendationService:
         )
 
         try:
-            result = await ai_service.generate_text(prompt, return_metadata=True)
+            result, parsed = await self._generate_parsed(
+                ai_service,
+                prompt,
+                self._parse_ai_response if single_outfit else self._parse_multi_outfit_response,
+            )
             logger.info(
                 f"AI recommendation generated (model: {result.model}, endpoint: {result.endpoint})"
             )
             logger.debug(f"AI raw response: {result.content[:500]}")
 
             if single_outfit:
-                outfit_data = self._parse_ai_response(result.content)
+                outfit_data = parsed
                 if isinstance(outfit_data, list) and len(outfit_data) > 0:
                     outfit_data = outfit_data[0]
                 if not isinstance(outfit_data, dict):
@@ -1061,7 +1151,7 @@ class RecommendationService:
                 return [outfit]
 
             # Multi-outfit parse
-            outfit_list = self._parse_multi_outfit_response(result.content)
+            outfit_list = parsed
 
             complete = []
             partials = []
@@ -1079,6 +1169,19 @@ class RecommendationService:
                     partials.append((od, item_ids))
                 else:
                     complete.append((od, item_ids))
+
+            # Items keep these in columns too, which older tags may lack.
+            tags_by_id = {
+                item.id: {
+                    **(item.tags or {}),
+                    "subtype": item.subtype,
+                    "primary_color": item.primary_color,
+                    "pattern": item.pattern,
+                    "material": item.material,
+                }
+                for item in candidates
+            }
+            complete = order_options(complete, item_type_map, tags_by_id)
 
             chosen = complete[:count]
             # Filling in a piece the AI did not choose is a last resort, because the AI's
