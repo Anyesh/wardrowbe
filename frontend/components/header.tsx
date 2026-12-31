@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { Menu, Moon, Sun, LogOut, Tablet } from 'lucide-react';
+import { Menu, Moon, Sun, LogOut } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { signOut } from 'next-auth/react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -20,7 +19,6 @@ export function Header({ onMenuClick }: HeaderProps) {
   const { theme, setTheme } = useTheme();
   const authConfig = useAuthConfig();
   const t = useTranslations('nav');
-  const tk = useTranslations('kiosk');
 
   const toggleTheme = () => {
     setTheme(theme === 'dark' ? 'light' : 'dark');
@@ -64,19 +62,7 @@ export function Header({ onMenuClick }: HeaderProps) {
 
       <div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
         <div className="flex flex-1" />
-        <div className="flex items-center gap-x-1 sm:gap-x-4 lg:gap-x-6">
-          {/* On a phone only the icon fits, plain like the ones beside it. */}
-          <Button
-            variant="outline"
-            asChild
-            className="w-10 border-transparent px-0 md:w-auto md:border-input md:px-4"
-          >
-            <Link href="/kiosk">
-              <Tablet className="h-5 w-5 md:mr-2 md:h-4 md:w-4" aria-hidden="true" />
-              <span className="sr-only md:not-sr-only">{tk('enter')}</span>
-            </Link>
-          </Button>
-
+        <div className="flex items-center gap-x-4 lg:gap-x-6">
           <Button
             variant="ghost"
             size="icon"

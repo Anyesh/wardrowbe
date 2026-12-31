@@ -1,6 +1,6 @@
 import { garmentKey } from '@/lib/outfits/kiosk-slots';
 import { ALL_SEASON } from '@/lib/studio/seasons';
-import type { Outfit } from '@/lib/types';
+import type { Outfit, OutfitStatus } from '@/lib/types';
 
 export interface KioskFilters {
   search: string;
@@ -25,14 +25,18 @@ export interface OutfitLabels {
   color: (value: string) => string;
 }
 
+const TURNED_DOWN: readonly OutfitStatus[] = ['rejected', 'skipped'];
+
 /**
  * The outfits as the kiosk lists them: the lookbook first, then those with a date. Wearing an
  * outfit saves a dated copy, so one with a date is left out when its garments are already listed.
+ * Dismissed outfits and the AI looks that were not picked are left out.
  */
 export function kioskOutfits(outfits: readonly Outfit[]): Outfit[] {
-  const lookbook = outfits.filter((outfit) => !outfit.scheduled_for);
+  const kept = outfits.filter((outfit) => !TURNED_DOWN.includes(outfit.status));
+  const lookbook = kept.filter((outfit) => !outfit.scheduled_for);
   const seen = new Set(lookbook.map((outfit) => garmentKey(outfit.items)));
-  const dated = outfits.filter((outfit) => {
+  const dated = kept.filter((outfit) => {
     const key = garmentKey(outfit.items);
     if (!outfit.scheduled_for || seen.has(key)) return false;
     seen.add(key);

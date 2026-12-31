@@ -84,11 +84,3 @@ describe('header logout', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 })
-
-describe('header kiosk button', () => {
-  it('opens the kiosk from any page', () => {
-    mockAuthConfig(false)
-    renderHeader()
-    expect(screen.getByRole('link', { name: 'enter' })).toHaveAttribute('href', '/kiosk')
-  })
-})

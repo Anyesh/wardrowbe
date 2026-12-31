@@ -76,10 +76,18 @@ describe('kiosk search', () => {
 describe('kiosk outfits', () => {
   it('lists the lookbook first and a worn copy only once its garments differ', () => {
     const day = { scheduled_for: '2026-12-01' };
-    const suggested = outfit('suggested', [tee], { ...day, status: 'rejected' });
+    const suggested = outfit('suggested', [tee], day);
     const worn = outfit('worn', [jeans, polo], { ...day, cloned_from_outfit_id: 'A' });
     const changed = outfit('changed', [polo, chinos], { ...day, cloned_from_outfit_id: 'A' });
     expect(ids(kioskOutfits([suggested, worn, changed, A]))).toEqual(['A', 'suggested', 'changed']);
+  });
+  it('leaves out rejected and skipped outfits, without hiding a kept one with the same garments', () => {
+    const day = { scheduled_for: '2026-12-01' };
+    const rejected = outfit('rejected', [tee], { ...day, status: 'rejected' });
+    const skipped = outfit('skipped', [polo], { status: 'skipped' });
+    const accepted = outfit('accepted', [tee], { ...day, status: 'accepted' });
+    const pending = outfit('pending', [polo], { ...day, status: 'pending' });
+    expect(ids(kioskOutfits([rejected, skipped, accepted, pending]))).toEqual(['accepted', 'pending']);
   });
 });
 
