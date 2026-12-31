@@ -40,7 +40,16 @@ export function BackupCard() {
         <CardDescription>{t('description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">{t('leftOut')}</p>
+        <div className="space-y-2 text-sm text-muted-foreground">
+          <p>{t('notEncrypted')}</p>
+          <p className="font-medium text-foreground">{t('notIncluded')}</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>{t('excludedKeys')}</li>
+            <li>{t('excludedNotifications')}</li>
+            <li>{t('excludedFamily')}</li>
+            <li>{t('excludedAccount')}</li>
+          </ul>
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={handleDownload} disabled={busy}>
             {busy ? (
