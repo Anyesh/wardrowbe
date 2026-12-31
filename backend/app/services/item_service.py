@@ -1,3 +1,4 @@
+import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -25,6 +26,7 @@ from app.schemas.item import (
     ItemUpdate,
 )
 from app.utils.errors import Coded
+from app.utils.garment_vocabulary import TYPES
 from app.utils.tag_validation import normalize_tag_edits
 from app.workers.queues import IMAGE_PROCESSING_KINDS
 
@@ -36,6 +38,45 @@ IMAGE_PATH_COLUMNS = (
     ClothingItem.thumbnail_path,
     ClothingItem.original_image_path,
 )
+_PLURAL_ENDING = re.compile(r"(?<=ss|sh|ch)es$|(?<=[xz])es$|(?<=[^s])s$", re.IGNORECASE)
+# Chinese and Japanese put no space between words, so any character there can end one.
+_WORD_START = r"(?:\m|[\u3040-\u30ff\u3400-\u9fff])"
+_MATCHED_ANYWHERE = (ClothingItem.name, ClothingItem.brand, ClothingItem.type, ClothingItem.notes)
+_MATCHED_BY_WORD = func.lower(
+    func.concat_ws(
+        " ",
+        *_MATCHED_ANYWHERE,
+        ClothingItem.subtype,
+        ClothingItem.primary_color,
+        func.array_to_string(ClothingItem.colors, " "),
+        ClothingItem.pattern,
+        ClothingItem.material,
+        func.array_to_string(ClothingItem.style, " "),
+        ClothingItem.formality,
+        func.array_to_string(ClothingItem.season, " "),
+        ClothingItem.tags["fit"].astext,
+        ClothingItem.ai_description,
+    )
+)
+
+
+def _singular(word: str) -> str:
+    # "shorts" and "tights" are garments of their own, not several of a "short" or a "tight".
+    if len(word) <= 3 or word.lower() in TYPES:
+        return word
+    return _PLURAL_ENDING.sub("", word)
+
+
+def _matches_word(word: str) -> ColumnElement[bool]:
+    term = _singular(word)
+    pattern = _WORD_START + re.escape(term).replace(r"\-", r"[-\s]")
+    if term.lower() in TYPES:
+        # Descriptions often say "suitable" or "tied", which are not a suit or a tie.
+        pattern += "(?:e?s)?(?![a-z])"
+    return or_(
+        *(column.icontains(word, autoescape=True) for column in _MATCHED_ANYWHERE),
+        _MATCHED_BY_WORD.regexp_match(func.lower(pattern)),
+    )
 
 
 def status_unless_archived(status: ItemStatus):
@@ -162,16 +203,7 @@ class ItemService:
             clauses.append(ClothingItem.colors.overlap(filters.colors))
         if filters.needs_wash is not None:
             clauses.append(ClothingItem.needs_wash == filters.needs_wash)
-        if filters.search:
-            search_term = f"%{filters.search}%"
-            clauses.append(
-                or_(
-                    ClothingItem.name.ilike(search_term),
-                    ClothingItem.brand.ilike(search_term),
-                    ClothingItem.type.ilike(search_term),
-                    ClothingItem.notes.ilike(search_term),
-                )
-            )
+        clauses.extend(_matches_word(word) for word in (filters.search or "").split())
 
         return clauses
 
