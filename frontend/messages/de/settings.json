@@ -45,6 +45,15 @@
     "visionGroup": "Bildmodelle",
     "visionModels": "Vision: {models}"
   },
+  "backup": {
+    "description": "Lade deinen Kleiderschrank als eine ZIP-Datei herunter: Stücke, Outfits, Verlauf und Einstellungen samt allen Fotos.",
+    "download": "Backup herunterladen",
+    "downloaded": "{filename} heruntergeladen",
+    "failed": "Das Backup konnte nicht heruntergeladen werden. Bitte versuch es noch einmal.",
+    "leftOut": "Die Datei ist nicht verschlüsselt, bewahre sie also sicher auf. Schlüssel der KI-Endpunkte, Benachrichtigungskanäle und Familiendaten sind nicht enthalten.",
+    "preparing": "Backup wird vorbereitet…",
+    "title": "Backup"
+  },
   "body": {
     "bodyLabel": "Körper",
     "description": "Hilf der KI, besser passende Outfits zu empfehlen",

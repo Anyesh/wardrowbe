@@ -45,6 +45,15 @@
     "visionGroup": "비전 모델",
     "visionModels": "비전: {models}"
   },
+  "backup": {
+    "description": "아이템, 코디, 기록, 환경설정과 모든 사진을 하나의 ZIP 파일로 내려받으세요.",
+    "download": "백업 다운로드",
+    "downloaded": "{filename}을(를) 내려받았어요",
+    "failed": "백업을 내려받지 못했어요. 다시 시도해 주세요.",
+    "leftOut": "파일은 암호화되지 않으니 안전한 곳에 보관하세요. AI 엔드포인트 키, 알림 채널, 가족 데이터는 포함되지 않아요.",
+    "preparing": "백업 준비 중…",
+    "title": "백업"
+  },
   "body": {
     "bodyLabel": "신체",
     "description": "더 잘 맞는 코디를 추천할 수 있도록 AI를 도와주세요",

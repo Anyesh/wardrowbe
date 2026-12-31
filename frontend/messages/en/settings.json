@@ -45,6 +45,15 @@
     "visionGroup": "Vision models",
     "visionModels": "Vision: {models}"
   },
+  "backup": {
+    "description": "Download your wardrobe as one ZIP file: items, outfits, history and preferences, with all their photos.",
+    "download": "Download backup",
+    "downloaded": "Downloaded {filename}",
+    "failed": "Couldn't download the backup. Please try again.",
+    "leftOut": "The file is not encrypted, so keep it somewhere safe. AI endpoint keys, notification channels and family data are not included.",
+    "preparing": "Preparing the backup…",
+    "title": "Backup"
+  },
   "body": {
     "bodyLabel": "Body",
     "description": "Help AI recommend better-fitting outfits",

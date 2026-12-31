@@ -45,6 +45,15 @@
     "visionGroup": "Modelli di visione",
     "visionModels": "Visione: {models}"
   },
+  "backup": {
+    "description": "Scarica il tuo guardaroba in un unico file ZIP: capi, outfit, cronologia e preferenze, con tutte le foto.",
+    "download": "Scarica il backup",
+    "downloaded": "{filename} scaricato",
+    "failed": "Impossibile scaricare il backup. Riprova.",
+    "leftOut": "Il file non è cifrato, quindi conservalo in un posto sicuro. Le chiavi degli endpoint IA, i canali di notifica e i dati della famiglia non sono inclusi.",
+    "preparing": "Preparazione del backup…",
+    "title": "Backup"
+  },
   "body": {
     "bodyLabel": "Corpo",
     "description": "Aiuta l'IA a consigliare outfit con una vestibilità migliore",

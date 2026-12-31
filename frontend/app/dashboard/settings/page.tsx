@@ -30,6 +30,7 @@ import {
 } from '@/lib/location';
 import { translateCode, useDescribeError, type ErrorTranslator } from '@/lib/errors';
 import { Preferences, StyleProfile, AIEndpoint } from '@/lib/types';
+import { BackupCard } from '@/components/backup-card';
 import { AIModelSelect } from '@/components/ai-model-select';
 import { CurrencySelect } from '@/components/currency-select';
 import { moveByIndex, testStillApplies, type TestedWith } from '@/lib/ai-endpoint-tests';
@@ -1387,6 +1388,8 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         )}
+
+        <BackupCard />
       </div>
     </div>
   );

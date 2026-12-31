@@ -45,6 +45,15 @@
     "visionGroup": "视觉模型",
     "visionModels": "视觉：{models}"
   },
+  "backup": {
+    "description": "将你的衣柜下载为一个 ZIP 文件：单品、穿搭、历史记录和偏好设置，以及所有照片。",
+    "download": "下载备份",
+    "downloaded": "已下载 {filename}",
+    "failed": "无法下载备份，请重试。",
+    "leftOut": "文件未加密，请妥善保管。不包含 AI 端点密钥、通知渠道和家庭数据。",
+    "preparing": "正在准备备份…",
+    "title": "备份"
+  },
   "body": {
     "bodyLabel": "身体",
     "description": "帮助 AI 推荐更合身的穿搭",

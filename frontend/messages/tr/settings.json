@@ -45,6 +45,15 @@
     "visionGroup": "Görsel modelleri",
     "visionModels": "Görsel: {models}"
   },
+  "backup": {
+    "description": "Gardırobunu tek bir ZIP dosyası olarak indir: parçalar, kombinler, geçmiş ve tercihler, tüm fotoğraflarıyla birlikte.",
+    "download": "Yedeği indir",
+    "downloaded": "{filename} indirildi",
+    "failed": "Yedek indirilemedi. Lütfen tekrar dene.",
+    "leftOut": "Dosya şifrelenmez, bu yüzden güvenli bir yerde sakla. Yapay zekâ bağlantılarının anahtarları, bildirim kanalları ve aile verileri dahil değildir.",
+    "preparing": "Yedek hazırlanıyor…",
+    "title": "Yedekleme"
+  },
   "body": {
     "bodyLabel": "Vücut",
     "description": "Yapay zekânın sana daha iyi oturan kombinler önermesine yardım et",

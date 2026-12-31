@@ -45,6 +45,15 @@
     "visionGroup": "Modelos de visión",
     "visionModels": "Visión: {models}"
   },
+  "backup": {
+    "description": "Descarga tu armario en un único archivo ZIP: prendas, conjuntos, historial y preferencias, con todas sus fotos.",
+    "download": "Descargar copia",
+    "downloaded": "Se ha descargado {filename}",
+    "failed": "No se ha podido descargar la copia de seguridad. Inténtalo de nuevo.",
+    "leftOut": "El archivo no está cifrado, así que guárdalo en un lugar seguro. No incluye las claves de los endpoints de IA, los canales de notificación ni los datos de la familia.",
+    "preparing": "Preparando la copia…",
+    "title": "Copia de seguridad"
+  },
   "body": {
     "bodyLabel": "Cuerpo",
     "description": "Ayuda a la IA a recomendarte conjuntos que te sienten mejor",
