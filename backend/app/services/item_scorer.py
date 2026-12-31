@@ -162,7 +162,7 @@ def _temp_bucket_score(
     # must not mark every pair as a warm layer. The materials match the cold-weather
     # rule below so the heat penalty hits the same pairs the cold reward favours.
     warm_tights = item_type == "tights" and (
-        subtype == "thermal" or material in ("wool", "fleece", "knit")
+        subtype == "thermal" or material in WARM_MATERIALS | {"knit"}
     )
     band = _temp_band(temp, cold_threshold, hot_threshold)
     if band == "cold":

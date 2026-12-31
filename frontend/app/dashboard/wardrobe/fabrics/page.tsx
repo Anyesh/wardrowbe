@@ -18,6 +18,7 @@ import {
   SLEEVE_VALUES,
   WEIGHT_VALUES,
 } from '@/lib/generated/garment-vocabulary';
+import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { useItems, useUpdateItem } from '@/lib/hooks/use-items';
 import {
   useMaterialLabel,
@@ -25,6 +26,7 @@ import {
   useTypeLabel,
   useWeightLabel,
 } from '@/lib/hooks/use-translated-constants';
+import type { TagChanges } from '@/lib/tag-edits';
 import type { Item } from '@/lib/types';
 
 // Radix Select cannot have an empty item value, so "no value" is this placeholder.
@@ -63,13 +65,18 @@ function Choice({ label, values, value, labelFor, onChange }: ChoiceProps) {
   );
 }
 
-function FabricCard({ item }: { item: Item }) {
+interface FabricCardProps {
+  item: Item;
+  onSave: (id: string, tags: TagChanges) => Promise<void>;
+  saving: boolean;
+}
+
+function FabricCard({ item, onSave, saving }: FabricCardProps) {
   const t = useTranslations('wardrobe.fabricReview');
   const typeLabel = useTypeLabel();
   const materialLabel = useMaterialLabel();
   const weightLabel = useWeightLabel();
   const sleeveLabel = useSleeveLabel();
-  const update = useUpdateItem();
   const [material, setMaterial] = useState(item.tags.material ?? null);
   const [weight, setWeight] = useState(item.tags.weight ?? null);
   const [sleeve, setSleeve] = useState(item.tags.sleeve ?? null);
@@ -91,15 +98,12 @@ function FabricCard({ item }: { item: Item }) {
   };
 
   const confirm = () =>
-    update.mutate(
-      {
-        id: item.id,
-        data: {
-          tags: { material, weight, ...(hasSleeves ? { sleeve } : {}), fabric_confirmed: true },
-        },
-      },
-      { onError: () => toast.error(t('saveFailed')) },
-    );
+    onSave(item.id, {
+      material,
+      weight,
+      ...(hasSleeves ? { sleeve } : {}),
+      fabric_confirmed: true,
+    });
 
   const photo = item.medium_url ?? item.thumbnail_url ?? item.image_url;
 
@@ -121,7 +125,7 @@ function FabricCard({ item }: { item: Item }) {
               <SelectItem value={NONE}>{t('none')}</SelectItem>
               {materials.map((value) => (
                 <SelectItem key={value} value={value}>
-                  {materialLabel(value)}
+                  {value === 'knit' ? t('knitFiberUnknown') : materialLabel(value)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -142,7 +146,7 @@ function FabricCard({ item }: { item: Item }) {
               onChange={setSleeve}
             />
           )}
-          <Button size="sm" onClick={confirm} disabled={update.isPending}>
+          <Button size="sm" onClick={confirm} disabled={saving}>
             <Check className="mr-1.5 h-4 w-4" />
             {t('confirm')}
           </Button>
@@ -154,16 +158,40 @@ function FabricCard({ item }: { item: Item }) {
 
 export default function FabricReviewPage() {
   const t = useTranslations('wardrobe.fabricReview');
+  const tCommon = useTranslations('common');
   const typeLabel = useTypeLabel();
+  const aiUiEnabled = useAiUiEnabled();
+  const update = useUpdateItem();
   const [type, setType] = useState<string | undefined>();
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   // Always the first page: a confirmed item leaves the list and the next ones move up.
-  const { data, isLoading } = useItems(
+  const { data, isLoading, isFetching, isError, refetch } = useItems(
     { fabric_confirmed: false, status: 'ready', type, sort_by: 'type', sort_order: 'asc' },
     1,
     PAGE_SIZE,
   );
-  // Confirming updates the cached list at once, before the server's shorter list arrives.
-  const items = (data?.items ?? []).filter((item) => !item.tags.fabric_confirmed);
+  // Confirming updates the cached list at once. The card stays until the server has saved it, so
+  // that a failed save leaves the person's corrections on screen.
+  const items = (data?.items ?? []).filter(
+    (item) => !item.tags.fabric_confirmed || saving.has(item.id),
+  );
+  // The next items are on their way when a whole page has just been confirmed.
+  const loading = isLoading || (items.length === 0 && isFetching);
+
+  const save = async (id: string, tags: TagChanges) => {
+    setSaving((ids) => new Set(ids).add(id));
+    try {
+      await update.mutateAsync({ id, data: { tags } });
+    } catch {
+      toast.error(t('saveFailed'));
+    } finally {
+      setSaving((ids) => {
+        const rest = new Set(ids);
+        rest.delete(id);
+        return rest;
+      });
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -175,7 +203,7 @@ export default function FabricReviewPage() {
           </Link>
         </Button>
         <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('description')}</p>
+        <p className="text-sm text-muted-foreground">{t(aiUiEnabled ? 'description' : 'descriptionManual')}</p>
         {data && data.total > 0 && (
           <p className="text-sm font-medium">{t('remaining', { count: data.total })}</p>
         )}
@@ -195,18 +223,29 @@ export default function FabricReviewPage() {
         ))}
       </div>
 
-      {isLoading ? (
+      {loading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-56" />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="py-12 text-center text-muted-foreground">{t('done')}</p>
+        isError ? (
+          <div className="space-y-3 py-12 text-center">
+            <p className="text-muted-foreground">{t('loadFailed')}</p>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              {tCommon('retry')}
+            </Button>
+          </div>
+        ) : (
+          <p className="py-12 text-center text-muted-foreground">
+            {type ? t('doneForType', { type: typeLabel(type) }) : t('done')}
+          </p>
+        )
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => (
-            <FabricCard key={item.id} item={item} />
+            <FabricCard key={item.id} item={item} onSave={save} saving={saving.has(item.id)} />
           ))}
         </div>
       )}

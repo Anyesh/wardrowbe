@@ -20,6 +20,7 @@ from app.utils.ai_endpoints import endpoint_api_key
 from app.utils.errors import Coded
 from app.utils.garment_vocabulary import (
     COLORS,
+    FABRIC_TYPES,
     FITS,
     FORMALITY,
     MATERIAL_WEIGHTS,
@@ -545,11 +546,11 @@ class AIService:
         tags.season = validate_list(data.get("season", []), VALID_SEASONS)
         tags.fit = validate_value(data.get("fit"), VALID_FIT)
         tags.weight = validate_value(data.get("weight"), VALID_WEIGHTS)
-        # Some fabrics are summer or winter ones by nature, and the model is surer of the fabric
-        # than of its weight (it calls tropical wool medium).
-        usual_weight = MATERIAL_WEIGHTS.get(tags.material or "")
-        if usual_weight in ("light", "heavy"):
-            tags.weight = usual_weight
+        if tags.type not in FABRIC_TYPES:
+            # The weight of a tie, a bag or a shoe says nothing about the season it suits.
+            tags.weight = None
+        elif tags.weight is None:
+            tags.weight = MATERIAL_WEIGHTS.get(tags.material or "")
         tags.sleeve = validate_value(data.get("sleeve"), VALID_SLEEVES)
         tags.confidence = compute_tag_completeness(tags)
 

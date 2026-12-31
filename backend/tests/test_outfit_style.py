@@ -18,7 +18,6 @@ from app.services.weather_service import WeatherData
 from app.utils.garment_vocabulary import ITEM_ROLE, MATERIALS
 from app.utils.outfit_style import STATEMENT_FABRICS, outfit_conflicts, outfit_doubts
 
-
 HEAVY, LIGHT, MEDIUM = {"weight": "heavy"}, {"weight": "light"}, {"weight": "medium"}
 CORDUROY = {"weight": "heavy", "material": "corduroy"}
 
