@@ -150,5 +150,11 @@
     "title": "No se ha podido cargar esta página"
   },
   "WASH_DATE_IN_FUTURE": "La fecha de un lavado no puede ser posterior a hoy.",
-  "WORN_DATE_IN_FUTURE": "La fecha de uso no puede ser posterior a hoy."
+  "WORN_DATE_IN_FUTURE": "La fecha de uso no puede ser posterior a hoy.",
+  "HOME_NOT_FOUND": "Casa no encontrada",
+  "CLOSET_NOT_FOUND": "Armario no encontrado",
+  "HOME_LIMIT_REACHED": "Puedes tener hasta {limit} casas.",
+  "CLOSET_LIMIT_REACHED": "Una casa puede tener hasta {limit} armarios.",
+  "LAST_HOME": "No se puede eliminar tu última casa.",
+  "INSUFFICIENT_ITEMS_AT_HOME": "No hay suficientes prendas en tu casa actual. Mueve algunas allí o cambia de casa."
 }

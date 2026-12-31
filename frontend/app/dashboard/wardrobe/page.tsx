@@ -28,9 +28,11 @@ import { ExportDialog } from '@/components/export-dialog';
 import { AnalysisFailureReason } from '@/components/analysis-failure-reason';
 import { AnalysisQueuePanel } from '@/components/analysis-queue-panel';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { MoveItemsDialog } from '@/components/homes/move-items-dialog';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
 import { useItems, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
+import { hasSeveralPlaces, useHomeName, useHomes } from '@/lib/hooks/use-homes';
 import { useUserTimezone } from '@/lib/hooks/use-user';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { colorSwatch, normalizeColor } from '@/lib/colors';
@@ -350,6 +352,7 @@ export default function WardrobePage() {
   const neverSuggestedIds = new Set(preferences?.excluded_item_ids ?? []);
   const t = useTranslations('wardrobe');
   const tc = useTranslations('common');
+  const tHomes = useTranslations('homes');
   const clothingTypes = useClothingTypes();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
@@ -372,6 +375,17 @@ export default function WardrobePage() {
   const [favoriteFilter, setFavoriteFilter] = useState<boolean | undefined>(() =>
     searchParams.get('favorite') === 'true' ? true : undefined
   );
+  const [placeFilter, setPlaceFilter] = useState<{ homeId?: string; closetId?: string }>(() => ({
+    homeId: searchParams.get('home') ?? undefined,
+    closetId: searchParams.get('closet') ?? undefined,
+  }));
+  const { data: homes } = useHomes();
+  const homeName = useHomeName();
+  const severalPlaces = hasSeveralPlaces(homes);
+  // With one home there is no home to pick, only its closets.
+  const closetHome =
+    homes?.length === 1 ? homes[0] : homes?.find((home) => home.id === placeFilter.homeId);
+  const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(() => {
     const raw = Number(searchParams.get('page'));
@@ -419,6 +433,8 @@ export default function WardrobePage() {
     if (sortIndex !== 0) params.set('sort', String(sortIndex)); else params.delete('sort');
     if (needsWash) params.set('needsWash', 'true'); else params.delete('needsWash');
     if (favoriteFilter) params.set('favorite', 'true'); else params.delete('favorite');
+    if (placeFilter.homeId) params.set('home', placeFilter.homeId); else params.delete('home');
+    if (placeFilter.closetId) params.set('closet', placeFilter.closetId); else params.delete('closet');
     if (page !== 1) params.set('page', String(page)); else params.delete('page');
     if (pageSize !== DEFAULT_PAGE_SIZE) params.set('pageSize', String(pageSize)); else params.delete('pageSize');
 
@@ -426,7 +442,7 @@ export default function WardrobePage() {
     if (next !== searchParams.toString()) {
       router.replace(next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe', { scroll: false });
     }
-  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, page, pageSize, searchParams, router]);
+  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, placeFilter, page, pageSize, searchParams, router]);
 
   const sortOption = SORT_OPTIONS[sortIndex];
 
@@ -435,6 +451,8 @@ export default function WardrobePage() {
     type: typeFilter !== 'all' ? typeFilter : undefined,
     needs_wash: needsWash,
     favorite: favoriteFilter,
+    home_id: placeFilter.homeId,
+    closet_id: placeFilter.closetId,
     is_archived: false,
   };
   const filters = { ...listFilters, sort_by: sortOption.value, sort_order: sortOption.order };
@@ -443,6 +461,8 @@ export default function WardrobePage() {
     needsWash !== undefined,
     favoriteFilter !== undefined,
     typeFilter !== 'all',
+    placeFilter.homeId !== undefined,
+    placeFilter.closetId !== undefined,
   ].filter(Boolean).length;
 
   // Fetch items with automatic polling (faster when items are processing)
@@ -488,7 +508,7 @@ export default function WardrobePage() {
   // Clear selection when filters change (but not page - allow cross-page selection)
   useEffect(() => {
     setSelection({ mode: 'none', selectedIds: new Set(), excludedIds: new Set() });
-  }, [search, typeFilter, needsWash, favoriteFilter, sortIndex]);
+  }, [search, typeFilter, needsWash, favoriteFilter, placeFilter, sortIndex]);
 
   const handleRetry = (itemId: string) => {
     reanalyze.mutate(itemId, {
@@ -573,6 +593,11 @@ export default function WardrobePage() {
       };
     }
   };
+
+  const selectedCount =
+    selection.mode === 'all'
+      ? Math.max(0, total - selection.excludedIds.size)
+      : selection.selectedIds.size;
 
   const handleBulkDelete = async () => {
     const params = getBulkParams();
@@ -838,6 +863,52 @@ export default function WardrobePage() {
               </SelectContent>
             </Select>
 
+            {homes && homes.length > 1 && (
+              <Select
+                value={placeFilter.homeId ?? 'all'}
+                onValueChange={(value) => {
+                  setPlaceFilter(value === 'all' ? {} : { homeId: value });
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="w-[150px] h-8 text-xs" aria-label={tHomes('home')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{tHomes('allHomes')}</SelectItem>
+                  {homes.map((home) => (
+                    <SelectItem key={home.id} value={home.id}>
+                      {homeName(home)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {closetHome && closetHome.closets.length > 0 && (
+              <Select
+                value={placeFilter.closetId ?? 'all'}
+                onValueChange={(value) => {
+                  setPlaceFilter({
+                    homeId: placeFilter.homeId,
+                    closetId: value === 'all' ? undefined : value,
+                  });
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="w-[150px] h-8 text-xs" aria-label={tHomes('closet')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{tHomes('allClosets')}</SelectItem>
+                  {closetHome.closets.map((closet) => (
+                    <SelectItem key={closet.id} value={closet.id}>
+                      {closet.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
             <Select
               value={String(pageSize)}
               onValueChange={(value) => {
@@ -892,6 +963,7 @@ export default function WardrobePage() {
                   setTypeFilter('all');
                   setNeedsWash(undefined);
                   setFavoriteFilter(undefined);
+                  setPlaceFilter({});
                   setPage(1);
                 }}
               >
@@ -923,7 +995,7 @@ export default function WardrobePage() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        search || typeFilter !== 'all' || needsWash !== undefined || favoriteFilter !== undefined ? (
+        search || activeFilterCount > 0 ? (
           <div className="text-center py-8">
             <p className="text-muted-foreground">
               {t('errors.noItemsFound')}
@@ -936,6 +1008,7 @@ export default function WardrobePage() {
                 setTypeFilter('all');
                 setNeedsWash(undefined);
                 setFavoriteFilter(undefined);
+                setPlaceFilter({});
                 setPage(1);
               }}
             >
@@ -983,6 +1056,7 @@ export default function WardrobePage() {
         onReanalyze={aiUiEnabled ? handleBulkReanalyze : undefined}
         onRotate={handleBulkRotate}
         onRemoveBackground={handleBulkRemoveBackground}
+        onMove={severalPlaces ? () => setMoveDialogOpen(true) : undefined}
         onExport={() => setExportDialogOpen(true)}
         isDeleting={bulkDelete.isPending}
         isReanalyzing={bulkReanalyze.isPending}
@@ -992,17 +1066,20 @@ export default function WardrobePage() {
         pagination={{ page, pageSize, onPageChange: handlePageChange }}
       />
 
+      <MoveItemsDialog
+        open={moveDialogOpen}
+        onOpenChange={setMoveDialogOpen}
+        selection={getBulkParams()}
+        count={selectedCount}
+        onMoved={handleClearSelection}
+      />
       <ExportDialog
         open={exportDialogOpen}
         onOpenChange={setExportDialogOpen}
         viewFilters={listFilters}
         totalCount={total}
         selection={selection.mode === 'none' ? null : getBulkParams()}
-        selectedCount={
-          selection.mode === 'all'
-            ? Math.max(0, total - selection.excludedIds.size)
-            : selection.selectedIds.size
-        }
+        selectedCount={selectedCount}
       />
       <AddItemDialog open={addDialogOpen} onOpenChange={setAddDialogOpen} />
       {aiUiEnabled && (

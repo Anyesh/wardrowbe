@@ -7,6 +7,7 @@ import { Header } from '@/components/header'
 import { queryKeys } from '@/lib/hooks/query-keys'
 
 vi.mock('@/components/locale-switcher', () => ({ LocaleSwitcher: () => null }))
+vi.mock('@/components/homes/home-switcher', () => ({ HomeSwitcher: () => null }))
 
 function mockAuthConfig(forwardAuth: boolean) {
   global.fetch = vi.fn(() =>

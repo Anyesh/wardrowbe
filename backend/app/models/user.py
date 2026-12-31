@@ -48,6 +48,15 @@ class User(Base):
         String(10), default=DEFAULT_LOCALE, server_default=DEFAULT_LOCALE, nullable=False
     )
 
+    # The home suggestions are made for. Its location and timezone are mirrored in the columns
+    # around this one, which everything else reads; HomeService keeps both in step.
+    current_home_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "homes.id", ondelete="SET NULL", name="fk_users_current_home_id", use_alter=True
+        ),
+    )
+
     # Location for weather
     location_lat: Mapped[Decimal | None] = mapped_column(Numeric(10, 8))
     location_lon: Mapped[Decimal | None] = mapped_column(Numeric(11, 8))

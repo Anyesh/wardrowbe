@@ -47,6 +47,7 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 
 - **Photo-based wardrobe** - Upload photos, AI extracts clothing details automatically
 - **Smart recommendations** - Outfits matched to weather, occasion, and your preferences
+- **Several homes** - Keep items in more than one home, with named closets, and get suggestions from the one you are in
 - **Scheduled notifications** - Daily outfit suggestions via ntfy/Mattermost/email
 - **Family support** - Manage wardrobes for household members
 - **Wear tracking** - History, ratings, and outfit feedback
@@ -415,6 +416,8 @@ Users add their own channels in the app: **ntfy** push notifications, **Mattermo
 ### Weather and location
 
 Weather comes from [Open-Meteo](https://open-meteo.com/), free with no API key. The Settings page fills in your coordinates from the browser's Geolocation API, and a location name you type is geocoded with OpenStreetMap Nominatim.
+
+If you keep clothes in more than one place, add each home under **Settings → Homes** with its own city and time zone. The home selector at the top of the page then decides which items are suggested and which weather is used. An item that is not in any home is suggested in all of them.
 
 <details>
 <summary>Approximate location from the IP address (off by default)</summary>

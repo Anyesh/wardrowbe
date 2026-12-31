@@ -19,6 +19,7 @@ from app.models.outfit import (
 )
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
+from app.services.home_service import kept_at_home
 from app.services.item_scorer import season_for_user
 from app.utils.clothing import covered_regions, deduplicate_by_body_slot
 from app.utils.errors import Coded, CodedValueError
@@ -48,7 +49,9 @@ class PairingService:
         )
         return result.scalar_one_or_none()
 
-    async def get_available_items(self, user: User, exclude_item_id: UUID) -> list[ClothingItem]:
+    async def get_available_items(
+        self, user: User, exclude_item_id: UUID, home_id: UUID | None = None
+    ) -> list[ClothingItem]:
         # An excluded source item is still allowed, because choosing it is an explicit action.
         skip_ids = {exclude_item_id}
         if user.preferences and user.preferences.excluded_item_ids:
@@ -59,6 +62,7 @@ class PairingService:
                 ClothingItem.status == ItemStatus.ready,
                 ClothingItem.is_archived.is_(False),
                 ClothingItem.id.notin_(skip_ids),
+                kept_at_home(home_id),
             )
         )
         result = await self.db.execute(query)
@@ -194,7 +198,9 @@ class PairingService:
             )
 
         # Get available items
-        available_items = await self.get_available_items(user, source_item_id)
+        available_items = await self.get_available_items(
+            user, source_item_id, home_id=source_item.home_id
+        )
         if len(available_items) < 2:
             raise InsufficientItemsError(
                 "Not enough items in wardrobe for pairing. Add more items."

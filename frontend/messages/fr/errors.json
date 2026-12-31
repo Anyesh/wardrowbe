@@ -150,5 +150,11 @@
     "title": "Échec du chargement de cette page"
   },
   "WASH_DATE_IN_FUTURE": "Un lavage ne peut pas être daté après aujourd'hui.",
-  "WORN_DATE_IN_FUTURE": "Un port ne peut pas être daté après aujourd'hui."
+  "WORN_DATE_IN_FUTURE": "Un port ne peut pas être daté après aujourd'hui.",
+  "HOME_NOT_FOUND": "Domicile introuvable",
+  "CLOSET_NOT_FOUND": "Placard introuvable",
+  "HOME_LIMIT_REACHED": "Vous pouvez avoir jusqu'à {limit} domiciles.",
+  "CLOSET_LIMIT_REACHED": "Un domicile peut avoir jusqu'à {limit} placards.",
+  "LAST_HOME": "Votre dernier domicile ne peut pas être supprimé.",
+  "INSUFFICIENT_ITEMS_AT_HOME": "Il n'y a pas assez d'articles dans votre domicile actuel. Déplacez-en quelques-uns ou changez de domicile."
 }

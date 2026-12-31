@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.database import DbSession
 from app.models.user import User
 from app.schemas.user import DisplayName, Latitude, Longitude, PlaceName
+from app.services.home_service import PLACE_FIELDS, HomeService
 from app.services.user_service import UserService
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
@@ -30,6 +31,7 @@ class UserProfileResponse(BaseModel):
     location_lat: float | None = None
     location_lon: float | None = None
     location_name: str | None = None
+    current_home_id: str | None = None
     family_id: str | None = None
     role: str
     onboarding_completed: bool
@@ -115,6 +117,8 @@ async def update_profile(
 
     for field, value in update_data.items():
         setattr(current_user, field, value)
+    if update_data.keys() & set(PLACE_FIELDS):
+        await HomeService(db).save_user_place(current_user)
 
     await db.flush()
     await db.refresh(current_user)
@@ -134,6 +138,7 @@ def _user_response(user: User) -> UserProfileResponse:
         location_lat=float(user.location_lat) if user.location_lat is not None else None,
         location_lon=float(user.location_lon) if user.location_lon is not None else None,
         location_name=user.location_name,
+        current_home_id=str(user.current_home_id) if user.current_home_id else None,
         family_id=str(user.family_id) if user.family_id else None,
         role=user.role,
         onboarding_completed=user.onboarding_completed,

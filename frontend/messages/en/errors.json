@@ -150,5 +150,11 @@
     "title": "Failed to load this page"
   },
   "WASH_DATE_IN_FUTURE": "A wash can't be dated after today.",
-  "WORN_DATE_IN_FUTURE": "A wear can't be dated after today."
+  "WORN_DATE_IN_FUTURE": "A wear can't be dated after today.",
+  "HOME_NOT_FOUND": "Home not found",
+  "CLOSET_NOT_FOUND": "Closet not found",
+  "HOME_LIMIT_REACHED": "You can have up to {limit} homes.",
+  "CLOSET_LIMIT_REACHED": "A home can have up to {limit} closets.",
+  "LAST_HOME": "Your last home can't be deleted.",
+  "INSUFFICIENT_ITEMS_AT_HOME": "There aren't enough items at your current home. Move some there or switch home."
 }

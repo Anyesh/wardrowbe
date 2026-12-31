@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/hooks/use-auth';
 import { useAuthConfig } from '@/lib/hooks/use-auth-config';
 import { useTranslations } from 'next-intl';
+import { HomeSwitcher } from '@/components/homes/home-switcher';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 
 interface HeaderProps {
@@ -63,6 +64,7 @@ export function Header({ onMenuClick }: HeaderProps) {
       <div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
         <div className="flex flex-1" />
         <div className="flex items-center gap-x-4 lg:gap-x-6">
+          <HomeSwitcher />
           <Button
             variant="ghost"
             size="icon"

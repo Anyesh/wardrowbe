@@ -150,5 +150,11 @@
     "title": "ページの読み込みに失敗しました"
   },
   "WASH_DATE_IN_FUTURE": "洗濯日に今日より後の日付は指定できません。",
-  "WORN_DATE_IN_FUTURE": "着用日に今日より後の日付は指定できません。"
+  "WORN_DATE_IN_FUTURE": "着用日に今日より後の日付は指定できません。",
+  "HOME_NOT_FOUND": "住まいが見つかりません",
+  "CLOSET_NOT_FOUND": "クローゼットが見つかりません",
+  "HOME_LIMIT_REACHED": "住まいは{limit}件まで登録できます。",
+  "CLOSET_LIMIT_REACHED": "1つの住まいに登録できるクローゼットは{limit}件までです。",
+  "LAST_HOME": "最後の住まいは削除できません。",
+  "INSUFFICIENT_ITEMS_AT_HOME": "現在の住まいにアイテムが足りません。アイテムを移動するか、住まいを切り替えてください。"
 }

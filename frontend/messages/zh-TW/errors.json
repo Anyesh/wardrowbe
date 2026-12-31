@@ -150,5 +150,11 @@
     "title": "載入此頁面失敗"
   },
   "WASH_DATE_IN_FUTURE": "洗滌日期不能晚於今天。",
-  "WORN_DATE_IN_FUTURE": "穿著日期不能晚於今天。"
+  "WORN_DATE_IN_FUTURE": "穿著日期不能晚於今天。",
+  "HOME_NOT_FOUND": "找不到該住處",
+  "CLOSET_NOT_FOUND": "找不到該衣櫃",
+  "HOME_LIMIT_REACHED": "最多可以有 {limit} 個住處。",
+  "CLOSET_LIMIT_REACHED": "一個住處最多可以有 {limit} 個衣櫃。",
+  "LAST_HOME": "無法刪除最後一個住處。",
+  "INSUFFICIENT_ITEMS_AT_HOME": "目前住處的衣物不夠。請移一些過去，或切換住處。"
 }

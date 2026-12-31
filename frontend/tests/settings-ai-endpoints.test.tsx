@@ -35,6 +35,7 @@ vi.mock('@/lib/hooks/use-user', () => ({
   useUserProfile: () => ({ data: undefined, isLoading: false }),
   useUpdateUserProfile: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
+vi.mock('@/components/homes/homes-card', () => ({ HomesCard: () => null }))
 
 function setup(aiUi: boolean | undefined, userEndpoints: boolean | undefined) {
   vi.mocked(useAiUiEnabled).mockReturnValue(aiUi)

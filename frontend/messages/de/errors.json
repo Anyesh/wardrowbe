@@ -150,5 +150,11 @@
     "title": "Seite konnte nicht geladen werden"
   },
   "WASH_DATE_IN_FUTURE": "Ein Waschen kann nicht nach heute datiert werden.",
-  "WORN_DATE_IN_FUTURE": "Ein Tragen kann nicht nach heute datiert werden."
+  "WORN_DATE_IN_FUTURE": "Ein Tragen kann nicht nach heute datiert werden.",
+  "HOME_NOT_FOUND": "Wohnung nicht gefunden",
+  "CLOSET_NOT_FOUND": "Schrank nicht gefunden",
+  "HOME_LIMIT_REACHED": "Du kannst bis zu {limit} Wohnungen haben.",
+  "CLOSET_LIMIT_REACHED": "Eine Wohnung kann bis zu {limit} Schränke haben.",
+  "LAST_HOME": "Deine letzte Wohnung kann nicht gelöscht werden.",
+  "INSUFFICIENT_ITEMS_AT_HOME": "In deiner aktuellen Wohnung gibt es nicht genug Stücke. Verschiebe welche dorthin oder wechsle die Wohnung."
 }

@@ -150,5 +150,11 @@
   },
   "WASH_DATE_IN_FUTURE": "Yıkama tarihi bugünden sonra olamaz.",
   "WORN_DATE_IN_FUTURE": "Giyim tarihi bugünden sonra olamaz.",
-  "AI_ENDPOINT_KEY_REJECTED": "Sunucu API anahtarını reddetti (HTTP {status})."
+  "AI_ENDPOINT_KEY_REJECTED": "Sunucu API anahtarını reddetti (HTTP {status}).",
+  "HOME_NOT_FOUND": "Ev bulunamadı",
+  "CLOSET_NOT_FOUND": "Dolap bulunamadı",
+  "HOME_LIMIT_REACHED": "En fazla {limit} ev ekleyebilirsin.",
+  "CLOSET_LIMIT_REACHED": "Bir evde en fazla {limit} dolap olabilir.",
+  "LAST_HOME": "Son evin silinemez.",
+  "INSUFFICIENT_ITEMS_AT_HOME": "Şu anki evinde yeterli parça yok. Oraya birkaç parça taşı veya evi değiştir."
 }

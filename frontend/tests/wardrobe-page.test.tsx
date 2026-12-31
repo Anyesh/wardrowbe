@@ -32,6 +32,11 @@ vi.mock('@/lib/hooks/use-items', async (importOriginal) => {
 })
 
 vi.mock('@/lib/hooks/use-user', () => ({ useUserTimezone: () => 'UTC' }))
+vi.mock('@/lib/hooks/use-homes', () => ({
+  useHomes: () => ({ data: undefined }),
+  useHomeName: () => () => '',
+  hasSeveralPlaces: () => false,
+}))
 vi.mock('@/lib/hooks/use-features', () => ({ useAiUiEnabled: () => true }))
 vi.mock('@/lib/hooks/use-preferences', () => ({ usePreferences: () => ({ data: undefined }) }))
 
@@ -46,6 +51,7 @@ vi.mock('@/components/add-item-dialog', () => ({ AddItemDialog: () => null }))
 vi.mock('@/components/analysis-queue-panel', () => ({ AnalysisQueuePanel: () => null }))
 vi.mock('@/components/item-detail-dialog', () => ({ ItemDetailDialog: () => null }))
 vi.mock('@/components/bulk-action-toolbar', () => ({ BulkActionToolbar: () => null }))
+vi.mock('@/components/homes/move-items-dialog', () => ({ MoveItemsDialog: () => null }))
 vi.mock('@/components/export-dialog', () => ({ ExportDialog: () => null }))
 
 describe('WardrobePage add buttons', () => {
