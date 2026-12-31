@@ -1,10 +1,13 @@
+from collections import Counter
 from datetime import date, datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, computed_field
 from sqlalchemy import and_, case, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import DbSession
 from app.models.item import ClothingItem, ItemStatus
@@ -65,6 +68,40 @@ class WardrobeStats(BaseModel):
     total_wears: int
 
 
+class SpendingGroup(BaseModel):
+    total: float
+    count: int
+
+
+class SpendingByYear(SpendingGroup):
+    year: int
+
+
+class SpendingByType(SpendingGroup):
+    type: str
+
+
+class SpendingByBrand(SpendingGroup):
+    brand: str
+
+
+class SpendingStats(BaseModel):
+    # Over the items still in the wardrobe that have a purchase price.
+    total: float
+    priced_items: int
+    average: float | None
+    # Oldest year first; priced items without a purchase date are in undated_*.
+    by_year: list[SpendingByYear]
+    undated_total: float
+    undated_count: int
+    # Biggest spend first.
+    by_type: list[SpendingByType]
+    # Biggest spend first; priced items without a brand are in unbranded_*.
+    by_brand: list[SpendingByBrand]
+    unbranded_total: float
+    unbranded_count: int
+
+
 class Insight(BaseModel):
     key: str
     params: dict[str, str | int | float] = {}
@@ -112,6 +149,7 @@ class AnalyticsResponse(BaseModel):
     least_worn: list[WearStats]
     never_worn: list[WearStats]
     acceptance_trend: list[AcceptanceRateTrend]
+    spending: SpendingStats
     # English sentences, kept for clients that predate insight_items.
     insights: list[str]
     insight_items: list[Insight]
@@ -386,6 +424,8 @@ async def get_analytics(
 
     acceptance_trend.reverse()  # Oldest first
 
+    spending = await spending_stats(db, current_user.id)
+
     # === Generate Insights ===
     insights: list[Insight] = []
 
@@ -435,6 +475,84 @@ async def get_analytics(
         least_worn=least_worn,
         never_worn=never_worn,
         acceptance_trend=acceptance_trend,
+        spending=spending,
         insights=[insight_text_en(insight) for insight in insights],
         insight_items=insights,
+    )
+
+
+def _money(value: Decimal | None) -> float:
+    return float(Decimal(value or 0).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+async def spending_stats(db: AsyncSession, user_id: UUID) -> SpendingStats:
+    # One statement, grouped by type, year and brand, so the total and the breakdowns come from the
+    # same snapshot and always add up. Archived items left the wardrobe, so they are not counted.
+    year = func.extract("year", ClothingItem.purchase_date)
+    rows = (
+        await db.execute(
+            select(
+                ClothingItem.type,
+                year,
+                ClothingItem.brand,
+                func.sum(ClothingItem.purchase_price),
+                func.count(ClothingItem.id),
+            )
+            .where(
+                ClothingItem.user_id == user_id,
+                ClothingItem.purchase_price.isnot(None),
+                ClothingItem.is_archived.is_(False),
+                ClothingItem.status != ItemStatus.archived,
+            )
+            .group_by(ClothingItem.type, year, ClothingItem.brand)
+        )
+    ).all()
+
+    total = Decimal(0)
+    priced_items = 0
+    years: dict[int | None, list] = {}
+    types: dict[str, list] = {}
+    brands: dict[str | None, list] = {}
+    spellings: dict[str, Counter[str]] = {}
+    for item_type, item_year, item_brand, amount, count in rows:
+        total += amount
+        priced_items += count
+        key = int(item_year) if item_year is not None else None
+        # Brands are typed by hand, so "Zara" and "zara " count as one.
+        spelling = " ".join((item_brand or "").split())
+        brand = spelling.casefold() or None
+        if brand is not None:
+            spellings.setdefault(brand, Counter())[spelling] += count
+        for groups, group in ((years, key), (types, item_type), (brands, brand)):
+            sums = groups.setdefault(group, [Decimal(0), 0])
+            sums[0] += amount
+            sums[1] += count
+
+    undated = years.pop(None, [Decimal(0), 0])
+    unbranded = brands.pop(None, [Decimal(0), 0])
+    return SpendingStats(
+        total=_money(total),
+        priced_items=priced_items,
+        average=_money(total / priced_items) if priced_items else None,
+        by_year=[
+            SpendingByYear(year=y, total=_money(amount), count=count)
+            for y, (amount, count) in sorted(years.items())
+        ],
+        undated_total=_money(undated[0]),
+        undated_count=undated[1],
+        by_type=[
+            SpendingByType(type=t, total=_money(amount), count=count)
+            for t, (amount, count) in sorted(types.items(), key=lambda kv: (-kv[1][0], kv[0]))
+        ],
+        by_brand=[
+            SpendingByBrand(
+                # The spelling used on most items.
+                brand=min(spellings[b].items(), key=lambda kv: (-kv[1], kv[0]))[0],
+                total=_money(amount),
+                count=count,
+            )
+            for b, (amount, count) in sorted(brands.items(), key=lambda kv: (-kv[1][0], kv[0]))
+        ],
+        unbranded_total=_money(unbranded[0]),
+        unbranded_count=unbranded[1],
     )

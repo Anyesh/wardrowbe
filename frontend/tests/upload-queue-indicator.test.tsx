@@ -92,6 +92,16 @@ describe('UploadQueueIndicator failures', () => {
     ).toBeInTheDocument()
   })
 
+  it('blames the photos of an item together when only their sum is too large', async () => {
+    renderWith([
+      failure({ filename: 'mid.jpg', size: 5 * MB, errorCode: 'group_too_large', retryable: false }),
+    ])
+
+    expect(
+      await screen.findByText('failure.groupTooLarge {"name":"mid.jpg"}')
+    ).toBeInTheDocument()
+  })
+
   it('hides every retry action when all failures are permanent but keeps dismiss', async () => {
     renderWith([
       failure({ filename: 'big.jpg', size: 30 * MB, errorCode: 'too_large', retryable: false }),

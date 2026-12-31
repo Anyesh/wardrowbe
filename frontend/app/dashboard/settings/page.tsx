@@ -31,6 +31,7 @@ import {
 import { translateCode, useDescribeError, type ErrorTranslator } from '@/lib/errors';
 import { Preferences, StyleProfile, AIEndpoint } from '@/lib/types';
 import { AIModelSelect } from '@/components/ai-model-select';
+import { CurrencySelect } from '@/components/currency-select';
 import { moveByIndex, testStillApplies, type TestedWith } from '@/lib/ai-endpoint-tests';
 import { useClothingColors, useOccasionOptions } from '@/lib/hooks/use-translated-constants';
 import { toF, toCelsius } from '@/lib/temperature';
@@ -1051,6 +1052,28 @@ export default function SettingsPage() {
                     <SelectItem value="no">{t('recommendations.no')}</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Purchase prices */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('prices.title')}</CardTitle>
+            <CardDescription>
+              {t('prices.description')}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="settings-currency">{t('prices.currency')}</Label>
+                <CurrencySelect
+                  id="settings-currency"
+                  value={formData.currency ?? null}
+                  onChange={(currency) => updateField('currency', currency)}
+                />
               </div>
             </div>
           </CardContent>

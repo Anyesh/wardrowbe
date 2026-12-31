@@ -115,6 +115,14 @@
     "title": "位置情報",
     "useMyLocation": "現在地を使用"
   },
+  "prices": {
+    "common": "よく使う通貨",
+    "currency": "通貨",
+    "description": "アイテムの価格の表示方法です。通貨を変更しても記号が変わるだけで、金額は換算されません。",
+    "none": "なし（数字のみ）",
+    "others": "その他の通貨",
+    "title": "購入価格"
+  },
   "recommendations": {
     "avoidRepeatDays": "同じアイテムを避ける期間（日）",
     "defaultOccasion": "デフォルトのシーン",
