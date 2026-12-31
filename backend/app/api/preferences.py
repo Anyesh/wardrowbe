@@ -55,6 +55,7 @@ def _build_preference_response(preferences) -> PreferenceResponse:
         layering_preference=preferences.layering_preference
         if preferences.layering_preference is not None
         else DEFAULT_LAYERING_PREFERENCE,
+        currency=preferences.currency,
         avoid_repeat_days=preferences.avoid_repeat_days
         if preferences.avoid_repeat_days is not None
         else DEFAULT_AVOID_REPEAT_DAYS,
@@ -83,12 +84,23 @@ async def get_preferences(
     return _build_preference_response(preferences)
 
 
+def _require_user_ai_endpoints() -> None:
+    if not get_settings().user_ai_endpoints_enabled:
+        raise CodedHTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "USER_AI_ENDPOINTS_DISABLED",
+            "Personal AI endpoints are turned off on this server",
+        )
+
+
 @router.patch("", response_model=PreferenceResponse)
 async def update_preferences(
     data: PreferenceUpdate,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> PreferenceResponse:
+    if "ai_endpoints" in data.model_fields_set:
+        _require_user_ai_endpoints()
     service = PreferenceService(db)
     preferences = await service.update_preferences(current_user.id, data)
     return _build_preference_response(preferences)
@@ -158,6 +170,7 @@ async def test_ai_endpoint(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
+    _require_user_ai_endpoints()
     url = str(data.get("url") or "").rstrip("/")
     if not url:
         raise CodedHTTPException(

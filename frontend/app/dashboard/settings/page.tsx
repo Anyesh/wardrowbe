@@ -19,7 +19,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { usePreferences, useUpdatePreferences, useResetPreferences, useTestAIEndpoint } from '@/lib/hooks/use-preferences';
 import { useUserProfile, useUpdateUserProfile } from '@/lib/hooks/use-user';
-import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { useAiUiEnabled, useUserAiEndpointsEnabled } from '@/lib/hooks/use-features';
 import {
   getNetworkLocationUrl,
   formatReverseGeocodedLocation,
@@ -31,6 +31,7 @@ import {
 import { translateCode, useDescribeError, type ErrorTranslator } from '@/lib/errors';
 import { Preferences, StyleProfile, AIEndpoint } from '@/lib/types';
 import { AIModelSelect } from '@/components/ai-model-select';
+import { CurrencySelect } from '@/components/currency-select';
 import { moveByIndex, testStillApplies, type TestedWith } from '@/lib/ai-endpoint-tests';
 import { useClothingColors, useOccasionOptions } from '@/lib/hooks/use-translated-constants';
 import { toF, toCelsius } from '@/lib/temperature';
@@ -177,6 +178,8 @@ function StyleSlider({
 export default function SettingsPage() {
   const t = useTranslations('settings');
   const aiUiEnabled = useAiUiEnabled();
+  const userAiEndpointsEnabled = useUserAiEndpointsEnabled();
+  const showAiEndpoints = aiUiEnabled && userAiEndpointsEnabled;
   const tc = useTranslations('common');
   const tConst = useTranslations('constants');
   const te = useTranslations('errors') as unknown as ErrorTranslator;
@@ -554,7 +557,12 @@ export default function SettingsPage() {
 
   const handleSave = async () => {
     try {
-      await updatePreferences.mutateAsync(formData);
+      const { ai_endpoints, ...otherPreferences } = formData;
+      const endpointsEdited = ai_endpoints !== preferences?.ai_endpoints;
+      // The server refuses the whole save when it carries endpoints it has switched off.
+      await updatePreferences.mutateAsync(
+        showAiEndpoints && endpointsEdited ? formData : otherPreferences
+      );
       setHasChanges(false);
     } catch (error) {
       console.error('Failed to save preferences:', error);
@@ -1056,7 +1064,29 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        {aiUiEnabled && (
+        {/* Purchase prices */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('prices.title')}</CardTitle>
+            <CardDescription>
+              {t('prices.description')}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="settings-currency">{t('prices.currency')}</Label>
+                <CurrencySelect
+                  id="settings-currency"
+                  value={formData.currency ?? null}
+                  onChange={(currency) => updateField('currency', currency)}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {showAiEndpoints && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

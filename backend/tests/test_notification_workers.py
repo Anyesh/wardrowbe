@@ -13,7 +13,7 @@ from arq import Retry
 from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.models.item import ClothingItem
 from app.models.notification import Notification, NotificationSettings, NotificationStatus
 from app.models.outfit import Outfit, OutfitSource, OutfitStatus
@@ -414,6 +414,28 @@ class TestProcessScheduledNotification:
             result = await process_scheduled_notification(ctx, str(schedule.id))
 
         assert result == {"status": "skipped", "reason": "no_channels"}
+
+    @pytest.mark.asyncio
+    async def test_user_channels_switched_off_skips_before_asking_the_ai(
+        self, db_session: AsyncSession, schedule_user: User, ntfy_channel, monkeypatch
+    ):
+        monkeypatch.setattr(get_settings(), "user_notification_channels_enabled", False)
+        schedule = _make_due_schedule(schedule_user)
+        db_session.add(schedule)
+        await db_session.commit()
+        rec_service = MagicMock()
+        rec_service.generate_recommendation = AsyncMock()
+        post = _fake_post()
+
+        with (
+            _scheduled_job_patches(db_session, rec_service),
+            patch.object(httpx.AsyncClient, "post", post),
+        ):
+            result = await process_scheduled_notification({"job_try": 1}, str(schedule.id))
+
+        assert result == {"status": "skipped", "reason": "no_channels"}
+        rec_service.generate_recommendation.assert_not_awaited()
+        post.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_value_error_from_ai_returns_skipped(
@@ -826,6 +848,21 @@ class TestWashReminderChannels:
         assert reminder.status == NotificationStatus.sent
 
     @pytest.mark.asyncio
+    async def test_user_channels_switched_off_sends_no_reminder(
+        self, db_session: AsyncSession, dirty_user: User, monkeypatch
+    ):
+        monkeypatch.setattr(get_settings(), "user_notification_channels_enabled", False)
+        await self._add_channel(
+            db_session, dirty_user, "ntfy", {"server": "https://ntfy.sh", "topic": "laundry"}, 1
+        )
+        post = _fake_post()
+
+        await self._run(db_session, post)
+
+        post.assert_not_called()
+        assert await self._reminders(db_session, dirty_user) == []
+
+    @pytest.mark.asyncio
     async def test_tries_channels_in_priority_order_until_one_succeeds(
         self, db_session: AsyncSession, dirty_user: User
     ):
@@ -1057,6 +1094,37 @@ class TestRetryFailedNotifications:
             attempts_after,
             error,
         )
+
+    @pytest.mark.asyncio
+    async def test_a_retry_due_while_user_channels_are_off_fails_for_good(
+        self, db_session: AsyncSession, schedule_user: User, ntfy_channel, monkeypatch
+    ):
+        monkeypatch.setattr(get_settings(), "user_notification_channels_enabled", False)
+        outfit = _scheduled_outfit(schedule_user, "casual")
+        db_session.add(outfit)
+        await db_session.flush()
+        notification = Notification(
+            user_id=schedule_user.id,
+            outfit_id=outfit.id,
+            channel="ntfy",
+            status=NotificationStatus.retrying,
+            payload={"occasion": "casual"},
+            attempts=1,
+        )
+        db_session.add(notification)
+        await db_session.commit()
+        post = _fake_post()
+
+        with (
+            patch("app.workers.notifications.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+            patch.object(httpx.AsyncClient, "post", post),
+        ):
+            await retry_failed_notifications({})
+
+        post.assert_not_called()
+        await db_session.refresh(notification)
+        assert notification.status == NotificationStatus.failed
 
     # A database error is charged as an attempt; a lock error happens before anything is sent,
     # so it is not.

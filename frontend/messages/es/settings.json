@@ -115,6 +115,14 @@
     "title": "Ubicación",
     "useMyLocation": "Usar mi ubicación"
   },
+  "prices": {
+    "common": "Más usadas",
+    "currency": "Moneda",
+    "description": "Cómo se muestran los precios de tus prendas. Cambiar la moneda solo cambia el símbolo: los importes no se convierten.",
+    "none": "Ninguna (solo números)",
+    "others": "Otras monedas",
+    "title": "Precios de compra"
+  },
   "recommendations": {
     "avoidRepeatDays": "Evitar repetir prendas durante (días)",
     "defaultOccasion": "Ocasión predeterminada",

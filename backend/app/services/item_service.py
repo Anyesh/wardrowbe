@@ -25,6 +25,7 @@ from app.schemas.item import (
     ItemFilterFields,
     ItemUpdate,
 )
+from app.services.item_search import search_clauses
 from app.utils.errors import Coded
 from app.utils.garment_vocabulary import FABRIC_TYPES
 from app.utils.tag_validation import normalize_tag_edits
@@ -173,15 +174,7 @@ class ItemService:
                 clauses.append(confirmed.is_not(True))
                 clauses.append(ClothingItem.type.in_(FABRIC_TYPES))
         if filters.search:
-            search_term = f"%{filters.search}%"
-            clauses.append(
-                or_(
-                    ClothingItem.name.ilike(search_term),
-                    ClothingItem.brand.ilike(search_term),
-                    ClothingItem.type.ilike(search_term),
-                    ClothingItem.notes.ilike(search_term),
-                )
-            )
+            clauses.extend(search_clauses(filters.search))
 
         return clauses
 
@@ -258,15 +251,18 @@ class ItemService:
         image_hash: str,
         threshold: int = 8,
     ) -> ClothingItem | None:
-        # For exact duplicate detection (same hash)
+        # For exact duplicate detection (same hash). An archived copy that is restored can leave
+        # two items with the hash, and either one answers the question.
         result = await self.db.execute(
-            select(ClothingItem).where(
+            select(ClothingItem)
+            .where(
                 and_(
                     ClothingItem.user_id == user_id,
                     ClothingItem.image_hash == image_hash,
                     ClothingItem.is_archived.is_(False),
                 )
             )
+            .limit(1)
         )
         return result.scalar_one_or_none()
 
@@ -321,6 +317,7 @@ class ItemService:
             notes=item_data.notes,
             purchase_date=item_data.purchase_date,
             purchase_price=item_data.purchase_price,
+            secondhand=item_data.secondhand,
             favorite=item_data.favorite,
         )
 
@@ -331,6 +328,9 @@ class ItemService:
 
     async def update(self, item: ClothingItem, item_data: ItemUpdate) -> ClothingItem:
         update_data = item_data.model_dump(exclude_unset=True)
+        # A NOT NULL flag: null from a client means "no change", not "clear".
+        if update_data.get("secondhand", False) is None:
+            del update_data["secondhand"]
 
         # A null (or empty) tags object means "no change". Clearing one tag is a null
         # *inside* the object; writing None for the whole thing would wipe every tag, the

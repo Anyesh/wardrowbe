@@ -72,3 +72,21 @@ async def test_features_report_scheduled_outfits_from_internal_text_ai(
     response = await client.get("/api/v1/health/features")
     assert response.status_code == 200
     assert response.json()["scheduled_outfits"] is expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("enabled", [True, False])
+@pytest.mark.parametrize(
+    "setting, feature",
+    [
+        ("user_ai_endpoints_enabled", "user_ai_endpoints"),
+        ("user_notification_channels_enabled", "user_notification_channels"),
+    ],
+)
+async def test_features_report_the_user_service_switches(
+    client: AsyncClient, monkeypatch, setting, feature, enabled
+):
+    monkeypatch.setattr(get_settings(), setting, enabled)
+    response = await client.get("/api/v1/health/features")
+    assert response.status_code == 200
+    assert response.json()[feature] is enabled

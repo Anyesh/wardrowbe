@@ -4,12 +4,12 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import {
   enqueueFiles,
   getPendingUploads,
-  markDone,
   markRetryable,
   markTerminal,
   markPendingForRetry,
   dismiss,
   purgeAbandoned,
+  settleUploads,
   requestPersistedStorage,
   getStoragePersisted,
 } from '@/lib/upload-queue'
@@ -72,10 +72,100 @@ describe('enqueueFiles', () => {
   })
 })
 
+describe('enqueueFiles with groups', () => {
+  it('stages the photos of an item under one key, main photo first', async () => {
+    const files = ['a.jpg', 'b.jpg', 'c.jpg'].map((name) => makeFile(name))
+
+    const { staged, unprotected } = await enqueueFiles(files, false, ['g', undefined, 'g'])
+
+    expect(unprotected).toEqual([])
+    expect(staged).toHaveLength(3)
+    const byName = Object.fromEntries((await getPendingUploads()).map((r) => [r.filename, r]))
+    expect(byName['a.jpg']).toMatchObject({ groupKey: 'g', groupIndex: 0 })
+    expect(byName['c.jpg']).toMatchObject({ groupKey: 'g', groupIndex: 1 })
+    expect(byName['b.jpg'].groupKey).toBeUndefined()
+  })
+
+  it('reuses the same item still in the queue instead of staging it twice', async () => {
+    const files = ['a.jpg', 'b.jpg'].map((name) => makeFile(name))
+
+    const first = await enqueueFiles(files, false, ['g1', 'g1'])
+    const again = await enqueueFiles(files, false, ['g2', 'g2'])
+
+    expect([...again.staged].sort()).toEqual([...first.staged].sort())
+    expect(await getPendingUploads()).toHaveLength(2)
+  })
+
+  it('stages none of an item when one of its photos cannot be stored', async () => {
+    const files = ['ok.jpg', 'a.jpg', 'b.jpg'].map((name) => makeFile(name))
+    const put = IDBObjectStore.prototype.put
+    const failing = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, ...rest) {
+      if (value?.filename === 'b.jpg') throw new DOMException('full', 'QuotaExceededError')
+      return put.call(this, value, ...rest)
+    })
+
+    const { staged, unprotected } = await enqueueFiles(files, false, [undefined, 'g', 'g'])
+    failing.mockRestore()
+
+    expect(staged).toHaveLength(1)
+    expect(unprotected.map((f) => f.name)).toEqual(['a.jpg', 'b.jpg'])
+    expect((await getPendingUploads()).map((r) => r.filename)).toEqual(['ok.jpg'])
+  })
+
+  it('never shows a drain only some photos of an item', async () => {
+    const sizes = new Set<number>()
+    let isStaging = true
+    const watch = (async () => {
+      while (isStaging) sizes.add((await getPendingUploads()).length)
+    })()
+
+    await enqueueFiles(['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg'].map((name) => makeFile(name)), false, ['g', 'g', 'g', 'g'])
+    isStaging = false
+    await watch
+
+    sizes.forEach((size) => expect([0, 4]).toContain(size))
+  })
+
+  it('replaces photos still waiting in another arrangement', async () => {
+    const [a, b, c] = ['a.jpg', 'b.jpg', 'c.jpg'].map((name) => makeFile(name))
+    await enqueueFiles([a, c], false)
+    await enqueueFiles([a, b], false, ['g1', 'g1'])
+
+    await enqueueFiles([b, a], false, ['g2', 'g2'])
+
+    const records = await getPendingUploads()
+    expect(records.map((r) => [r.filename, r.groupKey, r.groupIndex]).sort()).toEqual([
+      ['a.jpg', 'g2', 1],
+      ['b.jpg', 'g2', 0],
+      ['c.jpg', undefined, undefined],
+    ])
+  })
+
+  it('does not take a photo of an item for the same photo on its own', async () => {
+    const [a, b] = ['a.jpg', 'b.jpg'].map((name) => makeFile(name))
+    const { staged } = await enqueueFiles([a, b], false, ['g', 'g'])
+
+    const lone = await enqueueFiles([a], false)
+
+    expect(staged).not.toContain(lone.staged[0])
+  })
+
+  it('stages files on a plain HTTP address, where crypto.randomUUID does not exist', async () => {
+    vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) })
+
+    const { staged, unprotected } = await enqueueFiles(['a.jpg', 'b.jpg'].map((name) => makeFile(name)), false)
+
+    vi.unstubAllGlobals()
+    expect(unprotected).toEqual([])
+    expect(new Set(staged).size).toBe(2)
+    staged.forEach((id) => expect(id).toMatch(/^[0-9a-f]{32}$/))
+  })
+})
+
 describe('status transitions', () => {
-  it('markDone deletes the record entirely (blob not kept around)', async () => {
+  it('settleUploads deletes an uploaded record entirely (blob not kept around)', async () => {
     const { staged } = await enqueueFiles([makeFile('a.jpg')], false)
-    await markDone(staged[0])
+    await settleUploads([{ id: staged[0] }])
     expect(await getPendingUploads()).toHaveLength(0)
   })
 

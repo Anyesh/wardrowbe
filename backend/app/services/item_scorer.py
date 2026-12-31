@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import date
 from math import prod
+from random import Random
 from statistics import median
 from uuid import UUID
 
@@ -73,10 +74,25 @@ MIN_ITEMS_FOR_SCORING = 50
 
 SENSITIVITY_SHIFT = 5
 
-# An outfit is unwearable without these, so the prompt must keep candidates for them even
-# when a whole category scores below the TOP_N cut and would otherwise be sliced away.
-ESSENTIAL_ROLES = ("footwear", "bottom")
-MIN_CANDIDATES_PER_ESSENTIAL_ROLE = 4
+# The fewest candidates the prompt keeps for each role, even when the whole category scores below
+# the TOP_N cut. In mild weather most items tie, so without these the cut falls at random and one
+# category (shirts, say) can crowd out the layers and shoes that would make the looks differ.
+MIN_CANDIDATES_PER_ROLE = {
+    "footwear": 8,
+    "bottom": 14,
+    "base_top": 16,
+    "mid_layer": 6,
+    "outer_layer": 7,
+    "full_body": 6,
+    "suit": 2,
+}
+LAYERS_OUT_OF_PLACE_WHEN_HOT = ("mid_layer", "outer_layer")
+# Bags and hats finish a look rather than make one, so a few are enough.
+MAX_ACCESSORIES = 4
+# The prompt rules a backpack out for these, yet the model adds one when it is the only bag it sees.
+NO_BACKPACK_OCCASIONS = {"date", "dinner", "formal", "party", "wedding"}
+# Items this close in score suit the day equally well, so their order is drawn anew each time.
+ROTATION_SPREAD = 0.15
 
 TEMP_RANGE_MIN_SWING = 8.0
 REMOVABLE_LAYER_HOT_FLOOR = 0.6
@@ -428,36 +444,55 @@ def _role_of(scored_item: ScoredItem) -> str | None:
 def _ensure_role_diversity(
     scored: list[ScoredItem],
     top_n: int = TOP_N,
-    min_per_role: int = MIN_CANDIDATES_PER_ESSENTIAL_ROLE,
     mandatory_item_ids: set[UUID] | None = None,
+    hot_day: bool = False,
 ) -> list[ScoredItem]:
     if len(scored) <= top_n:
         return scored
 
     mandatory = mandatory_item_ids or set()
-    head = scored[:top_n]
-    tail = scored[top_n:]
-
-    promoted: list[ScoredItem] = []
-    for role in ESSENTIAL_ROLES:
-        missing = min_per_role - sum(1 for s in head if _role_of(s) == role)
-        if missing > 0:
-            promoted.extend([s for s in tail if _role_of(s) == role][:missing])
-
-    if not promoted:
-        return scored
-
-    promoted_ids = {s.item.id for s in promoted}
-    keep = [s for s in head if s.item.id in mandatory]
+    keep = [s for s in scored if s.item.id in mandatory]
+    for role, minimum in MIN_CANDIDATES_PER_ROLE.items():
+        if hot_day and role in LAYERS_OUT_OF_PLACE_WHEN_HOT:
+            continue
+        keep += [s for s in scored if _role_of(s) == role and s.item.id not in mandatory][:minimum]
     keep_ids = {s.item.id for s in keep}
-    # head is already score-ordered, so taking the front of it drops the weakest entries.
-    room = max(top_n - len(keep) - len(promoted), 0)
-    filler = [s for s in head if s.item.id not in keep_ids and s.item.id not in promoted_ids][:room]
+    # scored is already score-ordered, so taking the front of it drops the weakest entries.
+    room = max(top_n - len(keep), 0)
+    filler = [s for s in scored if s.item.id not in keep_ids][:room]
 
-    new_head = keep + filler + promoted
+    new_head = keep + filler
     new_head.sort(key=lambda s: (s.item.id in mandatory, s.score), reverse=True)
     new_head_ids = {s.item.id for s in new_head}
     return new_head + [s for s in scored if s.item.id not in new_head_ids]
+
+
+def _without_unfit_bags(
+    scored: list[ScoredItem], occasion: str, mandatory_item_ids: set[UUID] | None
+) -> list[ScoredItem]:
+    if occasion not in NO_BACKPACK_OCCASIONS:
+        return scored
+    mandatory = mandatory_item_ids or set()
+    return [
+        s
+        for s in scored
+        if s.item.id in mandatory or (s.item.subtype or "").strip().lower() != "backpack"
+    ]
+
+
+def _split_accessories(
+    scored: list[ScoredItem], mandatory_item_ids: set[UUID] | None
+) -> tuple[list[ScoredItem], list[ScoredItem]]:
+    """The garments, and apart from them the best few accessories.
+
+    Weather and formality barely touch a bag, so it would otherwise top the list, and the prompt
+    tells the model to prefer what is near the top.
+    """
+    mandatory = mandatory_item_ids or set()
+    accessories = [s for s in scored if _role_of(s) == "accessory" and s.item.id not in mandatory]
+    ids = {s.item.id for s in accessories}
+    garments = [s for s in scored if s.item.id not in ids]
+    return garments, accessories[:MAX_ACCESSORIES]
 
 
 def _pair_bonus(
@@ -488,9 +523,11 @@ def score_items(
     good_pairs: dict[UUID, list[UUID]],
     recently_worn_dates: dict[UUID, date],
     mandatory_item_ids: set[UUID] | None = None,
+    rotation: Random | None = None,
 ) -> list[ScoredItem]:
     if len(items) < MIN_ITEMS_FOR_SCORING:
         scored = [ScoredItem(item=item) for item in items]
+        scored = _without_unfit_bags(scored, occasion, mandatory_item_ids)
         return _sort_mandatory_first(scored, mandatory_item_ids)
 
     avoid_days = DEFAULT_AVOID_REPEAT_DAYS
@@ -517,6 +554,8 @@ def score_items(
         us = _usage_score(item, median_wear) if use_underused else 1.0
 
         total = ws * fs * ss * rs * ps * us
+        if rotation:
+            total *= 1 + rotation.uniform(-ROTATION_SPREAD, ROTATION_SPREAD)
 
         scored.append(
             ScoredItem(
@@ -541,5 +580,14 @@ def score_items(
 
     scored.sort(key=lambda s: s.score, reverse=True)
     scored = _sort_mandatory_first(scored, mandatory_item_ids)
-    scored = _ensure_role_diversity(scored, TOP_N, mandatory_item_ids=mandatory_item_ids)
-    return scored[:TOP_N]
+    scored = _without_unfit_bags(scored, occasion, mandatory_item_ids)
+    garments, accessories = _split_accessories(scored, mandatory_item_ids)
+    # The accessories' places are set aside first, or a large wardrobe would leave them none.
+    room = TOP_N - len(accessories)
+    garments = _ensure_role_diversity(
+        garments,
+        room,
+        mandatory_item_ids=mandatory_item_ids,
+        hot_day=stays_above_hot_threshold(weather, preferences),
+    )
+    return garments[:room] + accessories

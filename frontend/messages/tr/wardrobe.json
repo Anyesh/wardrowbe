@@ -7,8 +7,8 @@
     "brandInputPlaceholder": "ör. Mavi",
     "brandPlaceholder": "Marka",
     "bulk": {
-      "allFailed": "{count, plural, one {Parça yüklenemedi} other {# parçanın hiçbiri yüklenemedi}}",
-      "allSuccess": "{count, plural, one {# parça başarıyla yüklendi} other {# parça başarıyla yüklendi}}",
+      "allFailed": "{count, plural, one {Fotoğraf yüklenemedi} other {# fotoğrafın hiçbiri yüklenemedi}}",
+      "allSuccess": "{count, plural, one {# fotoğraf başarıyla yüklendi} other {# fotoğraf başarıyla yüklendi}}",
       "clearAll": "Tümünü Temizle",
       "discardConfirm": {
         "discard": "Sil",
@@ -18,17 +18,31 @@
         "title": "Seçili görseller silinsin mi?"
       },
       "hint": "Tüm parçalar yapay zekâ tarafından otomatik etiketlenecek. Ayrıntıları sonra düzenleyebilirsin.",
-      "imageCount": "{count, plural, one {# görsel seçili} other {# görsel seçili}}",
       "partial": "{success} yüklendi, {failed} başarısız",
       "queued": "{count, plural, one {# fotoğraf yüklenmek için sırada} other {# fotoğraf yüklenmek için sırada}}",
-      "removeImage": "{name} görselini kaldır",
-      "resultFailed": "{count, plural, one {# parça başarısız} other {# parça başarısız}}",
-      "resultSuccess": "{total} parçadan {success} tanesi başarıyla yüklendi",
+      "resultFailed": "{count, plural, one {# fotoğraf başarısız} other {# fotoğraf başarısız}}",
+      "resultSuccess": "{total} fotoğraftan {success} tanesi başarıyla yüklendi",
       "skipAi": "Yapay zekâ analizini atla (geçici değerlerle ekle, ayrıntıları sonra düzenle)",
       "uploadButton": "{count, plural, one {# Parça Yükle} other {# Parça Yükle}}",
       "uploadError": "Parçalar yüklenemedi. Lütfen tekrar dene.",
       "uploadMore": "Daha Fazla Yükle",
-      "uploadingCount": "{count, plural, one {# parça yükleniyor...} other {# parça yükleniyor...}}"
+      "uploadingCount": "{count, plural, one {# parça yükleniyor...} other {# parça yükleniyor...}}",
+      "groups": {
+        "summary": "{photos, plural, one {# fotoğraf} other {# fotoğraf}} · {items, plural, one {# parça} other {# parça}}",
+        "suggest": "Yapay zekâ ile grupla",
+        "suggesting": "Fotoğraflar karşılaştırılıyor...",
+        "hint": "Aynı parçanın fotoğraflarına dokun, sonra birleştir. İlk fotoğraf ana fotoğraf olur.",
+        "grouped": "Fotoğraflar {count, plural, one {# parçaya} other {# parçaya}} ayrıldı. Yüklemeden önce grupları kontrol et.",
+        "noneFound": "Aynı parçaya ait fotoğraf bulunamadı. Yine de kendin birleştirebilirsin.",
+        "itemLabel": "Parça {number}, {count, plural, one {# fotoğraf} other {# fotoğraf}}",
+        "mainPhoto": "Ana",
+        "selected": "{count, plural, one {# fotoğraf seçili} other {# fotoğraf seçili}}",
+        "merge": "Aynı parça",
+        "separate": "Ayır",
+        "setMain": "Ana fotoğraf yap",
+        "remove": "Kaldır",
+        "tooMany": "Bir parçada en fazla {limit} fotoğraf olabilir."
+      }
     },
     "bulkUpload": "Toplu Yükleme",
     "dropzone": "Görseli sürükleyip bırak ya da seçmek için dokun",
@@ -247,6 +261,8 @@
       "logEarlierWear": "Daha önceki bir tarihte giyildi olarak kaydet"
     },
     "brand": "Marka",
+    "invalidDate": "Tarihin tamamını gir ya da alanı boşalt.",
+    "invalidPrice": "Sıfır veya daha büyük, en fazla iki ondalık basamaklı bir fiyat gir.",
     "name": "Ad",
     "neverSuggest": {
       "error": "Bu ayar güncellenemedi",
@@ -263,12 +279,15 @@
       "washIntervalDefault": "Varsayılan: {count}"
     },
     "primaryColor": "Ana Renk",
+    "purchaseDate": "Satın alma tarihi",
+    "purchasePrice": "Satın alma fiyatı",
     "replaceAnalysis": {
       "alreadyQueued": "Bu parça zaten analiz ediliyor, bu yüzden hiçbir şey değiştirilmedi. Bitince tekrar dene.",
       "confirm": "Yeniden analiz et ve değiştir",
       "description": "Yapay zekâ fotoğrafa yeniden bakar ve önceki tahminlerinin yerine yenilerini koyar. Kendi düzenlediğin etiketler korunur. Eski sürümlerdeki bazı düzenlemeler kaydedilmediği için onlar da değişebilir.",
       "title": "Yeniden analiz edip yapay zekâ etiketleri değiştirilsin mi?"
     },
+    "secondhand": "İkinci el / vintage",
     "subtype": "Alt tür",
     "tagsEditor": {
       "fit": "Kesim",
@@ -330,6 +349,9 @@
       "needsWashing": "Yıkanması gerekiyor",
       "never": "Hiç",
       "primaryImage": "Ana görsel",
+      "purchasePrice": "Ödenen: {price}",
+      "purchasedOn": "Satın alma: {date}",
+      "secondhand": "İkinci el / vintage",
       "timeline": "{count, plural, one {Zaman çizelgesi (# olay)} other {Zaman çizelgesi (# olay)}}",
       "today": "Bugün",
       "totalWears": "Toplam giyim",
@@ -398,9 +420,11 @@
     "failure": {
       "tooLarge": "{name} {limit} MB'tan büyük",
       "tooLargeForServer": "{name} sunucunun kabul edemeyeceği kadar büyük",
+      "groupTooLarge": "{name} yüklenmedi, çünkü parçanın fotoğrafları birlikte çok büyük. Parça başına daha az fotoğrafla dene.",
       "unsupportedFormat": "{name} desteklenen bir biçimde değil (JPEG, PNG, WebP ya da HEIC)",
       "duplicate": "{name} zaten gardırobunda",
-      "generic": "{name} yüklenemedi"
+      "generic": "{name} yüklenemedi",
+      "mainPhotoDuplicate": "{name} yüklenmedi, çünkü parçanın ana fotoğrafı zaten gardırobunda"
     }
   },
   "wearCount": "{count, plural, one {Bir kez giyildi} other {# kez giyildi}}",

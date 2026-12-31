@@ -7,8 +7,8 @@
     "brandInputPlaceholder": "p. ej., Zara",
     "brandPlaceholder": "Marca",
     "bulk": {
-      "allFailed": "No se ha podido subir {count, plural, one {# prenda} other {ninguna de las # prendas}}",
-      "allSuccess": "{count, plural, one {# prenda subida correctamente} other {# prendas subidas correctamente}}",
+      "allFailed": "No se ha podido subir {count, plural, one {# foto} other {ninguna de las # fotos}}",
+      "allSuccess": "{count, plural, one {# foto subida correctamente} other {# fotos subidas correctamente}}",
       "clearAll": "Quitar todas",
       "discardConfirm": {
         "discard": "Descartar",
@@ -18,17 +18,31 @@
         "title": "¿Descartar las imágenes seleccionadas?"
       },
       "hint": "La IA etiquetará todas las prendas. Podrás editar los detalles después.",
-      "imageCount": "{count, plural, one {# imagen seleccionada} other {# imágenes seleccionadas}}",
       "partial": "{success} subidas, {failed} fallidas",
       "queued": "{count, plural, one {# foto en cola para subir} other {# fotos en cola para subir}}",
-      "removeImage": "Quitar {name}",
-      "resultFailed": "{count, plural, one {# prenda ha fallado} other {# prendas han fallado}}",
+      "resultFailed": "{count, plural, one {# foto ha fallado} other {# fotos han fallado}}",
       "resultSuccess": "{success} de {total} subidas correctamente",
       "skipAi": "Omitir el análisis de la IA (se añaden con valores provisionales; edita los detalles después)",
       "uploadButton": "Subir {count, plural, one {# prenda} other {# prendas}}",
       "uploadError": "No se han podido subir las prendas. Inténtalo de nuevo.",
       "uploadMore": "Subir más",
-      "uploadingCount": "{count, plural, one {Subiendo # prenda…} other {Subiendo # prendas…}}"
+      "uploadingCount": "{count, plural, one {Subiendo # prenda…} other {Subiendo # prendas…}}",
+      "groups": {
+        "summary": "{photos, plural, one {# foto} other {# fotos}} · {items, plural, one {# prenda} other {# prendas}}",
+        "suggest": "Agrupar con IA",
+        "suggesting": "Comparando fotos…",
+        "hint": "Toca las fotos de la misma prenda y luego únelas. La primera foto será la principal.",
+        "grouped": "Fotos repartidas en {count, plural, one {# prenda} other {# prendas}}. Revisa los grupos antes de subirlas.",
+        "noneFound": "No se han encontrado fotos de la misma prenda. Aun así, puedes unirlas tú.",
+        "itemLabel": "Prenda {number}, {count, plural, one {# foto} other {# fotos}}",
+        "mainPhoto": "Principal",
+        "selected": "{count, plural, one {# foto seleccionada} other {# fotos seleccionadas}}",
+        "merge": "Misma prenda",
+        "separate": "Separar",
+        "setMain": "Usar como principal",
+        "remove": "Quitar",
+        "tooMany": "Una prenda puede tener hasta {limit} fotos."
+      }
     },
     "bulkUpload": "Subida múltiple",
     "dropzone": "Arrastra una imagen o toca para elegirla",
@@ -247,6 +261,8 @@
       "logEarlierWear": "Registrar un uso en una fecha anterior"
     },
     "brand": "Marca",
+    "invalidDate": "Introduce la fecha completa o bórrala.",
+    "invalidPrice": "Introduce un precio igual o superior a cero, con dos decimales como máximo.",
     "name": "Nombre",
     "neverSuggest": {
       "error": "No se ha podido cambiar este ajuste",
@@ -263,12 +279,15 @@
       "washIntervalDefault": "Predeterminado: {count}"
     },
     "primaryColor": "Color principal",
+    "purchaseDate": "Fecha de compra",
+    "purchasePrice": "Precio de compra",
     "replaceAnalysis": {
       "alreadyQueued": "Esta prenda ya se está analizando, así que no se ha sustituido nada. Vuelve a intentarlo cuando termine.",
       "confirm": "Volver a analizar y sustituir",
       "description": "La IA vuelve a mirar las fotos de la prenda y sustituye lo que adivinó antes. Las etiquetas que has editado tú se conservan. Algunos cambios de versiones antiguas no quedaron registrados y también pueden sustituirse.",
       "title": "¿Volver a analizar y sustituir las etiquetas de la IA?"
     },
+    "secondhand": "Segunda mano / vintage",
     "subtype": "Subtipo",
     "tagsEditor": {
       "fit": "Corte",
@@ -330,6 +349,9 @@
       "needsWashing": "Necesita lavado",
       "never": "Nunca",
       "primaryImage": "Principal",
+      "purchasePrice": "Pagado: {price}",
+      "purchasedOn": "Comprado el {date}",
+      "secondhand": "Segunda mano / vintage",
       "timeline": "{count, plural, one {Cronología (# evento)} other {Cronología (# eventos)}}",
       "today": "Hoy",
       "totalWears": "Usos en total",
@@ -398,9 +420,11 @@
     "failure": {
       "tooLarge": "{name} supera los {limit} MB",
       "tooLargeForServer": "{name} es demasiado grande para que el servidor lo acepte",
+      "groupTooLarge": "{name} no se ha subido porque las fotos de la prenda son demasiado grandes en conjunto. Prueba con menos fotos por prenda.",
       "unsupportedFormat": "{name} no tiene un formato admitido (JPEG, PNG, WebP o HEIC)",
       "duplicate": "{name} ya está en tu armario",
-      "generic": "No se ha podido subir {name}"
+      "generic": "No se ha podido subir {name}",
+      "mainPhotoDuplicate": "{name} no se ha subido porque la foto principal de la prenda ya está en tu armario"
     }
   },
   "wearCount": "{count, plural, one {Usada # vez} other {Usada # veces}}",

@@ -115,6 +115,14 @@
     "title": "Location",
     "useMyLocation": "Use My Location"
   },
+  "prices": {
+    "common": "Common",
+    "currency": "Currency",
+    "description": "How the prices of your items are shown. Changing the currency only changes the symbol: amounts are not converted.",
+    "none": "None (numbers only)",
+    "others": "Other currencies",
+    "title": "Purchase prices"
+  },
   "recommendations": {
     "avoidRepeatDays": "Avoid Repeat Items Within (days)",
     "defaultOccasion": "Default Occasion",
