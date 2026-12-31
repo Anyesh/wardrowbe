@@ -160,18 +160,14 @@ async def test_thumbnail_replacement_keeps_headers_and_body_on_the_same_version(
         patch.setattr(store, "get_response", replace_before_streaming)
         response = await client.get(url, headers=headers)
 
-    assert response.headers["etag"] == first.headers["etag"]
-    assert response.headers["last-modified"] == first.headers["last-modified"]
-    if byte_range:
-        assert response.status_code == 206 and response.content == b"rig"
-        assert response.headers["content-range"] == "bytes 1-3/8"
-        assert response.headers["content-length"] == "3"
-    else:
-        assert response.status_code == 200 and response.content == b"original"
-        assert response.headers["content-length"] == "8"
-    latest = await client.get(url, headers=headers)
-    assert latest.status_code == 200 and latest.content == b"new"
-    assert latest.headers["etag"] != first.headers["etag"]
+    # The file opens after replacement. A stale If-Range must yield the entire new photo.
+    assert response.status_code == 200 and response.content == b"new"
+    assert response.headers["content-length"] == "3"
+    assert "content-range" not in response.headers
+    assert response.headers["etag"] != first.headers["etag"]
+    latest = await client.get(url)
+    assert response.headers["etag"] == latest.headers["etag"]
+    assert response.headers["last-modified"] == latest.headers["last-modified"]
 
 
 async def test_signed_local_images_keep_validators_and_byte_ranges(client, tmp_path, monkeypatch):
@@ -183,6 +179,7 @@ async def test_signed_local_images_keep_validators_and_byte_ranges(client, tmp_p
     url = sign_image_url(key)
     timestamp = datetime(2025, 1, 2, 3, 4, 5, tzinfo=UTC).timestamp()
 
+    assert (await client.get(url)).status_code == 404
     store.write(key, b"wardrobe")
     os.utime(tmp_path / key, (timestamp, timestamp))
     first = await client.get(url)
