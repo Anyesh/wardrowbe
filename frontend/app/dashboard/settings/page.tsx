@@ -19,7 +19,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { usePreferences, useUpdatePreferences, useResetPreferences, useTestAIEndpoint } from '@/lib/hooks/use-preferences';
 import { useUserProfile, useUpdateUserProfile } from '@/lib/hooks/use-user';
-import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { useAiUiEnabled, useUserAiEndpointsEnabled } from '@/lib/hooks/use-features';
 import {
   getNetworkLocationUrl,
   formatReverseGeocodedLocation,
@@ -178,6 +178,8 @@ function StyleSlider({
 export default function SettingsPage() {
   const t = useTranslations('settings');
   const aiUiEnabled = useAiUiEnabled();
+  const userAiEndpointsEnabled = useUserAiEndpointsEnabled();
+  const showAiEndpoints = aiUiEnabled && userAiEndpointsEnabled;
   const tc = useTranslations('common');
   const tConst = useTranslations('constants');
   const te = useTranslations('errors') as unknown as ErrorTranslator;
@@ -555,7 +557,12 @@ export default function SettingsPage() {
 
   const handleSave = async () => {
     try {
-      await updatePreferences.mutateAsync(formData);
+      const { ai_endpoints, ...otherPreferences } = formData;
+      const endpointsEdited = ai_endpoints !== preferences?.ai_endpoints;
+      // The server refuses the whole save when it carries endpoints it has switched off.
+      await updatePreferences.mutateAsync(
+        showAiEndpoints && endpointsEdited ? formData : otherPreferences
+      );
       setHasChanges(false);
     } catch (error) {
       console.error('Failed to save preferences:', error);
@@ -1079,7 +1086,7 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        {aiUiEnabled && (
+        {showAiEndpoints && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

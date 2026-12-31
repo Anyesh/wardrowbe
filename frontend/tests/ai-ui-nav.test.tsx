@@ -70,3 +70,28 @@ describe.each(Object.entries(NAVS))('AI entries in the %s', (_, nav) => {
     expect(hrefs()).not.toContain('/dashboard/suggest')
   })
 })
+
+describe.each([
+  ['desktop sidebar', NAVS['desktop sidebar']],
+  ['mobile sidebar', NAVS['mobile sidebar']],
+])('the notifications entry in the %s', (_, nav) => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('is hidden when the server turns user channels off', async () => {
+    mockFeatures(featuresResponse({ user_notification_channels: false }))
+    renderNav(nav)
+    await waitFor(() => expect(hrefs()).toContain('/dashboard/suggest'))
+    expect(hrefs()).not.toContain('/dashboard/notifications')
+    expect(hrefs()).toContain('/dashboard/settings')
+  })
+
+  it.each([
+    ['the server leaves them on', () => featuresResponse({ user_notification_channels: true })],
+    ['the server does not send the flag', () => featuresResponse({})],
+    ['the features call fails', () => new Response('boom', { status: 500 })],
+  ])('is shown when %s', async (_case, response) => {
+    mockFeatures(response())
+    renderNav(nav)
+    await waitFor(() => expect(hrefs()).toContain('/dashboard/notifications'))
+  })
+})

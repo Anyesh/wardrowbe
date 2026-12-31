@@ -370,7 +370,8 @@ class AIService:
 
         Args:
             endpoints: List of endpoint configs from user preferences.
-                      If None or empty, uses default from settings.
+                      If None, empty or switched off by the operator
+                      (user_ai_endpoints_enabled), uses default from settings.
 
         Raises:
             AIDisabledError: backstop when internal AI is disabled; call sites
@@ -385,7 +386,7 @@ class AIService:
         # Build endpoint list
         self._endpoints: list[AIEndpointConfig] = []
 
-        if endpoints:
+        if endpoints and self.settings.user_ai_endpoints_enabled:
             for ep in endpoints:
                 if ep.get("enabled", True):
                     self._endpoints.append(
@@ -398,6 +399,7 @@ class AIService:
                             api_key=endpoint_api_key(ep, self.api_key),
                         )
                     )
+            logger.info("Using %d custom AI endpoints", len(self._endpoints))
 
         # Always add default endpoint as fallback (even if user has custom endpoints)
         # This ensures we can fall back to in-house Ollama if user endpoints are unreachable

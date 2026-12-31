@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { X, Home, Shirt, Sparkles, Layers, LayoutGrid, History, BarChart3, Brain, Settings, Users, Bell, HeartHandshake } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { isAiRoute } from '@/lib/ai-routes';
-import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { useRouteEnabled } from '@/lib/hooks/use-route-enabled';
 import { useTranslations } from 'next-intl';
 
 interface MobileSidebarProps {
@@ -17,7 +16,7 @@ interface MobileSidebarProps {
 export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
   const pathname = usePathname();
   const t = useTranslations('nav');
-  const aiUiEnabled = useAiUiEnabled();
+  const routeEnabled = useRouteEnabled();
 
   const navigation = [
     { name: t('dashboard'), href: '/dashboard', icon: Home },
@@ -29,13 +28,13 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
     { name: t('familyFeed'), href: '/dashboard/family/feed', icon: HeartHandshake },
     { name: t('analytics'), href: '/dashboard/analytics', icon: BarChart3 },
     { name: t('aiLearning'), href: '/dashboard/learning', icon: Brain },
-  ].filter((item) => aiUiEnabled || !isAiRoute(item.href));
+  ].filter((item) => routeEnabled(item.href));
 
   const secondaryNavigation = [
     { name: t('family'), href: '/dashboard/family', icon: Users },
     { name: t('notifications'), href: '/dashboard/notifications', icon: Bell },
     { name: t('settings'), href: '/dashboard/settings', icon: Settings },
-  ];
+  ].filter((item) => routeEnabled(item.href));
 
   // Close on escape key
   useEffect(() => {

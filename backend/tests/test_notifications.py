@@ -14,7 +14,7 @@ from httpx import AsyncClient
 from sqlalchemy import JSON, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.models.item import ClothingItem
 from app.models.notification import Notification, NotificationSettings, NotificationStatus
 from app.models.outfit import Outfit, OutfitSource, OutfitStatus
@@ -1403,3 +1403,95 @@ class TestDispatcherDelivery:
         assert result.status == NotificationStatus.sent
         assert tuple(stored) == kept
         assert (outfit.status, outfit.sent_at) == kept
+
+
+class TestUserChannelsSwitch:
+    TOKEN = "ExponentPushToken[abc]"
+
+    @pytest_asyncio.fixture
+    async def channel(self, db_session: AsyncSession, test_user) -> NotificationSettings:
+        channel = NotificationSettings(
+            user_id=test_user.id,
+            channel="ntfy",
+            enabled=True,
+            priority=1,
+            config={"server": "https://ntfy.sh", "topic": "mine"},
+        )
+        db_session.add(channel)
+        await db_session.commit()
+        return channel
+
+    @pytest.fixture
+    def switched_off(self, monkeypatch):
+        monkeypatch.setattr(get_settings(), "user_notification_channels_enabled", False)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("method", "path", "body"),
+        [
+            pytest.param(
+                "POST",
+                "/settings",
+                {"channel": "email", "config": {"address": "a@example.com"}},
+                id="create",
+            ),
+            pytest.param("PATCH", "/settings/{id}", {"enabled": False}, id="edit"),
+            pytest.param("POST", "/settings/{id}/test", None, id="test"),
+            pytest.param("POST", "/push-token", {"push_token": TOKEN}, id="push-token"),
+        ],
+    )
+    async def test_changing_or_testing_a_channel_is_refused(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_user,
+        auth_headers,
+        channel,
+        switched_off,
+        method,
+        path,
+        body,
+    ):
+        with patch.object(httpx.AsyncClient, "post", AsyncMock()) as post:
+            response = await client.request(
+                method,
+                f"/api/v1/notifications{path.format(id=channel.id)}",
+                json=body,
+                headers=auth_headers,
+            )
+        assert response.status_code == 403
+        assert response.json()["error_code"] == "NOTIFICATION_CHANNELS_DISABLED"
+        post.assert_not_called()
+        stored = await db_session.scalars(
+            select(NotificationSettings)
+            .where(NotificationSettings.user_id == test_user.id)
+            .execution_options(populate_existing=True)
+        )
+        assert [(row.channel, row.enabled) for row in stored] == [("ntfy", True)]
+
+    @pytest.mark.asyncio
+    async def test_saved_channels_can_still_be_read_and_deleted(
+        self, client: AsyncClient, test_user, auth_headers, channel, switched_off
+    ):
+        url = "/api/v1/notifications/settings"
+        listed = await client.get(url, headers=auth_headers)
+        assert [row["id"] for row in listed.json()] == [str(channel.id)]
+        assert (await client.get(f"{url}/{channel.id}", headers=auth_headers)).status_code == 200
+        assert (await client.delete(f"{url}/{channel.id}", headers=auth_headers)).status_code == 200
+        assert (await client.get(url, headers=auth_headers)).json() == []
+
+    @pytest.mark.asyncio
+    async def test_the_dispatcher_sends_again_once_switched_back_on(
+        self, db_session: AsyncSession, test_user, channel, monkeypatch
+    ):
+        message = NotificationMessage(title="t", body="b", url="https://example.com")
+        request = httpx.Request("POST", "https://ntfy.sh/mine")
+        sent = httpx.Response(200, json={"id": "m"}, request=request)
+        with patch.object(httpx.AsyncClient, "post", AsyncMock(return_value=sent)) as post:
+            monkeypatch.setattr(get_settings(), "user_notification_channels_enabled", False)
+            assert await NotificationDispatcher(db_session).deliver(test_user.id, message) == []
+            post.assert_not_called()
+
+            monkeypatch.setattr(get_settings(), "user_notification_channels_enabled", True)
+            [result] = await NotificationDispatcher(db_session).deliver(test_user.id, message)
+        assert result.status == NotificationStatus.sent

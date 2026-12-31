@@ -43,7 +43,11 @@ import { toast } from 'sonner';
 import { formatShortDate } from '@/lib/utils';
 import { findNextSchedule } from '@/lib/schedules';
 import { useUserTimezone } from '@/lib/hooks/use-user';
-import { useAiUiEnabled, useScheduledOutfitsEnabled } from '@/lib/hooks/use-features';
+import {
+  useAiUiEnabled,
+  useScheduledOutfitsEnabled,
+  useUserNotificationChannelsEnabled,
+} from '@/lib/hooks/use-features';
 
 function WeatherCard() {
   const { data: weather, isLoading, isError } = useWeather();
@@ -623,6 +627,8 @@ export default function DashboardPage() {
   const { data: session } = useSession();
   const t = useTranslations('dashboard');
   const scheduledOutfits = useScheduledOutfitsEnabled();
+  const userChannels = useUserNotificationChannelsEnabled();
+  const nextScheduledOff = scheduledOutfits === false || userChannels === false;
 
   return (
     <div className="space-y-6">
@@ -636,16 +642,16 @@ export default function DashboardPage() {
       </div>
 
       {/* Top row - Weather + Pending + Next Scheduled */}
-      <div className={`grid gap-4 md:grid-cols-2 ${scheduledOutfits === false ? '' : 'lg:grid-cols-3'}`}>
+      <div className={`grid gap-4 md:grid-cols-2 ${nextScheduledOff ? '' : 'lg:grid-cols-3'}`}>
         <WeatherCard />
         <PendingOutfitsCard />
-        {scheduledOutfits && <NextScheduledCard />}
+        {scheduledOutfits && userChannels && <NextScheduledCard />}
       </div>
 
       {/* Second row - Weekly Summary + Notification Status */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className={`grid gap-4 ${userChannels === false ? '' : 'md:grid-cols-2'}`}>
         <WeeklySummaryCard />
-        <NotificationStatusCard />
+        {userChannels && <NotificationStatusCard />}
       </div>
 
       {/* Third row - Quick Actions + Insights */}

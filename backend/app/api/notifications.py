@@ -50,6 +50,15 @@ def _config_http_error(failure: ChannelConfigFailure) -> CodedHTTPException:
     return http_error(400, failure.cause, "INVALID_CHANNEL_CONFIG")
 
 
+def _require_user_channels() -> None:
+    if not get_settings().user_notification_channels_enabled:
+        raise CodedHTTPException(
+            403,
+            "NOTIFICATION_CHANNELS_DISABLED",
+            "Notification channels are turned off on this server",
+        )
+
+
 def _setting_not_found() -> CodedHTTPException:
     return CodedHTTPException(404, "CHANNEL_NOT_FOUND", "Setting not found")
 
@@ -94,6 +103,7 @@ async def create_notification_setting(
     current_user: Annotated[User, Depends(get_current_user)],
     db: DbSession,
 ):
+    _require_user_channels()
     if failure := channel_config_failure(data.channel, data.config):
         raise _config_http_error(failure)
 
@@ -132,6 +142,7 @@ async def update_notification_setting(
     current_user: Annotated[User, Depends(get_current_user)],
     db: DbSession,
 ):
+    _require_user_channels()
     service = NotificationService(db)
 
     # If config is being updated, validate it against the channel type
@@ -176,6 +187,7 @@ async def test_notification_setting(
     current_user: Annotated[User, Depends(get_current_user)],
     db: DbSession,
 ):
+    _require_user_channels()
     service = NotificationService(db)
     setting = await service.get_setting_by_id(setting_id, current_user.id)
     if not setting:
@@ -201,6 +213,7 @@ async def register_push_token(
     current_user: Annotated[User, Depends(get_current_user)],
     db: DbSession,
 ):
+    _require_user_channels()
     try:
         ExpoPushConfig(push_token=data.push_token)
     except ValidationError:
