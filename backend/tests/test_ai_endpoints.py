@@ -3,7 +3,9 @@ from unittest.mock import patch
 
 import httpx
 import pytest
+import pytest_asyncio
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
@@ -330,3 +332,125 @@ class TestPreferencesApi:
                 headers=auth_headers,
             )
         assert get.await_args.kwargs["headers"] == {}
+
+
+class TestUserEndpointsSwitch:
+    STORED = [{"id": "ep1", "name": "vllm", "url": VLLM, "text_model": "own", "api_key": "secret"}]
+
+    @pytest.fixture
+    def switched_off(self, monkeypatch):
+        monkeypatch.setattr(get_settings(), "user_ai_endpoints_enabled", False)
+
+    @pytest_asyncio.fixture
+    async def stored(self, db_session: AsyncSession, test_user):
+        db_session.add(UserPreference(user_id=test_user.id, ai_endpoints=self.STORED))
+        await db_session.commit()
+
+    async def _stored_endpoints(self, db_session: AsyncSession, user_id) -> list[dict]:
+        return await db_session.scalar(
+            select(UserPreference.ai_endpoints).where(UserPreference.user_id == user_id)
+        )
+
+    @pytest.mark.asyncio
+    async def test_only_the_server_endpoint_is_called_while_off(self, switched_off, monkeypatch):
+        monkeypatch.setattr(get_settings(), "ai_base_url", "http://operator/v1")
+        service = AIService(endpoints=self.STORED)
+        assert [ep.name for ep in service._endpoints] == ["default"]
+        with patch("httpx.AsyncClient.post", autospec=True, return_value=_ok()) as post:
+            await service.generate_text("suggest an outfit")
+        assert [call.args[1] for call in post.await_args_list] == [
+            "http://operator/v1/chat/completions"
+        ]
+
+    def test_stored_endpoints_are_used_again_once_switched_back_on(self, monkeypatch):
+        monkeypatch.setattr(get_settings(), "user_ai_endpoints_enabled", False)
+        AIService(endpoints=self.STORED)
+        monkeypatch.setattr(get_settings(), "user_ai_endpoints_enabled", True)
+        assert AIService(endpoints=self.STORED)._endpoints[0].url == VLLM
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "endpoints",
+        [
+            pytest.param([{"name": "new", "url": "http://new/v1"}], id="replace"),
+            pytest.param([], id="clear"),
+            pytest.param(None, id="null"),
+        ],
+    )
+    async def test_saving_endpoints_is_refused_and_changes_nothing(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_user,
+        auth_headers,
+        stored,
+        switched_off,
+        endpoints,
+    ):
+        response = await client.patch(
+            "/api/v1/users/me/preferences",
+            json={"ai_endpoints": endpoints, "variety_level": "high"},
+            headers=auth_headers,
+        )
+        assert response.status_code == 403
+        assert response.json()["error_code"] == "USER_AI_ENDPOINTS_DISABLED"
+        preferences = await db_session.get(UserPreference, test_user.id, populate_existing=True)
+        assert preferences.ai_endpoints == self.STORED
+        assert preferences.variety_level != "high"
+
+    @pytest.mark.asyncio
+    async def test_other_preferences_still_save_and_keep_the_stored_endpoints(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_user,
+        auth_headers,
+        stored,
+        switched_off,
+    ):
+        response = await client.patch(
+            "/api/v1/users/me/preferences",
+            json={"variety_level": "high"},
+            headers=auth_headers,
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["variety_level"] == "high"
+        assert await self._stored_endpoints(db_session, test_user.id) == self.STORED
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("enabled", [True, False])
+    async def test_reset_clears_the_stored_endpoints_only_while_people_can_see_them(
+        self,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        test_user,
+        auth_headers,
+        monkeypatch,
+        enabled,
+    ):
+        monkeypatch.setattr(get_settings(), "user_ai_endpoints_enabled", enabled)
+        db_session.add(
+            UserPreference(
+                user_id=test_user.id, ai_endpoints=self.STORED, color_favorites=["black"]
+            )
+        )
+        await db_session.commit()
+        response = await client.post("/api/v1/users/me/preferences/reset", headers=auth_headers)
+        assert response.status_code == 200, response.text
+        assert response.json()["color_favorites"] == []
+        kept = await self._stored_endpoints(db_session, test_user.id)
+        assert kept == ([] if enabled else self.STORED)
+
+    @pytest.mark.asyncio
+    async def test_the_connection_test_is_refused_without_a_request(
+        self, client: AsyncClient, test_user, auth_headers, switched_off
+    ):
+        with patch("httpx.AsyncClient.get", autospec=True) as get:
+            response = await client.post(
+                "/api/v1/users/me/preferences/test-ai-endpoint",
+                json={"url": VLLM},
+                headers=auth_headers,
+            )
+        assert response.status_code == 403
+        assert response.json()["error_code"] == "USER_AI_ENDPOINTS_DISABLED"
+        get.assert_not_called()

@@ -13,6 +13,8 @@ interface Features {
   max_bulk_upload_count?: number;
   ai_ui_enabled?: boolean;
   scheduled_outfits?: boolean;
+  user_ai_endpoints?: boolean;
+  user_notification_channels?: boolean;
 }
 
 // An upload waits on this request before its first chunk, so a server that never answers
@@ -45,22 +47,38 @@ export function useFeatures() {
   return useQuery({ ...featuresQuery, enabled: status !== 'loading' });
 }
 
-// undefined until the features call answers, so a disabled install never flashes AI UI.
-// A first call that fails, or a backend too old to send the flag, counts as on, so a
-// default install never loses AI UI to a features outage; a failed refetch keeps the
+type FeatureFlag =
+  | 'ai_ui_enabled'
+  | 'scheduled_outfits'
+  | 'user_ai_endpoints'
+  | 'user_notification_channels';
+
+// undefined until the features call answers, so a disabled install never flashes the UI
+// it turned off. A first call that fails, or a backend too old to send the flag, counts as
+// on, so a default install never loses UI to a features outage; a failed refetch keeps the
 // last answer.
-export function useAiUiEnabled(): boolean | undefined {
+function useFeatureFlag(flag: FeatureFlag): boolean | undefined {
   const { data, isError } = useFeatures();
-  if (data) return data.ai_ui_enabled !== false;
+  if (data) return data[flag] !== false;
   return isError ? true : undefined;
 }
 
+export function useAiUiEnabled(): boolean | undefined {
+  return useFeatureFlag('ai_ui_enabled');
+}
+
 // Scheduled outfits come from the internal text model, whatever AI_UI_ENABLED says, so the
-// worker skips every schedule when it is off. Unknown and failed answers read as useAiUiEnabled's.
+// worker skips every schedule when it is off.
 export function useScheduledOutfitsEnabled(): boolean | undefined {
-  const { data, isError } = useFeatures();
-  if (data) return data.scheduled_outfits !== false;
-  return isError ? true : undefined;
+  return useFeatureFlag('scheduled_outfits');
+}
+
+export function useUserAiEndpointsEnabled(): boolean | undefined {
+  return useFeatureFlag('user_ai_endpoints');
+}
+
+export function useUserNotificationChannelsEnabled(): boolean | undefined {
+  return useFeatureFlag('user_notification_channels');
 }
 
 // null means "unknown": callers fall back to learning the limit from the

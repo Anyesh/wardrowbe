@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.config import get_settings
 from app.models.preference import UserPreference
 from app.schemas.preference import PreferenceUpdate, StyleProfile
 from app.utils.ai_endpoints import merge_endpoints
@@ -36,8 +37,11 @@ class PreferenceService:
         preferences = await self.get_preferences(user_id)
         if preferences:
             return preferences
+        return await self._create_default_preferences(user_id)
 
-        # Create default preferences
+    async def _create_default_preferences(
+        self, user_id: uuid.UUID, ai_endpoints: list[dict] | None = None
+    ) -> UserPreference:
         preferences = UserPreference(
             user_id=user_id,
             color_favorites=[],
@@ -54,6 +58,7 @@ class PreferenceService:
             variety_level=DEFAULT_VARIETY_LEVEL,
             excluded_item_ids=[],
             excluded_combinations=[],
+            ai_endpoints=ai_endpoints or [],
         )
         self.db.add(preferences)
         await self.db.commit()
@@ -124,11 +129,16 @@ class PreferenceService:
 
     async def reset_preferences(self, user_id: uuid.UUID) -> UserPreference:
         preferences = await self.get_preferences(user_id)
+        hidden_endpoints = None
         if preferences:
+            # Settings hides the endpoints while they are switched off, and their keys cannot be
+            # read back, so a reset must not delete what the user cannot see.
+            if not get_settings().user_ai_endpoints_enabled:
+                hidden_endpoints = preferences.ai_endpoints
             await self.db.delete(preferences)
-            await self.db.commit()
+            await self.db.flush()
 
-        return await self.get_or_create_preferences(user_id)
+        return await self._create_default_preferences(user_id, ai_endpoints=hidden_endpoints)
 
     async def add_excluded_item(self, user_id: uuid.UUID, item_id: uuid.UUID) -> UserPreference:
         preferences = await self.get_or_create_preferences(user_id)

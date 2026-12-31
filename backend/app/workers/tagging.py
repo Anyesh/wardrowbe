@@ -333,9 +333,6 @@ async def tag_item_image(
             prefs = pref_result.scalar_one_or_none()
             if prefs and prefs.ai_endpoints:
                 ai_endpoints = prefs.ai_endpoints
-                logger.info(
-                    f"Using {len(ai_endpoints)} custom AI endpoints for user {item.user_id}"
-                )
 
             await db.commit()
         finally:
