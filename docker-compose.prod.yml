@@ -36,6 +36,8 @@ x-backend-env: &backend-env
   BG_REMOVAL_PROVIDER: ${BG_REMOVAL_PROVIDER:-rembg}
   BG_REMOVAL_MODEL: ${BG_REMOVAL_MODEL:-u2net}
   BG_REMOVAL_URL: ${BG_REMOVAL_URL:-}
+  ITEM_LOOKUP_PROVIDER: ${ITEM_LOOKUP_PROVIDER:-}
+  ITEM_LOOKUP_URL: ${ITEM_LOOKUP_URL:-}
   NTFY_SERVER: ${NTFY_SERVER:-}
   NTFY_TOKEN: ${NTFY_TOKEN:-}
   SMTP_HOST: ${SMTP_HOST:-}
@@ -91,6 +93,7 @@ services:
       - "${OIDC_HOST:-localhost}:${OIDC_HOST_IP:-127.0.0.1}"
     environment:
       <<: *backend-env
+      ITEM_LOOKUP_API_KEY: ${ITEM_LOOKUP_API_KEY:-}
       # OIDC can be set alongside forward-auth; the mobile app signs in only through OIDC
       OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}

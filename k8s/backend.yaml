@@ -106,6 +106,12 @@ spec:
                 secretKeyRef:
                   name: wardrobe-secrets
                   key: oidc-client-secret
+            - name: ITEM_LOOKUP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: wardrobe-secrets
+                  key: item-lookup-api-key
+                  optional: true
           volumeMounts:
             - name: uploads
               mountPath: /data/uploads

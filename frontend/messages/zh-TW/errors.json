@@ -150,5 +150,10 @@
     "title": "載入此頁面失敗"
   },
   "WASH_DATE_IN_FUTURE": "洗滌日期不能晚於今天。",
-  "WORN_DATE_IN_FUTURE": "穿著日期不能晚於今天。"
+  "WORN_DATE_IN_FUTURE": "穿著日期不能晚於今天。",
+  "ITEM_LOOKUP_DISABLED": "此伺服器未設定單品查找。",
+  "ITEM_LOOKUP_FAILED": "搜尋服務沒有回應，請稍後再試。",
+  "FETCH_FAILED": "無法存取該網址。請檢查網址或稍後再試。",
+  "FETCH_REFUSED": "無法使用此網址。必須是公開的 https 網址。",
+  "FETCH_TOO_LARGE": "該網址傳回的內容過大。"
 }

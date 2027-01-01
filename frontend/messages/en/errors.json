@@ -150,5 +150,10 @@
     "title": "Failed to load this page"
   },
   "WASH_DATE_IN_FUTURE": "A wash can't be dated after today.",
-  "WORN_DATE_IN_FUTURE": "A wear can't be dated after today."
+  "WORN_DATE_IN_FUTURE": "A wear can't be dated after today.",
+  "ITEM_LOOKUP_DISABLED": "Item lookup is not set up on this server.",
+  "ITEM_LOOKUP_FAILED": "The search did not answer. Try again later.",
+  "FETCH_FAILED": "The address could not be reached. Check it or try again later.",
+  "FETCH_REFUSED": "This address cannot be used. It must be a public https address.",
+  "FETCH_TOO_LARGE": "What this address sends is too large."
 }

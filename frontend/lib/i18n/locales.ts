@@ -31,6 +31,7 @@ export const NAMESPACES = [
   'onboarding',
   'dashboard',
   'wardrobe',
+  'itemLookup',
   'suggest',
   'history',
   'settings',

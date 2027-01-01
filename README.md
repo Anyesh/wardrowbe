@@ -47,6 +47,7 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 
 - **Photo-based wardrobe** - Upload photos, AI extracts clothing details automatically
 - **Smart recommendations** - Outfits matched to weather, occasion, and your preferences
+- **Item lookup** - Search online for a better photo and the details of an item, and review them before saving (optional, off by default)
 - **Scheduled notifications** - Daily outfit suggestions via ntfy/Mattermost/email
 - **Family support** - Manage wardrobes for household members
 - **Wear tracking** - History, ratings, and outfit feedback
@@ -334,7 +335,7 @@ Upgrading from a release before sign-in identities (the `user_identities` table)
 </details>
 
 <details>
-<summary>Background removal, location and container user</summary>
+<summary>Background removal, item lookup, location and container user</summary>
 
 | Variable | Description | Required |
 |----------|-------------|----------|
@@ -342,6 +343,9 @@ Upgrading from a release before sign-in identities (the `user_identities` table)
 | `BG_REMOVAL_MODEL` | rembg model name (default: `u2net`) | No |
 | `BG_REMOVAL_URL` | URL for HTTP bg removal provider | If http |
 | `BG_REMOVAL_API_KEY` | API key for HTTP bg removal provider | No |
+| `ITEM_LOOKUP_PROVIDER` | Online item lookup: `searxng` or `brave`. Unset, the feature is off | No |
+| `ITEM_LOOKUP_URL` | Address of your SearXNG instance | If searxng |
+| `ITEM_LOOKUP_API_KEY` | Brave Search API key | If brave |
 | `NEXT_PUBLIC_ENABLE_IP_LOCATION_FALLBACK` | Enable IP-based approximate location when browser geolocation is denied/unavailable. Off by default (sends the user's IP to a third party). Set to `true` to enable | No |
 | `NEXT_PUBLIC_NETWORK_LOCATION_URL` | Override the IP geolocation provider (default: `https://ipapi.co/json/`). Only used when the fallback above is enabled | No |
 | `PUID` | Uid the app process runs as (default: 1000 backend/worker, 1001 frontend) | No |
@@ -447,6 +451,33 @@ BG_REMOVAL_API_KEY=          # optional
 ```
 
 If neither is configured, the remove-background button returns a 501 with setup instructions.
+
+</details>
+
+### Item Lookup
+
+Off by default. With a search provider set, an item gets a **Find online** button that searches for matching products. You pick one, choose a photo, and review each field before anything is saved. Your own photo is kept beside the new one, and the link to the product is stored with the item.
+
+<details>
+<summary>Setting up a search provider, and what is sent where</summary>
+
+Use your own [SearXNG](https://docs.searxng.org/) instance, with `json` listed under `search.formats` in its `settings.yml`:
+
+```env
+ITEM_LOOKUP_PROVIDER=searxng
+ITEM_LOOKUP_URL=http://searxng:8080
+```
+
+or the [Brave Search API](https://brave.com/search/api/), which needs a key:
+
+```env
+ITEM_LOOKUP_PROVIDER=brave
+ITEM_LOOKUP_API_KEY=your-key
+```
+
+A search sends the words in the search box to the provider: the brand and name of the item, or its tags when it has no name. The photo is not sent. Your browser loads the preview pictures from the sites in the results.
+
+The server reads the page of the product you pick once, and says that it is Wardrowbe. Many shops refuse that. The search result is then all there is, and you fill in the rest. The server fetches only public `https` addresses and does not use an HTTP proxy, so it needs direct internet access.
 
 </details>
 

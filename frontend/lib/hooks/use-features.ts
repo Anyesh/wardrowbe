@@ -15,6 +15,7 @@ interface Features {
   scheduled_outfits?: boolean;
   user_ai_endpoints?: boolean;
   user_notification_channels?: boolean;
+  item_lookup?: boolean;
 }
 
 // An upload waits on this request before its first chunk, so a server that never answers

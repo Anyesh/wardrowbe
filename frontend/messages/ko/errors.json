@@ -150,5 +150,10 @@
     "title": "페이지를 불러오지 못했어요"
   },
   "WASH_DATE_IN_FUTURE": "세탁 날짜는 오늘 이후일 수 없습니다.",
-  "WORN_DATE_IN_FUTURE": "착용 날짜는 오늘 이후일 수 없습니다."
+  "WORN_DATE_IN_FUTURE": "착용 날짜는 오늘 이후일 수 없습니다.",
+  "ITEM_LOOKUP_DISABLED": "이 서버에는 아이템 검색이 설정되어 있지 않아요.",
+  "ITEM_LOOKUP_FAILED": "검색 서비스가 응답하지 않아요. 나중에 다시 시도하세요.",
+  "FETCH_FAILED": "주소에 연결할 수 없어요. 주소를 확인하거나 나중에 다시 시도하세요.",
+  "FETCH_REFUSED": "이 주소는 사용할 수 없어요. 공개된 https 주소여야 해요.",
+  "FETCH_TOO_LARGE": "이 주소에서 보낸 데이터가 너무 커요."
 }

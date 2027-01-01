@@ -150,5 +150,10 @@
     "title": "加载此页面失败"
   },
   "WASH_DATE_IN_FUTURE": "洗涤日期不能晚于今天。",
-  "WORN_DATE_IN_FUTURE": "穿着日期不能晚于今天。"
+  "WORN_DATE_IN_FUTURE": "穿着日期不能晚于今天。",
+  "ITEM_LOOKUP_DISABLED": "此服务器未设置单品查找。",
+  "ITEM_LOOKUP_FAILED": "搜索服务没有响应，请稍后再试。",
+  "FETCH_FAILED": "无法访问该地址。请检查地址或稍后再试。",
+  "FETCH_REFUSED": "无法使用此地址。必须是公开的 https 地址。",
+  "FETCH_TOO_LARGE": "该地址返回的内容过大。"
 }

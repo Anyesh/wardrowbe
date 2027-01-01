@@ -150,5 +150,10 @@
     "title": "Échec du chargement de cette page"
   },
   "WASH_DATE_IN_FUTURE": "Un lavage ne peut pas être daté après aujourd'hui.",
-  "WORN_DATE_IN_FUTURE": "Un port ne peut pas être daté après aujourd'hui."
+  "WORN_DATE_IN_FUTURE": "Un port ne peut pas être daté après aujourd'hui.",
+  "ITEM_LOOKUP_DISABLED": "La recherche d'articles n'est pas configurée sur ce serveur.",
+  "ITEM_LOOKUP_FAILED": "La recherche n'a pas répondu. Réessayez plus tard.",
+  "FETCH_FAILED": "Impossible de joindre l'adresse. Vérifiez-la ou réessayez plus tard.",
+  "FETCH_REFUSED": "Cette adresse ne peut pas être utilisée. Il faut une adresse https publique.",
+  "FETCH_TOO_LARGE": "Le contenu envoyé par cette adresse est trop volumineux."
 }
