@@ -101,7 +101,8 @@ describe('SplitPhotoDialog', () => {
     expect(parseFloat(screen.getByTestId(`split-box-${drawn + 1}`).style.left)).toBeCloseTo(7)
     expect(api.post).toHaveBeenCalledTimes(1)
     expect(api.post).toHaveBeenCalledWith('/items/item-1/detect-garments')
-    expect(screen.getByRole('button', { name: 'create' })).toBeEnabled()
+    // Adding a second box by hand settles the first one as this item's photo.
+    expect(screen.getByRole('button', { name: drawn > 1 ? 'updateAndCreate' : 'create' })).toBeEnabled()
     if (total === MAX_BOXES) expect(add).toBeDisabled()
   })
 
@@ -136,11 +137,15 @@ describe('SplitPhotoDialog', () => {
     expect(screen.getByRole('button', { name: 'create' })).toBeDisabled()
 
     const add = screen.getByRole('button', { name: 'addBox' })
-    for (let i = 0; i < MAX_BOXES; i++) fireEvent.click(add)
+    fireEvent.click(add)
+    for (let i = 1; i < MAX_BOXES; i++) fireEvent.click(add)
 
     expect(screen.getByTestId(`split-box-${MAX_BOXES}`)).toBeInTheDocument()
     expect(add).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'create' })).toBeEnabled()
+    // The first box was this item's photo and stays so as more are added.
+    expect(screen.getByRole('button', { name: 'updateAndCreate' })).toBeEnabled()
+    expect(screen.getAllByRole('checkbox')[0]).not.toBeChecked()
+    expect(screen.getAllByRole('checkbox')[1]).toBeChecked()
   })
 
   it('moves a box when it is dragged', async () => {
@@ -187,11 +192,58 @@ describe('SplitPhotoDialog', () => {
     expect(onClose).toHaveBeenCalled()
     expect(api.post).toHaveBeenLastCalledWith('/items/item-1/split', {
       boxes: [
-        { left: 0.07, top: 0.07, width: 0.36, height: 0.36 },
-        { left: 0.47, top: 0.47, width: 0.36, height: 0.36 },
+        { left: 0.07, top: 0.07, width: 0.36, height: 0.36, create_new: true },
+        { left: 0.47, top: 0.47, width: 0.36, height: 0.36, create_new: true },
       ],
     })
     expect(toast.success).toHaveBeenCalled()
+  })
+
+  it('only updates the photo of a single box, and leaves the item open', async () => {
+    vi.mocked(api.post)
+      .mockResolvedValueOnce({ garments: [garment(0.1, 0.1)] })
+      .mockResolvedValueOnce({ source_id: 'item-1', item_ids: [] })
+    const { onClose, onDone } = renderDialog()
+    await screen.findByTestId('split-box-1')
+    expect(screen.getByRole('checkbox')).not.toBeChecked()
+    expect(screen.getByText('keepNote')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'updatePhoto' }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(onDone).not.toHaveBeenCalled()
+    expect(api.post).toHaveBeenLastCalledWith('/items/item-1/split', {
+      boxes: [{ left: 0.07, top: 0.07, width: 0.36, height: 0.36, create_new: false }],
+    })
+    expect(toast.success).toHaveBeenCalledWith('photoUpdated')
+  })
+
+  it('makes a new item from a single box when its checkbox is ticked', async () => {
+    vi.mocked(api.post).mockResolvedValueOnce({ garments: [garment(0.1, 0.1)] })
+    renderDialog()
+    await screen.findByTestId('split-box-1')
+
+    fireEvent.click(screen.getByRole('checkbox'))
+
+    expect(screen.getByRole('checkbox')).toBeChecked()
+    expect(screen.getByRole('button', { name: 'create' })).toBeEnabled()
+    expect(screen.getByText('archiveNote')).toBeInTheDocument()
+  })
+
+  it('lets only one box be the photo of the item', async () => {
+    vi.mocked(api.post).mockResolvedValueOnce({ garments: [garment(0.1, 0.1), garment(0.5, 0.5)] })
+    renderDialog()
+    await screen.findByTestId('split-box-2')
+    const [first, second] = screen.getAllByRole('checkbox')
+    expect(first).toBeChecked()
+    expect(second).toBeChecked()
+
+    fireEvent.click(first)
+    fireEvent.click(second)
+
+    expect(first).toBeChecked()
+    expect(second).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'updateAndCreate' })).toBeEnabled()
   })
 
   it.each([
@@ -209,10 +261,10 @@ describe('SplitPhotoDialog', () => {
     const { onClose, onDone } = renderDialog()
     await screen.findByTestId('split-box-1')
 
-    fireEvent.click(screen.getByRole('button', { name: 'create' }))
+    fireEvent.click(screen.getByRole('button', { name: 'updatePhoto' }))
 
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'create' })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'updatePhoto' })).toBeEnabled())
     if (text) {
       expect(toast.error).toHaveBeenCalledTimes(1)
       expect(toast.error).toHaveBeenCalledWith(text)

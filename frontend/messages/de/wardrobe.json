@@ -314,13 +314,13 @@
       "reanalyzeWithAI": "Erneut mit KI analysieren",
       "removeBackground": "Hintergrund entfernen",
       "replaceImage": "Bild ersetzen",
+      "restoreOriginalPhoto": "Originalfoto wiederherstellen",
       "rotateLeft": "Nach links drehen",
       "rotateRight": "Nach rechts drehen",
       "setAsPrimary": "Als Hauptbild festlegen",
       "splitPhoto": "Foto aufteilen",
       "suggestOutfit": "Outfit mit diesem Teil erstellen",
-      "toggleFavorite": "Favorit umschalten",
-      "undoBackgroundRemoval": "Hintergrundentfernung rückgängig machen"
+      "toggleFavorite": "Favorit umschalten"
     },
     "type": "Typ",
     "unrecognizedType": "Die KI hat „{value}“ erkannt, das ist kein unterstützter Typ. Wähle unten den passendsten Typ; „{value}“ kannst du als Untertyp behalten.",
@@ -389,8 +389,10 @@
     "boxLabel": "Kleidungsstück {number}",
     "create": "{count, plural, =0 {Artikel erstellen} one {# Artikel erstellen} other {# Artikel erstellen}}",
     "createFailed": "Das Foto konnte nicht aufgeteilt werden",
+    "createNew": "Neuen Artikel erstellen",
+    "createNewFor": "Neuen Artikel aus Kleidungsstück {number} erstellen",
     "created": "{count, plural, one {# Artikel aus diesem Foto erstellt} other {# Artikel aus diesem Foto erstellt}}",
-    "description": "Findet jedes Kleidungsstück auf diesem Foto und legt daraus je einen eigenen Artikel an.",
+    "description": "Schneide das Foto dieses Artikels zu oder lege für jedes Kleidungsstück einen eigenen Artikel an.",
     "detectFailed": "Die KI konnte dieses Foto nicht ansehen.",
     "detecting": "Kleidungsstücke werden gesucht…",
     "errors": {
@@ -399,11 +401,16 @@
       "visionDisabled": "Die automatische Erkennung von Kleidungsstücken ist ausgeschaltet. Füge für jedes Kleidungsstück einen Rahmen hinzu."
     },
     "hint": "Ziehe einen Rahmen, um ihn zu verschieben, oder eine Ecke, um die Größe zu ändern.",
+    "keepNote": "Kleidungsstück {number} ersetzt nur das Foto dieses Artikels. Name und Details bleiben gleich, und du kannst das Originalfoto wiederherstellen.",
     "noneFound": "Es wurden keine Kleidungsstücke gefunden. Füge einen Rahmen hinzu und ziehe ihn über ein Kleidungsstück.",
     "photoAlt": "Das Foto zum Aufteilen",
+    "photoUpdated": "Foto aktualisiert",
     "removeBox": "Kleidungsstück {number} entfernen",
     "retry": "Erneut versuchen",
-    "title": "Foto aufteilen"
+    "title": "Foto aufteilen",
+    "updateAndCreate": "{count, plural, one {Foto aktualisieren und # Artikel erstellen} other {Foto aktualisieren und # Artikel erstellen}}",
+    "updatePhoto": "Foto aktualisieren",
+    "updatedAndCreated": "{count, plural, one {Foto aktualisiert und # Artikel erstellt} other {Foto aktualisiert und # Artikel erstellt}}"
   },
   "title": "Mein Kleiderschrank",
   "uploadQueue": {

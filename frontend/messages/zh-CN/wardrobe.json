@@ -314,13 +314,13 @@
       "reanalyzeWithAI": "AI 重新分析",
       "removeBackground": "去除背景",
       "replaceImage": "替换图片",
+      "restoreOriginalPhoto": "恢复原照片",
       "rotateLeft": "向左旋转",
       "rotateRight": "向右旋转",
       "setAsPrimary": "设为主图",
       "splitPhoto": "拆分照片",
       "suggestOutfit": "用这件衣物创建穿搭",
-      "toggleFavorite": "切换收藏",
-      "undoBackgroundRemoval": "撤销背景去除"
+      "toggleFavorite": "切换收藏"
     },
     "type": "类型",
     "unrecognizedType": "AI 识别为“{value}”，但这不是支持的类型。请在下方选择最接近的类型；可以将“{value}”保留为子类型。",
@@ -389,8 +389,10 @@
     "boxLabel": "衣物 {number}",
     "create": "{count, plural, =0 {创建单品} other {创建 # 件单品}}",
     "createFailed": "无法拆分照片",
+    "createNew": "创建新单品",
+    "createNewFor": "用衣物 {number} 创建新单品",
     "created": "{count, plural, other {已从这张照片创建 # 件单品}}",
-    "description": "找出这张照片中的每件衣物，并为每件创建单独的单品。",
+    "description": "裁剪此单品的照片，或为照片中的每件衣物创建单独的单品。",
     "detectFailed": "AI 无法查看这张照片。",
     "detecting": "正在查找衣物…",
     "errors": {
@@ -399,11 +401,16 @@
       "visionDisabled": "自动识别衣物已关闭。请为每件衣物添加一个框。"
     },
     "hint": "拖动框可移动，拖动角可调整大小。",
+    "keepNote": "衣物 {number} 只会替换此单品的照片。名称和详情保持不变，你也可以恢复原照片。",
     "noneFound": "未找到衣物。添加一个框并拖到衣物上。",
     "photoAlt": "要拆分的照片",
+    "photoUpdated": "照片已更新",
     "removeBox": "移除衣物 {number}",
     "retry": "重试",
-    "title": "拆分照片"
+    "title": "拆分照片",
+    "updateAndCreate": "{count, plural, other {更新照片并创建 # 件单品}}",
+    "updatePhoto": "更新照片",
+    "updatedAndCreated": "{count, plural, other {照片已更新，并创建了 # 件单品}}"
   },
   "title": "我的衣柜",
   "uploadQueue": {

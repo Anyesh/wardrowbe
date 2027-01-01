@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
-import { invalidateItemCaches } from '@/lib/hooks/cache-invalidation';
+import { invalidatePrimaryImageQueries } from '@/lib/hooks/cache-invalidation';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { applySessionToken, useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import type { Box } from '@/lib/split-boxes';
@@ -38,21 +38,34 @@ export function useGarmentDetection(itemId: string, enabled: boolean) {
   });
 }
 
-/** Makes one item per box from an item's photo and archives the original. */
+export interface SplitBox extends Box {
+  createNew: boolean;
+}
+
+/**
+ * Makes one item per box from an item's photo and archives the original. A box with
+ * `createNew` off becomes the item's own photo instead, and the item stays as it is.
+ */
 export function useSplitItem() {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
 
   return useMutation({
     meta: { toastsOwnErrors: true },
-    mutationFn: async ({ itemId, boxes }: { itemId: string; boxes: Box[] }) => {
+    mutationFn: async ({ itemId, boxes }: { itemId: string; boxes: SplitBox[] }) => {
       applySessionToken(session);
       return api.post<SplitResponse>(`/items/${itemId}/split`, {
-        boxes: boxes.map(({ left, top, width, height }) => ({ left, top, width, height })),
+        boxes: boxes.map(({ left, top, width, height, createNew }) => ({
+          left,
+          top,
+          width,
+          height,
+          create_new: createNew,
+        })),
       });
     },
     onSuccess: (_, variables) => {
-      invalidateItemCaches(queryClient, variables.itemId);
+      invalidatePrimaryImageQueries(queryClient, variables.itemId);
       queryClient.invalidateQueries({ queryKey: queryKeys.taggingProgress });
     },
   });

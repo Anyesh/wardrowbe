@@ -487,6 +487,86 @@ class TestSplitEndpoint:
             assert call.kwargs["_queue_name"] == "arq:tagging"
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("new_boxes", [0, 1])
+    async def test_a_box_that_is_not_a_new_item_only_changes_the_photo(
+        self, client: AsyncClient, db_session: AsyncSession, test_user, auth_headers, new_boxes
+    ):
+        source = await _make_item(db_session, test_user, name="Blue Oxford", brand="Acme")
+        before = (source.image_path, source.medium_path, source.thumbnail_path)
+        pool = AsyncMock(return_value=_redis())
+
+        with (
+            patch("app.api.split.settings", _vision(True)),
+            patch("app.api.split.create_pool", pool),
+        ):
+            response = await client.post(
+                f"/api/v1/items/{source.id}/split",
+                json={
+                    "boxes": [
+                        {"left": 0, "top": 0, "width": 0.5, "height": 0.5, "create_new": False},
+                        *BOXES[:new_boxes],
+                    ]
+                },
+                headers=auth_headers,
+            )
+
+        assert response.status_code == 201
+        assert len(response.json()["item_ids"]) == new_boxes
+        assert pool.await_count == new_boxes
+        items = await _all_items(db_session, test_user)
+        assert len(items) == 1 + new_boxes
+        kept = next(i for i in items if i.id == source.id)
+        assert (kept.name, kept.brand, kept.type) == ("Blue Oxford", "Acme", "shirt")
+        assert not kept.is_archived and kept.status == ItemStatus.ready
+
+        assert kept.image_path != before[0]
+        with Image.open(stored_image_file(kept.image_path)) as crop:
+            assert crop.width <= 212 and crop.height <= 318
+        # The uncropped photo stays restorable; its smaller sizes are no longer used.
+        assert kept.original_image_path == before[0]
+        assert stored_image_file(before[0]).exists()
+        assert not any(stored_image_file(path).exists() for path in before[1:])
+
+        restored = await client.post(
+            f"/api/v1/items/{source.id}/restore-original", headers=auth_headers
+        )
+        assert restored.status_code == 200
+        with Image.open(stored_image_file(restored.json()["image_path"])) as photo:
+            assert photo.size == (400, 600)
+
+    @pytest.mark.asyncio
+    async def test_cropping_keeps_the_original_from_before_a_background_removal(
+        self, client: AsyncClient, db_session: AsyncSession, test_user, auth_headers
+    ):
+        source = await _make_item(db_session, test_user, original_image_path="u/first.jpg")
+        cut_out = source.image_path
+
+        response = await client.post(
+            f"/api/v1/items/{source.id}/split",
+            json={"boxes": [{**BOXES[0], "create_new": False}]},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 201
+        [kept] = await _all_items(db_session, test_user)
+        assert kept.original_image_path == "u/first.jpg"
+        assert not stored_image_file(cut_out).exists()
+
+    @pytest.mark.asyncio
+    async def test_only_one_box_can_become_the_items_photo(
+        self, client: AsyncClient, db_session: AsyncSession, test_user, auth_headers
+    ):
+        source = await _make_item(db_session, test_user)
+
+        response = await client.post(
+            f"/api/v1/items/{source.id}/split",
+            json={"boxes": [{**box, "create_new": False} for box in BOXES]},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 422
+
+    @pytest.mark.asyncio
     async def test_identical_boxes_are_not_rejected_as_duplicates(
         self, client: AsyncClient, db_session: AsyncSession, test_user, auth_headers
     ):

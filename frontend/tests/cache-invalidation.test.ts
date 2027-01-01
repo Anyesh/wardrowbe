@@ -126,7 +126,7 @@ describe('mutation cache invalidation', () => {
     [
       'useSplitItem',
       () => invalidatedKeys(useSplitItem, { itemId: 'i1', boxes: [] }),
-      [...ITEM_ONLY, ['tagging-progress']],
+      [...PHOTO_CHANGE, ['tagging-progress']],
     ],
     ['useArchiveItem', () => invalidatedKeys(useArchiveItem, { id: 'i1' }), ITEM_ONLY],
     ['useReanalyzeItem', () => invalidatedKeys(useReanalyzeItem, 'i1'), ITEM_ONLY],
