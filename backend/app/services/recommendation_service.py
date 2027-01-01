@@ -32,6 +32,7 @@ from app.services.ai_service import (
     TextGenerationResult,
     require_internal_ai,
 )
+from app.services.home_service import kept_at_home
 from app.services.item_scorer import (
     rain_likely,
     rank_by_fit,
@@ -288,6 +289,7 @@ class RecommendationService:
                 ClothingItem.user_id == user.id,
                 ClothingItem.status == ItemStatus.ready,
                 ClothingItem.is_archived.is_(False),
+                kept_at_home(user.current_home_id),
             )
         )
 
@@ -309,6 +311,21 @@ class RecommendationService:
             items = [i for i in items if i.id not in excluded]
 
         return items
+
+    async def _has_items_elsewhere(self, user: User) -> bool:
+        if user.current_home_id is None:
+            return False
+        found = await self.db.scalar(
+            select(ClothingItem.id)
+            .where(
+                ClothingItem.user_id == user.id,
+                ClothingItem.is_archived.is_(False),
+                ClothingItem.home_id.is_not(None),
+                ClothingItem.home_id != user.current_home_id,
+            )
+            .limit(1)
+        )
+        return found is not None
 
     async def _get_recently_worn_dates(self, user: User) -> dict[UUID, date]:
         result = await self.db.execute(
@@ -971,6 +988,11 @@ class RecommendationService:
                 )
 
         if len(candidates) < 2:
+            if await self._has_items_elsewhere(user):
+                raise InsufficientWardrobeError(
+                    "Not enough items at the current home. Move some items there or switch home.",
+                    code="INSUFFICIENT_ITEMS_AT_HOME",
+                )
             raise InsufficientWardrobeError(
                 "Not enough items in wardrobe for recommendation. "
                 "Please add more items or adjust filters."

@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
+from app.models.home import Home
 from app.models.identity import UserIdentity
 from app.models.user import User
 from app.schemas.auth import IDENTITY_TOKEN, TokenPayload
@@ -463,6 +464,11 @@ class UserService:
             self.db.add(user)
             await self.db.flush()
             identity_id = await self._insert_identity(user.id, provider, sync_data.external_id)
+            home = Home(user_id=user.id, timezone=user.timezone)
+            self.db.add(home)
+            await self.db.flush()
+            user.current_home_id = home.id
+            await self.db.flush()
         await self.db.refresh(user)
         return _SignIn(user, identity_id, True)
 

@@ -130,6 +130,8 @@ class ItemResponse(ItemBase):
 
     id: UUID
     user_id: UUID
+    home_id: UUID | None = None
+    closet_id: UUID | None = None
     image_path: str
     thumbnail_path: str | None = None
     medium_path: str | None = None
@@ -260,6 +262,8 @@ class ItemFilterFields(BaseModel):
     fabric_confirmed: bool | None = None
     is_archived: bool = False
     search: str | None = None
+    home_id: UUID | None = None
+    closet_id: UUID | None = None
 
 
 class ItemFilter(ItemFilterFields):
@@ -394,6 +398,18 @@ class BulkCancelAnalysisRequest(BulkSelectionRequest):
 class BulkCancelAnalysisResponse(BulkBatchResponse):
     cancelled: int
     skipped: int = 0
+    errors: list[str] = Field(default_factory=list)
+
+
+class BulkMoveRequest(BulkSelectionRequest):
+    home_id: UUID
+    # None leaves the items in the home without a closet.
+    closet_id: UUID | None = None
+
+
+class BulkMoveResponse(BulkBatchResponse):
+    moved: int
+    failed: int
     errors: list[str] = Field(default_factory=list)
 
 

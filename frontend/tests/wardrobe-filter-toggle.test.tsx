@@ -48,7 +48,7 @@ function mockEmptyWardrobe() {
   vi.mocked(api.get).mockImplementation(async (path) =>
     path === '/items'
       ? { items: [], total: 0, page: 1, page_size: 20, has_more: false }
-      : path === '/items/types'
+      : path === '/items/types' || path === '/homes'
         ? []
         : {}
   )

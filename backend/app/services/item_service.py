@@ -16,6 +16,7 @@ from app.models.item import (
     TaggingStatus,
     WashHistory,
 )
+from app.models.user import User
 from app.schemas.item import (
     DEFAULT_WASH_INTERVALS,
     FABRIC_TAG_KEYS,
@@ -165,6 +166,10 @@ class ItemService:
             clauses.append(ClothingItem.colors.overlap(filters.colors))
         if filters.needs_wash is not None:
             clauses.append(ClothingItem.needs_wash == filters.needs_wash)
+        if filters.home_id:
+            clauses.append(ClothingItem.home_id == filters.home_id)
+        if filters.closet_id:
+            clauses.append(ClothingItem.closet_id == filters.closet_id)
         if filters.fabric_confirmed is not None:
             confirmed = ClothingItem.tags["fabric_confirmed"].as_boolean().is_(True)
             if filters.fabric_confirmed:
@@ -301,6 +306,7 @@ class ItemService:
         # Create item
         item = ClothingItem(
             user_id=user_id,
+            home_id=await self.db.scalar(select(User.current_home_id).where(User.id == user_id)),
             image_path=image_paths["image_path"],
             thumbnail_path=image_paths.get("thumbnail_path"),
             medium_path=image_paths.get("medium_path"),

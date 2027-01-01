@@ -41,6 +41,8 @@ from app.schemas.item import (
     BulkCancelAnalysisResponse,
     BulkDeleteRequest,
     BulkDeleteResponse,
+    BulkMoveRequest,
+    BulkMoveResponse,
     BulkRemoveBackgroundRequest,
     BulkRemoveBackgroundResponse,
     BulkRotateRequest,
@@ -66,6 +68,7 @@ from app.schemas.item import (
 )
 from app.services.export_service import ExportService, ExportTooLargeError
 from app.services.grouped_upload import GroupedUpload, GroupPhoto, queue_tagging
+from app.services.home_service import ClosetNotFoundError, HomeNotFoundError, HomeService
 from app.services.image_service import ImageService
 from app.services.item_service import ImageJobClaim, ItemService, TagVocabularyError
 from app.utils.auth import get_current_user
@@ -170,6 +173,8 @@ async def list_items(
     fabric_confirmed: bool | None = None,
     is_archived: bool = False,
     search: str | None = None,
+    home_id: UUID | None = None,
+    closet_id: UUID | None = None,
     sort_by: str | None = None,
     sort_order: str = "desc",
 ) -> ItemListResponse:
@@ -186,6 +191,8 @@ async def list_items(
         fabric_confirmed=fabric_confirmed,
         is_archived=is_archived,
         search=search,
+        home_id=home_id,
+        closet_id=closet_id,
         sort_by=sort_by,
         sort_order=sort_order,
     )
@@ -634,6 +641,32 @@ async def bulk_delete_items(
         deleted=deleted,
         failed=failed,
         errors=errors,
+        next_cursor=next_cursor,
+        has_more=has_more,
+    )
+
+
+@router.post("/bulk/move", response_model=BulkMoveResponse)
+async def bulk_move_items(
+    request: BulkMoveRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> BulkMoveResponse:
+    """Move items to a home, and optionally to one of its closets."""
+    item_ids, next_cursor, has_more = await _resolve_bulk_item_ids(
+        ItemService(db), current_user.id, request, "move"
+    )
+    try:
+        moved = await HomeService(db).move_items(
+            current_user.id, item_ids, request.home_id, request.closet_id
+        )
+    except HomeNotFoundError as e:
+        raise http_error(status.HTTP_404_NOT_FOUND, e, "HOME_NOT_FOUND") from None
+    except ClosetNotFoundError as e:
+        raise http_error(status.HTTP_404_NOT_FOUND, e, "CLOSET_NOT_FOUND") from None
+    return BulkMoveResponse(
+        moved=moved,
+        failed=len(set(item_ids)) - moved,
         next_cursor=next_cursor,
         has_more=has_more,
     )

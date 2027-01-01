@@ -150,5 +150,11 @@
     "title": "Caricamento della pagina fallito"
   },
   "WASH_DATE_IN_FUTURE": "Un lavaggio non può avere una data successiva a oggi.",
-  "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi."
+  "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi.",
+  "HOME_NOT_FOUND": "Casa non trovata",
+  "CLOSET_NOT_FOUND": "Armadio non trovato",
+  "HOME_LIMIT_REACHED": "Puoi avere fino a {limit} case.",
+  "CLOSET_LIMIT_REACHED": "Una casa può avere fino a {limit} armadi.",
+  "LAST_HOME": "L'ultima casa non può essere eliminata.",
+  "INSUFFICIENT_ITEMS_AT_HOME": "Non ci sono abbastanza capi nella casa attuale. Spostane alcuni lì o cambia casa."
 }

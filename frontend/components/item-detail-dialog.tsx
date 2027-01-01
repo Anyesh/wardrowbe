@@ -34,6 +34,7 @@ import {
   CalendarClock,
   Receipt,
   Recycle,
+  House,
 } from 'lucide-react';
 import {
   Dialog,
@@ -94,9 +95,11 @@ import { ColorEyedropper } from '@/components/color-eyedropper';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { ItemTagsEditor } from '@/components/item-tags-editor';
+import { MoveItemsDialog } from '@/components/homes/move-items-dialog';
 import { ItemUsage } from '@/components/item-usage';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
 import { WornDateForm } from '@/components/shared/worn-date-form';
+import { hasSeveralPlaces, useHomeName, useHomes } from '@/lib/hooks/use-homes';
 import { useUserToday } from '@/lib/hooks/use-user';
 import {
   diffTags,
@@ -162,6 +165,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const t = useTranslations('wardrobe.itemDetail');
   const tc = useTranslations('common');
   const tw = useTranslations('wardrobe');
+  const tHomes = useTranslations('homes');
   const locale = useLocale();
   const formatPrice = useFormatPrice();
   const describeError = useDescribeError();
@@ -208,6 +212,9 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   // item would send its new tags back as clears and resend untouched fields as edits.
   const [editBase, setEditBase] = useState<Item | null>(item);
   const [showWashHistory, setShowWashHistory] = useState(false);
+  const { data: homes } = useHomes();
+  const homeName = useHomeName();
+  const [showMove, setShowMove] = useState(false);
   const [showSplit, setShowSplit] = useState(false);
   const [showWearHistory, setShowWearHistory] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -454,6 +461,10 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const typeInfo = clothingTypes.find((type) => type.value === item.type);
   const unrecognizedType = item.type === 'unknown' ? item.ai_unrecognized_type : null;
   const subtypeSuggestions = CLOTHING_SUBTYPES[editForm.type] ?? [];
+
+  const home = homes?.find((h) => h.id === item.home_id);
+  const closet = home?.closets.find((c) => c.id === item.closet_id);
+  const place = [home && homeName(home), closet?.name].filter(Boolean).join(' · ');
 
   // AI-generated tags
   const tags = item.tags || {};
@@ -1028,6 +1039,20 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         <span>{item.brand}</span>
                       </div>
                     )}
+                    {hasSeveralPlaces(homes) && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <House className="h-4 w-4 text-muted-foreground" />
+                        <span>{place || tHomes('allHomes')}</span>
+                        <Button
+                          variant="link"
+                          size="sm"
+                          className="h-auto p-0 text-xs"
+                          onClick={() => setShowMove(true)}
+                        >
+                          {tHomes('move')}
+                        </Button>
+                      </div>
+                    )}
                     {(item.purchase_date || item.purchase_price != null) && (
                       <div className="flex items-center gap-2 text-sm">
                         <Receipt className="h-4 w-4 text-muted-foreground" />
@@ -1397,6 +1422,14 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
           onDone={() => onOpenChange(false)}
         />
       )}
+
+      <MoveItemsDialog
+        open={showMove}
+        onOpenChange={setShowMove}
+        selection={{ item_ids: [item.id] }}
+        count={1}
+        from={{ homeId: item.home_id, closetId: item.closet_id }}
+      />
 
       <ReplaceAnalysisDialog
         open={showReplaceConfirm}

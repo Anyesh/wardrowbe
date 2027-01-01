@@ -150,5 +150,11 @@
     "title": "페이지를 불러오지 못했어요"
   },
   "WASH_DATE_IN_FUTURE": "세탁 날짜는 오늘 이후일 수 없습니다.",
-  "WORN_DATE_IN_FUTURE": "착용 날짜는 오늘 이후일 수 없습니다."
+  "WORN_DATE_IN_FUTURE": "착용 날짜는 오늘 이후일 수 없습니다.",
+  "HOME_NOT_FOUND": "집을 찾을 수 없어요",
+  "CLOSET_NOT_FOUND": "옷장을 찾을 수 없어요",
+  "HOME_LIMIT_REACHED": "집은 {limit}개까지 등록할 수 있어요.",
+  "CLOSET_LIMIT_REACHED": "집 하나에 옷장은 {limit}개까지 등록할 수 있어요.",
+  "LAST_HOME": "마지막 집은 삭제할 수 없어요.",
+  "INSUFFICIENT_ITEMS_AT_HOME": "현재 집에 아이템이 부족해요. 아이템을 옮기거나 다른 집으로 바꿔 보세요."
 }

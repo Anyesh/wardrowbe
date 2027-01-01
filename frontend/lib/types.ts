@@ -28,6 +28,8 @@ export interface ItemTags {
 export interface Item {
   id: string;
   user_id: string;
+  home_id?: string | null;
+  closet_id?: string | null;
   type: string;
   subtype?: string | null;
   name?: string;
@@ -147,6 +149,8 @@ export interface ItemFilter {
   fabric_confirmed?: boolean;
   is_archived?: boolean;
   search?: string;
+  home_id?: string;
+  closet_id?: string;
   sort_by?: string;
   sort_order?: 'asc' | 'desc';
   ids?: string;

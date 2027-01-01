@@ -19,6 +19,7 @@ export interface UserProfile {
   location_lat?: number;
   location_lon?: number;
   location_name?: string;
+  current_home_id?: string | null;
   family_id?: string;
   role: string;
   onboarding_completed: boolean;
@@ -70,6 +71,8 @@ export function useUpdateUserProfile({ toastsOwnErrors = false } = {}) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.userProfile });
+      // A saved location or timezone belongs to the current home.
+      queryClient.invalidateQueries({ queryKey: queryKeys.homes });
     },
   });
 }

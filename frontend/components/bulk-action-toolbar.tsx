@@ -1,6 +1,6 @@
 'use client';
 
-import { X, Trash2, RefreshCw, Loader2, CheckSquare, Square, MinusSquare, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCcw, RotateCw, Eraser, Download } from 'lucide-react';
+import { X, Trash2, RefreshCw, Loader2, CheckSquare, Square, MinusSquare, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCcw, RotateCw, Eraser, Download, House } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -34,6 +34,7 @@ interface BulkActionToolbarProps {
   onReanalyze?: () => void;
   onRotate?: (direction: 'cw' | 'ccw') => void;
   onRemoveBackground?: () => void;
+  onMove?: () => void;
   onExport?: () => void;
   isDeleting?: boolean;
   isReanalyzing?: boolean;
@@ -60,6 +61,7 @@ export function BulkActionToolbar({
   onReanalyze,
   onRotate,
   onRemoveBackground,
+  onMove,
   onExport,
   isDeleting = false,
   isReanalyzing = false,
@@ -70,6 +72,7 @@ export function BulkActionToolbar({
 }: BulkActionToolbarProps) {
   const t = useTranslations('common');
   const tWardrobe = useTranslations('wardrobe');
+  const tHomes = useTranslations('homes');
   const tOutfits = useTranslations('outfits');
   // Each variant carries a whole delete sentence so that gendered and case-inflected
   // languages are never handed a bare noun to splice into English grammar.
@@ -242,6 +245,17 @@ export function BulkActionToolbar({
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+          )}
+          {onMove && (
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 shrink-0"
+              onClick={onMove}
+              aria-label={tHomes('moveTitle')}
+            >
+              <House className="h-4 w-4" />
+            </Button>
           )}
           {onExport && (
             <Button
