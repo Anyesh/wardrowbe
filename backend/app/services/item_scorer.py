@@ -10,7 +10,7 @@ from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.weather_service import WeatherData
 from app.utils.clothing import ITEM_ROLE
-from app.utils.garment_vocabulary import FORMALITY, OCCASION_FORMALITY
+from app.utils.garment_vocabulary import FABRIC_TYPES, FORMALITY, OCCASION_FORMALITY
 from app.utils.preference_defaults import DEFAULT_PREFER_UNDERUSED_ITEMS
 from app.utils.scales import (
     DEFAULT_AVOID_REPEAT_DAYS,
@@ -161,12 +161,11 @@ def _temp_bucket_score(
     # Sheer and thermal tights serve different weather needs, so the type alone
     # must not mark every pair as a warm layer. The materials match the cold-weather
     # rule below so the heat penalty hits the same pairs the cold reward favours.
-    warm_tights = item_type == "tights" and (
-        subtype == "thermal" or material in WARM_MATERIALS | {"knit"}
-    )
+    warm_fabric = material in WARM_MATERIALS or material == "knit"
+    warm_tights = item_type == "tights" and (subtype == "thermal" or warm_fabric)
     band = _temp_band(temp, cold_threshold, hot_threshold)
     if band == "cold":
-        if warm_tights or item_type in WARM_LAYER_TYPES or material in WARM_MATERIALS:
+        if warm_tights or item_type in WARM_LAYER_TYPES or warm_fabric:
             return 1.0
         elif "winter" in seasons:
             return 1.0
@@ -260,7 +259,7 @@ def _weather_score(
     material = (item.material or "").lower()
     subtype = (item.subtype or "").lower()
     seasons = item.season or []
-    if material == "knit" and item_type != "tights":
+    if material == "knit" and item_type in FABRIC_TYPES:
         material = KNIT_SCORED_LIKE.get((item.tags or {}).get("weight"), "")
 
     temp_range = scoring_temp_range(weather)

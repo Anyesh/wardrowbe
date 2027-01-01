@@ -303,6 +303,14 @@ def test_the_weight_of_a_knit_decides_whether_it_is_warm():
     assert score("light", 32.0) > score("heavy", 32.0)
 
 
+@pytest.mark.parametrize("type_", ["scarf", "hat", "accessories"])
+def test_a_knitted_accessory_stays_warm_without_a_weight(type_):
+    def score(material):
+        return _weather_score(_item(type_, material=material), _weather(2.0), None)
+
+    assert score("knit") == score("wool") > score("cotton")
+
+
 def test_a_summer_and_a_winter_fabric_together_go_last():
     tee, corduroy, jeans, polo = (uuid4() for _ in range(4))
     types = {tee: "t-shirt", corduroy: "pants", jeans: "jeans", polo: "polo"}
