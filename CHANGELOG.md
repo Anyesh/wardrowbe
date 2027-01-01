@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.17.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.16.0...wardrowbe-v1.17.0) (2027-01-01)
+
+
+### ✨ Features
+
+* garment weight and sleeves, a page to check fabrics, and suggestions that use them ([#449](https://github.com/Anyesh/wardrowbe/issues/449)) ([0958864](https://github.com/Anyesh/wardrowbe/commit/0958864a09f8319a3af420867e062b7c8c0a558a))
+* group the photos of a bulk upload into items ([#429](https://github.com/Anyesh/wardrowbe/issues/429)) ([e473bc6](https://github.com/Anyesh/wardrowbe/commit/e473bc6dd8416d2f92d1bf41768281dabcc55bc9))
+* **i18n:** add Spanish (es) locale ([#316](https://github.com/Anyesh/wardrowbe/issues/316)) ([8e03fd9](https://github.com/Anyesh/wardrowbe/commit/8e03fd91690123708930dc261cbafd0528f0ce0f))
+* more varied and better matched outfit suggestions ([#448](https://github.com/Anyesh/wardrowbe/issues/448)) ([a8c6abb](https://github.com/Anyesh/wardrowbe/commit/a8c6abba4aeaef824f16de4537df06879ce5487e))
+* **outfits:** a kiosk mode to browse, mix and wear outfits on a tablet ([#447](https://github.com/Anyesh/wardrowbe/issues/447)) ([1db4f72](https://github.com/Anyesh/wardrowbe/commit/1db4f72e08af7dd897a7bc087d2b42c2bc1b4b22))
+* per-endpoint API keys and optional vision/text models for AI endpoints ([#355](https://github.com/Anyesh/wardrowbe/issues/355)) ([6256ee7](https://github.com/Anyesh/wardrowbe/commit/6256ee72f1fce90165087bb86dc3ff5188fbf326))
+* purchase price, date and a secondhand flag on items, and spending in analytics ([#377](https://github.com/Anyesh/wardrowbe/issues/377)) ([c2bd67c](https://github.com/Anyesh/wardrowbe/commit/c2bd67cc8315e99b39f5ae78561817f24e99008e))
+* search items by colour, subtype, tags and AI description ([#450](https://github.com/Anyesh/wardrowbe/issues/450)) ([afd82ea](https://github.com/Anyesh/wardrowbe/commit/afd82ea989fe1288f45d8a5751f56cc1891bab3f))
+* server switches for personal AI endpoints and notification channels ([#451](https://github.com/Anyesh/wardrowbe/issues/451)) ([95e9a91](https://github.com/Anyesh/wardrowbe/commit/95e9a9130af45b37af5297457fc85303ae9aac3f))
+* write the AI outfit text in the user's language ([#430](https://github.com/Anyesh/wardrowbe/issues/430)) ([91c3f29](https://github.com/Anyesh/wardrowbe/commit/91c3f29879837c08adee983b41400c1071665cd6))
+
+
+### 🐛 Bug Fixes
+
+* **i18n:** add missing Spanish strings for AI endpoint settings ([#446](https://github.com/Anyesh/wardrowbe/issues/446)) ([a846355](https://github.com/Anyesh/wardrowbe/commit/a8463559f7d8e23ae20710dc314d01258ec1c1a7))
+* keep photos a bulk upload already reported as saved ([#453](https://github.com/Anyesh/wardrowbe/issues/453)) ([e1698ff](https://github.com/Anyesh/wardrowbe/commit/e1698ffdb24b19bc7fa9b807d912f5898ef1ed41))
+* show long item names in full in the item dialog and on two lines in the wardrobe ([#444](https://github.com/Anyesh/wardrowbe/issues/444)) ([68300ba](https://github.com/Anyesh/wardrowbe/commit/68300ba2ce16d5d3950ddb3be0d2138db344319e))
+
+
+### 🔧 Maintenance
+
+* **deps:** bump actions/download-artifact from 4.3.0 to 8.0.2 ([#436](https://github.com/Anyesh/wardrowbe/issues/436)) ([10854a0](https://github.com/Anyesh/wardrowbe/commit/10854a0ea5159972b9364ac503cf19e95dd993ab))
+* **deps:** bump amannn/action-semantic-pull-request ([#437](https://github.com/Anyesh/wardrowbe/issues/437)) ([eb5ae79](https://github.com/Anyesh/wardrowbe/commit/eb5ae7941410b4de108c293ae16ae985fce0f26b))
+* **deps:** bump date-fns from 3.6.0 to 4.4.0 in /frontend ([#442](https://github.com/Anyesh/wardrowbe/issues/442)) ([d3c24ca](https://github.com/Anyesh/wardrowbe/commit/d3c24ca7cb45c5dbaebd79d7af7ae1daeaacad45))
+* **deps:** bump the python-dependencies group ([#441](https://github.com/Anyesh/wardrowbe/issues/441)) ([2d9b15c](https://github.com/Anyesh/wardrowbe/commit/2d9b15cb5ceb9dde8ecf4039f8e632af651fe84f))
+
 ## [1.16.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.15.0...wardrowbe-v1.16.0) (2026-12-26)
 
 
