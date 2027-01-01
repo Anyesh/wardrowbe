@@ -1,7 +1,10 @@
 // Generated from backend/app/data/garment_vocabulary.json by scripts/gen-shared-data.mjs.
 // Do not edit by hand; run `npm run vocab:gen`.
 export const CLOTHING_TYPE_VALUES = ['shirt', 't-shirt', 'top', 'pants', 'jeans', 'shorts', 'dress', 'jumpsuit', 'skirt', 'jacket', 'coat', 'sweater', 'hoodie', 'blazer', 'suit', 'vest', 'cardigan', 'polo', 'blouse', 'tank-top', 'shoes', 'sneakers', 'boots', 'sandals', 'socks', 'tights', 'tie', 'hat', 'scarf', 'belt', 'bag', 'accessories', 'leggings', 'camisole', 'bodysuit', 'sweatshirt', 'heels', 'flats', 'overalls', 'poncho', 'watch'] as const;
-export const MATERIAL_VALUES = ['cotton', 'denim', 'leather', 'wool', 'polyester', 'silk', 'linen', 'knit', 'fleece', 'suede', 'velvet', 'nylon', 'canvas', 'down', 'shearling'] as const;
+export const MATERIAL_VALUES = ['cotton', 'denim', 'leather', 'wool', 'polyester', 'silk', 'linen', 'knit', 'fleece', 'suede', 'velvet', 'nylon', 'canvas', 'down', 'shearling', 'poplin', 'chambray', 'satin', 'viscose', 'tropical-wool', 'jersey', 'pique', 'twill', 'wool-blend', 'corduroy', 'flannel', 'tweed', 'cashmere', 'mohair', 'faux-leather', 'technical'] as const;
+export const WEIGHT_VALUES = ['light', 'medium', 'heavy'] as const;
+export const SLEEVE_VALUES = ['sleeveless', 'short', 'long'] as const;
+export const MATERIAL_WEIGHTS: Readonly<Record<string, string>> = {"linen":"light","silk":"light","poplin":"light","chambray":"light","satin":"light","viscose":"light","tropical-wool":"light","jersey":"light","pique":"light","denim":"medium","twill":"medium","canvas":"medium","wool-blend":"medium","corduroy":"heavy","velvet":"heavy","flannel":"heavy","tweed":"heavy","wool":"heavy","cashmere":"heavy","mohair":"heavy","fleece":"heavy","down":"heavy","shearling":"heavy"};
 export const FORMALITY_VALUES = ['very-casual', 'casual', 'smart-casual', 'business-casual', 'formal', 'very-formal'] as const;
 export const PATTERN_VALUES = ['solid', 'striped', 'plaid', 'checkered', 'floral', 'graphic', 'geometric', 'polka-dot', 'camouflage', 'animal-print'] as const;
 export const ITEM_STYLE_VALUES = ['casual', 'classic', 'sporty', 'minimalist', 'bohemian', 'preppy', 'streetwear', 'elegant', 'athletic', 'vintage', 'modern', 'rugged'] as const;

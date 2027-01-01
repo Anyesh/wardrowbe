@@ -108,6 +108,20 @@ def test_compose_leaves_ai_ui_switch_to_follow_internal_ai(compose):
     assert compose["x-backend-env"]["AI_UI_ENABLED"] == "${AI_UI_ENABLED:-}"
 
 
+USER_SERVICE_SWITCHES = ("USER_AI_ENDPOINTS_ENABLED", "USER_NOTIFICATION_CHANNELS_ENABLED")
+
+
+@pytest.mark.parametrize("key", USER_SERVICE_SWITCHES)
+def test_compose_passes_the_user_service_switches_on_by_default(compose, key):
+    assert compose["x-backend-env"][key] == f"${{{key}:-true}}"
+
+
+@pytest.mark.parametrize("key", USER_SERVICE_SWITCHES)
+def test_k8s_has_the_user_service_switches_on_by_default(key):
+    (configmap,) = _load_repo_yaml("k8s/configmap.yaml")
+    assert configmap["data"][key] == "true"
+
+
 def _k8s_container(filename):
     deployment = next(
         doc for doc in _load_repo_yaml(f"k8s/{filename}") if doc and doc["kind"] == "Deployment"

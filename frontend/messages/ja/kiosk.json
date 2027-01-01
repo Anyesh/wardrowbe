@@ -1,0 +1,70 @@
+{
+  "clearSearch": "検索をクリア",
+  "close": "閉じる",
+  "count": "{count, plural, other {#件のコーディネート}}",
+  "empty": "まだコーディネートがありません",
+  "enter": "キオスクモード",
+  "exit": "キオスクを終了",
+  "install": {
+    "add": "「ホーム画面に追加」を選びます。",
+    "body": "全画面で、この画面がすぐに開きます。",
+    "install": "インストール",
+    "later": "後で",
+    "share": "共有 <icon></icon> をタップします。見つからない場合は、先にブラウザのメニューを開いてください。",
+    "title": "キオスクをホーム画面に追加"
+  },
+  "loadError": "コーディネートを読み込めませんでした",
+  "loading": "コーディネートを読み込み中",
+  "lock": "固定: {slot}",
+  "modes": {
+    "all": "すべてのコーディネート",
+    "label": "表示",
+    "mix": "組み合わせ"
+  },
+  "newMix": "新しい組み合わせ",
+  "next": "次のコーディネート",
+  "nextGarment": "次へ: {slot}",
+  "nextPicture": "次の画像",
+  "noResults": "検索に一致するコーディネートはありません",
+  "occasions": "シーン",
+  "open": "{title}を開く",
+  "partialError": "一部のコーディネートを読み込めませんでした",
+  "photoAlt": {
+    "look": "{title}を並べた写真",
+    "worn": "{title}を着用した写真"
+  },
+  "previous": "前のコーディネート",
+  "previousGarment": "前へ: {slot}",
+  "previousPicture": "前の画像",
+  "retry": "再試行",
+  "save": "保存",
+  "saveError": "コーデを保存できませんでした",
+  "saved": "コーデを保存しました",
+  "searchLabel": "コーディネートを検索",
+  "searchPlaceholder": "名前・アイテム・色で検索",
+  "seasons": "季節",
+  "showAll": "すべて表示",
+  "shuffle": "おまかせ",
+  "slots": {
+    "bag": "バッグ",
+    "bottom": "ボトムス",
+    "hosiery": "靴下・タイツ",
+    "jacket": "アウター",
+    "knit": "ニット・スウェット",
+    "onePiece": "ワンピース・スーツ",
+    "other": "小物・その他",
+    "shoes": "シューズ",
+    "top": "シャツ・Tシャツ"
+  },
+  "title": "コーディネート",
+  "views": {
+    "board": "ボード",
+    "label": "表示方法",
+    "look": "平置き",
+    "worn": "着用"
+  },
+  "wear": "これを着る",
+  "wearError": "着用を記録できませんでした",
+  "wearLogged": "今日の着用として記録しました",
+  "wornToday": "今日着用"
+}

@@ -17,14 +17,13 @@ import {
   HeartHandshake,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { isAiRoute } from '@/lib/ai-routes';
-import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { useRouteEnabled } from '@/lib/hooks/use-route-enabled';
 import { useTranslations } from 'next-intl';
 
 export function Sidebar() {
   const pathname = usePathname();
   const t = useTranslations('nav');
-  const aiUiEnabled = useAiUiEnabled();
+  const routeEnabled = useRouteEnabled();
 
   const navigation = [
     { name: t('dashboard'), href: '/dashboard', icon: Home },
@@ -36,13 +35,13 @@ export function Sidebar() {
     { name: t('familyFeed'), href: '/dashboard/family/feed', icon: HeartHandshake },
     { name: t('analytics'), href: '/dashboard/analytics', icon: BarChart3 },
     { name: t('aiLearning'), href: '/dashboard/learning', icon: Brain },
-  ].filter((item) => aiUiEnabled || !isAiRoute(item.href));
+  ].filter((item) => routeEnabled(item.href));
 
   const secondaryNavigation = [
     { name: t('family'), href: '/dashboard/family', icon: Users },
     { name: t('notifications'), href: '/dashboard/notifications', icon: Bell },
     { name: t('settings'), href: '/dashboard/settings', icon: Settings },
-  ];
+  ].filter((item) => routeEnabled(item.href));
 
   return (
     <aside className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-72 lg:flex-col">

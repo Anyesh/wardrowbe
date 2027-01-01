@@ -94,6 +94,10 @@ class Settings(BaseSettings):
     # authors suggestions and pairings while internal AI is off.
     ai_ui_enabled: bool | None = Field(default=None)
 
+    # Off, stored entries are kept but ignored and the API refuses changes to them.
+    user_ai_endpoints_enabled: bool = Field(default=True)
+    user_notification_channels_enabled: bool = Field(default=True)
+
     # AI Service (OpenAI-compatible API - supports Ollama, OpenAI, etc.)
     ai_base_url: str = Field(default="")
     ai_api_key: str | None = Field(default=None)

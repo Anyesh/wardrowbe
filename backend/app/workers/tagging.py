@@ -132,6 +132,8 @@ def tags_to_item_fields(tags: ClothingTags, raw_response: str | None = None) -> 
         "season": tags.season or [],
         "formality": tags.formality,
         "fit": tags.fit,
+        "weight": tags.weight,
+        "sleeve": tags.sleeve,
     }
     if tags.logprobs_confidence is not None:
         tags_jsonb["logprobs_confidence"] = tags.logprobs_confidence
@@ -322,9 +324,6 @@ async def tag_item_image(
             prefs = pref_result.scalar_one_or_none()
             if prefs and prefs.ai_endpoints:
                 ai_endpoints = prefs.ai_endpoints
-                logger.info(
-                    f"Using {len(ai_endpoints)} custom AI endpoints for user {item.user_id}"
-                )
 
             await db.commit()
         finally:

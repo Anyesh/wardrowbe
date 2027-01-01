@@ -180,6 +180,12 @@ to keep that UI; `AI_UI_ENABLED=false` hides it even with internal AI on, while
 uploads are still tagged in the background. It is read at runtime, so no frontend
 rebuild is needed.
 
+On a server you share, `USER_AI_ENDPOINTS_ENABLED=false` keeps everyone on the AI
+provider you configured, and `USER_NOTIFICATION_CHANNELS_ENABLED=false` turns off
+outfit and laundry notifications, because those only go to channels people add
+themselves. Family invite emails are still sent. The web app hides what you turn off,
+and saved endpoints and channels are kept, so they work again when you turn it back on.
+
 </details>
 
 ## Architecture
@@ -460,7 +466,7 @@ An account can sign in through more than one provider. To block a person or unli
 
 ### Notifications
 
-Users add their own channels in the app: **ntfy** push notifications, **Mattermost** webhooks, or **email** (set `SMTP_HOST` and either `SMTP_USER`/`SMTP_PASSWORD` or, for a relay without authentication, `SMTP_FROM_EMAIL` in `.env`).
+Users add their own channels in the app: **ntfy** push notifications, **Mattermost** webhooks, or **email** (set `SMTP_HOST` and either `SMTP_USER`/`SMTP_PASSWORD` or, for a relay without authentication, `SMTP_FROM_EMAIL` in `.env`). Set `USER_NOTIFICATION_CHANNELS_ENABLED=false` to turn channels off for everyone.
 
 ### Weather and location
 

@@ -3,13 +3,24 @@
 from collections.abc import Mapping
 from typing import Any
 
-from app.utils.garment_vocabulary import FITS, FORMALITY, MATERIALS, PATTERNS, SEASONS, STYLES
+from app.utils.garment_vocabulary import (
+    FITS,
+    FORMALITY,
+    MATERIALS,
+    PATTERNS,
+    SEASONS,
+    SLEEVES,
+    STYLES,
+    WEIGHTS,
+)
 
 _ONE_OF: dict[str, tuple[str, ...]] = {
     "pattern": PATTERNS,
     "material": MATERIALS,
     "formality": FORMALITY,
     "fit": FITS,
+    "weight": WEIGHTS,
+    "sleeve": SLEEVES,
 }
 _MANY_OF: dict[str, tuple[str, ...]] = {
     "style": STYLES,

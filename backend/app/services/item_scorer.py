@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import date
 from math import prod
+from random import Random
 from statistics import median
 from uuid import UUID
 
@@ -9,7 +10,7 @@ from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.weather_service import WeatherData
 from app.utils.clothing import ITEM_ROLE
-from app.utils.garment_vocabulary import FORMALITY, OCCASION_FORMALITY
+from app.utils.garment_vocabulary import FABRIC_TYPES, FORMALITY, OCCASION_FORMALITY
 from app.utils.preference_defaults import DEFAULT_PREFER_UNDERUSED_ITEMS
 from app.utils.scales import (
     DEFAULT_AVOID_REPEAT_DAYS,
@@ -73,10 +74,25 @@ MIN_ITEMS_FOR_SCORING = 50
 
 SENSITIVITY_SHIFT = 5
 
-# An outfit is unwearable without these, so the prompt must keep candidates for them even
-# when a whole category scores below the TOP_N cut and would otherwise be sliced away.
-ESSENTIAL_ROLES = ("footwear", "bottom")
-MIN_CANDIDATES_PER_ESSENTIAL_ROLE = 4
+# The fewest candidates the prompt keeps for each role, even when the whole category scores below
+# the TOP_N cut. In mild weather most items tie, so without these the cut falls at random and one
+# category (shirts, say) can crowd out the layers and shoes that would make the looks differ.
+MIN_CANDIDATES_PER_ROLE = {
+    "footwear": 8,
+    "bottom": 14,
+    "base_top": 16,
+    "mid_layer": 6,
+    "outer_layer": 7,
+    "full_body": 6,
+    "suit": 2,
+}
+LAYERS_OUT_OF_PLACE_WHEN_HOT = ("mid_layer", "outer_layer")
+# Bags and hats finish a look rather than make one, so a few are enough.
+MAX_ACCESSORIES = 4
+# The prompt rules a backpack out for these, yet the model adds one when it is the only bag it sees.
+NO_BACKPACK_OCCASIONS = {"date", "dinner", "formal", "party", "wedding"}
+# Items this close in score suit the day equally well, so their order is drawn anew each time.
+ROTATION_SPREAD = 0.15
 
 TEMP_RANGE_MIN_SWING = 8.0
 REMOVABLE_LAYER_HOT_FLOOR = 0.6
@@ -88,7 +104,18 @@ WARM_LAYER_TYPES = REMOVABLE_LAYER_TYPES | {"sweater", "sweatshirt"}
 COLD_EXPOSED_TYPES = {"shorts", "tank-top", "sandals", "camisole"}
 HOT_PENALTY_TYPES = WARM_LAYER_TYPES | {"boots"}
 HEAVY_LAYER_TYPES = {"coat"}
-HEAVY_LAYER_MATERIALS = {"wool", "fleece", "down", "shearling"}
+BARE_SLEEVES = {"short", "sleeveless"}
+HEAVY_LAYER_MATERIALS = {"wool", "fleece", "down", "shearling", "tweed", "corduroy"}
+WARM_MATERIALS = {
+    "wool", "fleece", "corduroy", "flannel", "tweed", "cashmere", "mohair", "velvet",
+    "shearling", "down", "wool-blend",
+}  # fmt: skip
+# Knit says how a fabric is made, not of what: it can be a winter jumper or a summer polo. So its
+# weight decides which fabric it is scored like; a medium or unknown one is neither warm nor cool.
+KNIT_SCORED_LIKE = {"heavy": "wool", "light": "cotton"}
+COOL_MATERIALS = {
+    "cotton", "linen", "silk", "poplin", "chambray", "viscose", "tropical-wool", "jersey", "pique",
+}  # fmt: skip
 HEAVY_LAYER_SUBTYPES = {
     "puffer",
     "parka",
@@ -134,12 +161,11 @@ def _temp_bucket_score(
     # Sheer and thermal tights serve different weather needs, so the type alone
     # must not mark every pair as a warm layer. The materials match the cold-weather
     # rule below so the heat penalty hits the same pairs the cold reward favours.
-    warm_tights = item_type == "tights" and (
-        subtype == "thermal" or material in ("wool", "fleece", "knit")
-    )
+    warm_fabric = material in WARM_MATERIALS or material == "knit"
+    warm_tights = item_type == "tights" and (subtype == "thermal" or warm_fabric)
     band = _temp_band(temp, cold_threshold, hot_threshold)
     if band == "cold":
-        if warm_tights or item_type in WARM_LAYER_TYPES or material in ("wool", "fleece", "knit"):
+        if warm_tights or item_type in WARM_LAYER_TYPES or warm_fabric:
             return 1.0
         elif "winter" in seasons:
             return 1.0
@@ -150,7 +176,7 @@ def _temp_bucket_score(
     elif band == "hot":
         if warm_tights:
             return 0.05
-        if material in ("cotton", "linen", "silk") or "summer" in seasons:
+        if material in COOL_MATERIALS or "summer" in seasons:
             return 1.0
         elif item_type in HOT_PENALTY_TYPES:
             return 0.05
@@ -158,6 +184,17 @@ def _temp_bucket_score(
             return 0.8
     else:
         return 1.0
+
+
+def _fabric_factor(item: ClothingItem, band: str) -> float:
+    """How far the fabric's weight and the sleeves rule the item out for this temperature."""
+    tags = item.tags or {}
+    weight, sleeve = tags.get("weight"), tags.get("sleeve")
+    if band == "cold":
+        return (0.5 if weight == "light" else 1.0) * (0.5 if sleeve in BARE_SLEEVES else 1.0)
+    if band == "hot":
+        return 0.3 if weight == "heavy" else 1.0
+    return 1.0
 
 
 def _is_heavy_layer(item_type: str, material: str, subtype: str) -> bool:
@@ -222,6 +259,8 @@ def _weather_score(
     material = (item.material or "").lower()
     subtype = (item.subtype or "").lower()
     seasons = item.season or []
+    if material == "knit" and item_type in FABRIC_TYPES:
+        material = KNIT_SCORED_LIKE.get((item.tags or {}).get("weight"), "")
 
     temp_range = scoring_temp_range(weather)
 
@@ -234,7 +273,10 @@ def _weather_score(
         )
         if item_type in REMOVABLE_LAYER_TYPES and not _is_heavy_layer(item_type, material, subtype):
             high = max(high, REMOVABLE_LAYER_HOT_FLOOR)
-        score = (low + high) / 2
+        score = (
+            low * _fabric_factor(item, _temp_band(temp_range[0], cold_threshold, hot_threshold))
+            + high * _fabric_factor(item, _temp_band(temp_range[1], cold_threshold, hot_threshold))
+        ) / 2
     else:
         score = _temp_bucket_score(
             item_type,
@@ -244,7 +286,7 @@ def _weather_score(
             weather.temperature,
             cold_threshold,
             hot_threshold,
-        )
+        ) * _fabric_factor(item, temperature_band(weather.temperature, preferences))
 
     if rain_likely(weather) and item_type in RAIN_LAYER_TYPES:
         score = min(1.0, score + 0.1)
@@ -421,36 +463,55 @@ def _role_of(scored_item: ScoredItem) -> str | None:
 def _ensure_role_diversity(
     scored: list[ScoredItem],
     top_n: int = TOP_N,
-    min_per_role: int = MIN_CANDIDATES_PER_ESSENTIAL_ROLE,
     mandatory_item_ids: set[UUID] | None = None,
+    hot_day: bool = False,
 ) -> list[ScoredItem]:
     if len(scored) <= top_n:
         return scored
 
     mandatory = mandatory_item_ids or set()
-    head = scored[:top_n]
-    tail = scored[top_n:]
-
-    promoted: list[ScoredItem] = []
-    for role in ESSENTIAL_ROLES:
-        missing = min_per_role - sum(1 for s in head if _role_of(s) == role)
-        if missing > 0:
-            promoted.extend([s for s in tail if _role_of(s) == role][:missing])
-
-    if not promoted:
-        return scored
-
-    promoted_ids = {s.item.id for s in promoted}
-    keep = [s for s in head if s.item.id in mandatory]
+    keep = [s for s in scored if s.item.id in mandatory]
+    for role, minimum in MIN_CANDIDATES_PER_ROLE.items():
+        if hot_day and role in LAYERS_OUT_OF_PLACE_WHEN_HOT:
+            continue
+        keep += [s for s in scored if _role_of(s) == role and s.item.id not in mandatory][:minimum]
     keep_ids = {s.item.id for s in keep}
-    # head is already score-ordered, so taking the front of it drops the weakest entries.
-    room = max(top_n - len(keep) - len(promoted), 0)
-    filler = [s for s in head if s.item.id not in keep_ids and s.item.id not in promoted_ids][:room]
+    # scored is already score-ordered, so taking the front of it drops the weakest entries.
+    room = max(top_n - len(keep), 0)
+    filler = [s for s in scored if s.item.id not in keep_ids][:room]
 
-    new_head = keep + filler + promoted
+    new_head = keep + filler
     new_head.sort(key=lambda s: (s.item.id in mandatory, s.score), reverse=True)
     new_head_ids = {s.item.id for s in new_head}
     return new_head + [s for s in scored if s.item.id not in new_head_ids]
+
+
+def _without_unfit_bags(
+    scored: list[ScoredItem], occasion: str, mandatory_item_ids: set[UUID] | None
+) -> list[ScoredItem]:
+    if occasion not in NO_BACKPACK_OCCASIONS:
+        return scored
+    mandatory = mandatory_item_ids or set()
+    return [
+        s
+        for s in scored
+        if s.item.id in mandatory or (s.item.subtype or "").strip().lower() != "backpack"
+    ]
+
+
+def _split_accessories(
+    scored: list[ScoredItem], mandatory_item_ids: set[UUID] | None
+) -> tuple[list[ScoredItem], list[ScoredItem]]:
+    """The garments, and apart from them the best few accessories.
+
+    Weather and formality barely touch a bag, so it would otherwise top the list, and the prompt
+    tells the model to prefer what is near the top.
+    """
+    mandatory = mandatory_item_ids or set()
+    accessories = [s for s in scored if _role_of(s) == "accessory" and s.item.id not in mandatory]
+    ids = {s.item.id for s in accessories}
+    garments = [s for s in scored if s.item.id not in ids]
+    return garments, accessories[:MAX_ACCESSORIES]
 
 
 def _pair_bonus(
@@ -481,9 +542,11 @@ def score_items(
     good_pairs: dict[UUID, list[UUID]],
     recently_worn_dates: dict[UUID, date],
     mandatory_item_ids: set[UUID] | None = None,
+    rotation: Random | None = None,
 ) -> list[ScoredItem]:
     if len(items) < MIN_ITEMS_FOR_SCORING:
         scored = [ScoredItem(item=item) for item in items]
+        scored = _without_unfit_bags(scored, occasion, mandatory_item_ids)
         return _sort_mandatory_first(scored, mandatory_item_ids)
 
     avoid_days = DEFAULT_AVOID_REPEAT_DAYS
@@ -510,6 +573,8 @@ def score_items(
         us = _usage_score(item, median_wear) if use_underused else 1.0
 
         total = ws * fs * ss * rs * ps * us
+        if rotation:
+            total *= 1 + rotation.uniform(-ROTATION_SPREAD, ROTATION_SPREAD)
 
         scored.append(
             ScoredItem(
@@ -534,5 +599,14 @@ def score_items(
 
     scored.sort(key=lambda s: s.score, reverse=True)
     scored = _sort_mandatory_first(scored, mandatory_item_ids)
-    scored = _ensure_role_diversity(scored, TOP_N, mandatory_item_ids=mandatory_item_ids)
-    return scored[:TOP_N]
+    scored = _without_unfit_bags(scored, occasion, mandatory_item_ids)
+    garments, accessories = _split_accessories(scored, mandatory_item_ids)
+    # The accessories' places are set aside first, or a large wardrobe would leave them none.
+    room = TOP_N - len(accessories)
+    garments = _ensure_role_diversity(
+        garments,
+        room,
+        mandatory_item_ids=mandatory_item_ids,
+        hot_day=stays_above_hot_threshold(weather, preferences),
+    )
+    return garments[:room] + accessories

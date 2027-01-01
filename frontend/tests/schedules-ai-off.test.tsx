@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import DashboardPage from '@/app/dashboard/page'
 import NotificationsPage from '@/app/dashboard/notifications/page'
-import { useScheduledOutfitsEnabled } from '@/lib/hooks/use-features'
+import { useScheduledOutfitsEnabled, useUserNotificationChannelsEnabled } from '@/lib/hooks/use-features'
 import { useSchedules, type Schedule } from '@/lib/hooks/use-notifications'
 
 vi.mock('next/image', () => ({ default: () => null }))
@@ -17,6 +17,7 @@ vi.mock('@/lib/hooks/use-translated-constants', () => ({
 vi.mock('@/lib/hooks/use-features', () => ({
   useAiUiEnabled: () => true,
   useScheduledOutfitsEnabled: vi.fn(),
+  useUserNotificationChannelsEnabled: vi.fn(() => true),
 }))
 vi.mock('@/lib/hooks/use-notifications', () => {
   const mutation = () => ({ mutateAsync: vi.fn(), isPending: false })
@@ -116,5 +117,23 @@ describe('dashboard next scheduled card', () => {
 
     if (shown) expect(screen.getByText('nextScheduled.title')).toBeInTheDocument()
     else expect(screen.queryByText('nextScheduled.title')).not.toBeInTheDocument()
+  })
+})
+
+describe('dashboard with user channels switched off', () => {
+  afterEach(() => vi.mocked(useUserNotificationChannelsEnabled).mockReturnValue(true))
+
+  it.each([
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ])('with user channels %s shows the notification cards: %s', (enabled, shown) => {
+    setup(true, [schedule])
+    vi.mocked(useUserNotificationChannelsEnabled).mockReturnValue(enabled)
+    render(<DashboardPage />)
+
+    expect(screen.queryAllByText('nextScheduled.title')).toHaveLength(shown ? 1 : 0)
+    expect(screen.queryAllByText('notifications.title')).toHaveLength(shown ? 1 : 0)
+    expect(screen.getByText('quickActions.title')).toBeInTheDocument()
   })
 })

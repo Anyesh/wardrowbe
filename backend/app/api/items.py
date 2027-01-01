@@ -167,6 +167,7 @@ async def list_items(
     tagging_status: str | None = None,
     favorite: bool | None = None,
     needs_wash: bool | None = None,
+    fabric_confirmed: bool | None = None,
     is_archived: bool = False,
     search: str | None = None,
     sort_by: str | None = None,
@@ -182,6 +183,7 @@ async def list_items(
         tagging_status=tagging_status or None,
         favorite=favorite,
         needs_wash=needs_wash,
+        fabric_confirmed=fabric_confirmed,
         is_archived=is_archived,
         search=search,
         sort_by=sort_by,
@@ -383,8 +385,8 @@ async def bulk_create_items(
     results: list[BulkUploadResult] = []
     successful = 0
     failed = 0
-    # Captured once: a rollback later in this request (the upload_key conflict
-    # branch) expires every ORM object the session has touched, including
+    # Captured once: a rollback later in this request (an upload_key conflict or
+    # a database error) expires every ORM object the session has touched, including
     # current_user. Accessing current_user.id after that point would trigger a
     # synchronous lazy-reload outside the async context and crash with
     # MissingGreenlet - use this plain value everywhere instead.
@@ -503,12 +505,10 @@ async def bulk_create_items(
 
                 if not do_auto_tag:
                     item = await item_service.mark_pending(item, set_ready=True)
-                elif redis:
-                    # Commit per item before handing the job over. Batching the
-                    # commit to the end of the loop leaves every row invisible to
-                    # the worker for the whole upload, which strands the batch in
-                    # `processing` whenever the AI is fast enough to win the race.
-                    await db.commit()
+                # Commit per item: a later file's rollback would take this row back after
+                # it was reported as saved, and the AI worker only sees committed rows.
+                await db.commit()
+                if do_auto_tag and redis:
                     await queue_tagging(db, redis, item)
 
                 results.append(
@@ -559,6 +559,8 @@ async def bulk_create_items(
                 successful += 1
             except Exception as e:
                 logger.error(f"Error processing {filename}: {e}")
+                # A database error leaves the session unusable for the files after this one.
+                await db.rollback()
                 results.append(
                     BulkUploadResult(
                         filename=filename,
