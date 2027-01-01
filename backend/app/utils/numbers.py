@@ -10,3 +10,16 @@ def is_finite_number(value: object) -> bool:
         return math.isfinite(value)
     except OverflowError:
         return False
+
+
+BODY_MEASUREMENT_NUMBERS = frozenset({"chest", "waist", "hips", "inseam", "height", "weight"})
+
+
+def invalid_body_measurement(measurements: dict) -> str | None:
+    """The first numeric measurement that is not a positive number, which AI prompts rely on."""
+    for key, value in measurements.items():
+        if key not in BODY_MEASUREMENT_NUMBERS or value is None:
+            continue
+        if not is_finite_number(value) or value <= 0:
+            return key
+    return None

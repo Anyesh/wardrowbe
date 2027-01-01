@@ -282,6 +282,10 @@ Replace the code first, then migrate inside the new container, so that old code 
 
 Upgrading from a release before sign-in identities (the `user_identities` table)? [Sign-in identities](docs/sign-in-identities.md#upgrading-to-sign-in-identities) covers what the migration changes, how to repair accounts if it ran while the old backend was still serving, and how to downgrade.
 
+### Account backup
+
+**Settings > Backup** downloads one ZIP with a user's own items, outfits, history, preferences and photos, and restores it on the same or another Wardrowbe server. Restoring either adds the items and outfits the account lacks, or replaces everything the account has. The file is not encrypted. It leaves out AI endpoint keys, notification channels, sign-in identities and family data, so it does not replace the server backup: a dump of the database (see [Upgrading](#upgrading)) together with a copy of the photos in the `wardrobe_data` volume.
+
 ## Configuration
 
 ### Environment Variables

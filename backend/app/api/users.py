@@ -10,7 +10,7 @@ from app.services.user_service import UserService
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
 from app.utils.locale import SUPPORTED_LOCALES, is_supported_locale
-from app.utils.numbers import is_finite_number
+from app.utils.numbers import invalid_body_measurement
 from app.utils.timezone import is_valid_timezone
 
 router = APIRouter(prefix="/users/me", tags=["Users"])
@@ -100,18 +100,15 @@ async def update_profile(
         )
 
     if "body_measurements" in update_data and update_data["body_measurements"] is not None:
-        numeric_keys = {"chest", "waist", "hips", "inseam", "height", "weight"}
-        for key, value in update_data["body_measurements"].items():
-            if key not in numeric_keys or value is None:
-                continue
-            # Numeric fields are interpolated into the AI prompt, so anything other than a
-            # real positive number (strings, bools, NaN/inf) is rejected, not just <= 0.
-            if not is_finite_number(value) or value <= 0:
-                raise CodedHTTPException(
-                    status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    "INVALID_BODY_MEASUREMENT",
-                    f"{key} must be a positive number",
-                )
+        # Numeric fields are interpolated into the AI prompt, so anything other than a
+        # real positive number (strings, bools, NaN/inf) is rejected, not just <= 0.
+        key = invalid_body_measurement(update_data["body_measurements"])
+        if key is not None:
+            raise CodedHTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "INVALID_BODY_MEASUREMENT",
+                f"{key} must be a positive number",
+            )
 
     for field, value in update_data.items():
         setattr(current_user, field, value)

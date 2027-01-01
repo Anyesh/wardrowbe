@@ -151,6 +151,9 @@ class Settings(BaseSettings):
     # Storage
     storage_path: str = Field(default="/data/wardrobe")
     max_upload_size_mb: int = Field(default=50, ge=1)
+    # Largest account backup that can be restored. It is uploaded in chunks, so request body
+    # limits of proxies in front of the API do not have to be raised for it.
+    max_backup_size_mb: int = Field(default=4096, ge=1)
     max_bulk_upload_count: int = Field(default=20)
     # Byte size is a poor proxy for decode cost: a 3.8MB JPEG can be 108MP,
     # which needs ~324MB per full-resolution RGB buffer and several exist at

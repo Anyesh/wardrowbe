@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { api } from '@/lib/api';
+import { saveBlob } from '@/lib/download';
 import { useDescribeError } from '@/lib/errors';
 import type { BulkItemFilters, BulkOperationParams } from '@/lib/hooks/use-items';
 import {
@@ -137,13 +138,7 @@ export function ExportDialog({
     try {
       const content = await fetchExport();
       const { filename, type } = FILES[format];
-      const url = URL.createObjectURL(new Blob([content], { type }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      link.click();
-      // Some browsers resolve the blob URL after click() returns, so it is freed a moment later.
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveBlob(new Blob([content], { type }), filename);
       toast.success(t('downloaded', { filename }));
     } catch (error) {
       toast.error(describeError(error, t('failed')));
