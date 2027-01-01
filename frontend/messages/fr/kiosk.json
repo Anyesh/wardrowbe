@@ -1,0 +1,70 @@
+{
+  "clearSearch": "Effacer la recherche",
+  "close": "Fermer",
+  "count": "{count, plural, one {# tenue} other {# tenues}}",
+  "empty": "Aucune tenue pour le moment",
+  "enter": "Mode borne",
+  "exit": "Quitter la borne",
+  "install": {
+    "add": "Choisissez « Sur l'écran d'accueil ».",
+    "body": "Elle s'ouvre en plein écran, directement ici.",
+    "install": "Installer",
+    "later": "Pas maintenant",
+    "share": "Touchez Partager <icon></icon>. S'il n'apparaît pas, ouvrez d'abord le menu du navigateur.",
+    "title": "Ajoutez la borne à l'écran d'accueil"
+  },
+  "loadError": "Impossible de charger les tenues",
+  "loading": "Chargement des tenues",
+  "lock": "Verrouiller : {slot}",
+  "modes": {
+    "all": "Toutes les tenues",
+    "label": "Vue",
+    "mix": "Composer"
+  },
+  "newMix": "Nouvelle association",
+  "next": "Tenue suivante",
+  "nextGarment": "Suivant : {slot}",
+  "nextPicture": "Image suivante",
+  "noResults": "Aucune tenue ne correspond à cette recherche",
+  "occasions": "Occasion",
+  "open": "Ouvrir {title}",
+  "partialError": "Certaines tenues n'ont pas pu être chargées",
+  "photoAlt": {
+    "look": "Photo de {title} à plat",
+    "worn": "Photo de {title} portée"
+  },
+  "previous": "Tenue précédente",
+  "previousGarment": "Précédent : {slot}",
+  "previousPicture": "Image précédente",
+  "retry": "Réessayer",
+  "save": "Enregistrer",
+  "saveError": "Impossible d'enregistrer la tenue",
+  "saved": "Tenue enregistrée",
+  "searchLabel": "Rechercher des tenues",
+  "searchPlaceholder": "Rechercher par nom, vêtement ou couleur",
+  "seasons": "Saison",
+  "showAll": "Tout afficher",
+  "shuffle": "Surprends-moi",
+  "slots": {
+    "bag": "Sac",
+    "bottom": "Bas",
+    "hosiery": "Chaussettes et collants",
+    "jacket": "Veste",
+    "knit": "Pulls et sweats",
+    "onePiece": "Robe ou costume",
+    "other": "Accessoires et autres",
+    "shoes": "Chaussures",
+    "top": "Chemises et t-shirts"
+  },
+  "title": "Tenues",
+  "views": {
+    "board": "Planche",
+    "label": "Afficher",
+    "look": "À plat",
+    "worn": "Portée"
+  },
+  "wear": "Je la porte",
+  "wearError": "Impossible de la noter comme portée",
+  "wearLogged": "Notée comme portée aujourd'hui",
+  "wornToday": "Portée aujourd'hui"
+}
