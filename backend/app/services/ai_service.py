@@ -19,13 +19,17 @@ from app.utils.ai_endpoints import endpoint_api_key
 from app.utils.errors import Coded
 from app.utils.garment_vocabulary import (
     COLORS,
+    FABRIC_TYPES,
     FITS,
     FORMALITY,
+    MATERIAL_WEIGHTS,
     MATERIALS,
     PATTERNS,
     SEASONS,
+    SLEEVES,
     STYLES,
     TYPES,
+    WEIGHTS,
     normalize_color,
     render_tagging_prompt,
 )
@@ -54,6 +58,7 @@ class TextGenerationResult(BaseModel):
     content: str
     model: str
     endpoint: str
+    truncated: bool = False
 
 
 class ClothingTags(BaseModel):
@@ -67,6 +72,8 @@ class ClothingTags(BaseModel):
     formality: str | None = None
     season: list[str] = []
     fit: str | None = None
+    weight: str | None = None
+    sleeve: str | None = None
     confidence: float = 0.0
     logprobs_confidence: float | None = None
     description: str | None = None
@@ -89,6 +96,8 @@ class ClothingTags(BaseModel):
             or self.style
             or self.season
             or self.fit
+            or self.weight
+            or self.sleeve
         )
 
 
@@ -111,6 +120,8 @@ VALID_PATTERNS = set(PATTERNS)
 VALID_MATERIALS = set(MATERIALS)
 VALID_FORMALITY = set(FORMALITY)
 VALID_FIT = set(FITS)
+VALID_WEIGHTS = set(WEIGHTS)
+VALID_SLEEVES = set(SLEEVES)
 VALID_STYLES = set(STYLES)
 VALID_SEASONS = set(SEASONS)
 
@@ -368,7 +379,8 @@ class AIService:
 
         Args:
             endpoints: List of endpoint configs from user preferences.
-                      If None or empty, uses default from settings.
+                      If None, empty or switched off by the operator
+                      (user_ai_endpoints_enabled), uses default from settings.
 
         Raises:
             AIDisabledError: backstop when internal AI is disabled; call sites
@@ -383,7 +395,7 @@ class AIService:
         # Build endpoint list
         self._endpoints: list[AIEndpointConfig] = []
 
-        if endpoints:
+        if endpoints and self.settings.user_ai_endpoints_enabled:
             for ep in endpoints:
                 if ep.get("enabled", True):
                     self._endpoints.append(
@@ -396,6 +408,7 @@ class AIService:
                             api_key=endpoint_api_key(ep, self.api_key),
                         )
                     )
+            logger.info("Using %d custom AI endpoints", len(self._endpoints))
 
         # Always add default endpoint as fallback (even if user has custom endpoints)
         # This ensures we can fall back to in-house Ollama if user endpoints are unreachable
@@ -529,6 +542,13 @@ class AIService:
         tags.style = validate_list(data.get("style", []), VALID_STYLES)
         tags.season = validate_list(data.get("season", []), VALID_SEASONS)
         tags.fit = validate_value(data.get("fit"), VALID_FIT)
+        tags.weight = validate_value(data.get("weight"), VALID_WEIGHTS)
+        if tags.type not in FABRIC_TYPES:
+            # The weight of a tie, a bag or a shoe says nothing about the season it suits.
+            tags.weight = None
+        elif tags.weight is None:
+            tags.weight = MATERIAL_WEIGHTS.get(tags.material or "")
+        tags.sleeve = validate_value(data.get("sleeve"), VALID_SLEEVES)
         tags.confidence = compute_tag_completeness(tags)
 
         logger.info(
@@ -1061,6 +1081,7 @@ class AIService:
                                 content=content,
                                 model=used_model,
                                 endpoint=endpoint.name,
+                                truncated=choice.get("finish_reason") == "length",
                             )
                         return content
 

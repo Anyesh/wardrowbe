@@ -56,6 +56,11 @@ data:
   # "true" keeps them for an external agent; "false" hides them with AI on.
   # AI_UI_ENABLED: "true"
 
+  # "false" keeps everyone on the AI provider above, or stops all notifications
+  # to channels people add themselves. Saved entries are ignored, not deleted.
+  USER_AI_ENDPOINTS_ENABLED: "true"
+  USER_NOTIFICATION_CHANNELS_ENABLED: "true"
+
   # Logging
   LOG_LEVEL: "INFO"
 

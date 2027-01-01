@@ -1,4 +1,5 @@
 import asyncio
+import random
 from datetime import UTC, date, datetime, timedelta
 from io import BytesIO
 from unittest.mock import AsyncMock, patch
@@ -7,7 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import AsyncClient
 from PIL import Image
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models.item import ClothingItem, ItemHistory, ItemStatus
@@ -21,6 +22,13 @@ from app.workers.tagging import analysis_failure, update_item_status_to_error
 def _make_test_image_bytes() -> bytes:
     buf = BytesIO()
     Image.new("RGB", (50, 50), (100, 150, 200)).save(buf, format="JPEG")
+    return buf.getvalue()
+
+
+def _make_distinct_image_bytes(seed: int) -> bytes:
+    noise = Image.frombytes("L", (8, 8), random.Random(seed).randbytes(64))
+    buf = BytesIO()
+    noise.resize((256, 256), Image.Resampling.NEAREST).convert("RGB").save(buf, format="JPEG")
     return buf.getvalue()
 
 
@@ -567,6 +575,88 @@ class TestBulkCreateUploadKeyIdempotency:
             )
         ).scalar_one()
         assert count == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("redis_up", [True, False], ids=["ai-skipped", "redis-down"])
+    async def test_a_lost_race_keeps_the_photos_already_reported_as_saved(
+        self, client: AsyncClient, auth_headers, test_user, db_session: AsyncSession, redis_up
+    ):
+        user_id = test_user.id
+        await ItemService(db_session).create(
+            user_id=user_id,
+            item_data=ItemCreate(type="unknown"),
+            image_paths={"image_path": "seed.jpg", "image_hash": "seedhash1234abcd"},
+            upload_key="key-race",
+        )
+        await db_session.commit()
+        real_find_by_upload_key = ItemService.find_by_upload_key
+        missed = []
+
+        async def miss_the_winner_once(self, user_id, upload_key):
+            if upload_key == "key-race" and not missed:
+                missed.append(upload_key)
+                return None
+            return await real_find_by_upload_key(self, user_id, upload_key)
+
+        files = [
+            ("images", (f"{n}.jpg", _make_distinct_image_bytes(n), "image/jpeg")) for n in range(3)
+        ]
+        with (
+            patch(
+                "app.api.items.create_pool",
+                new_callable=AsyncMock,
+                side_effect=None if redis_up else ConnectionError("redis is down"),
+            ),
+            patch("app.api.items.ItemService.find_by_upload_key", new=miss_the_winner_once),
+        ):
+            response = await client.post(
+                "/api/v1/items/bulk",
+                files=files,
+                data={
+                    "upload_keys": ["key-first", "key-race", "key-last"],
+                    "skip_ai": str(redis_up).lower(),
+                },
+                headers=auth_headers,
+            )
+
+        assert response.status_code == 201
+        assert [r["success"] for r in response.json()["results"]] == [True, True, True]
+        saved = await db_session.scalars(
+            select(ClothingItem.upload_key).where(ClothingItem.user_id == user_id)
+        )
+        assert set(saved) == {"key-first", "key-race", "key-last"}
+
+    @pytest.mark.asyncio
+    async def test_a_database_error_on_one_photo_keeps_the_others(
+        self, client: AsyncClient, auth_headers, test_user, db_session: AsyncSession
+    ):
+        user_id = test_user.id
+        real_create = ItemService.create
+
+        async def fail_on_the_second_photo(self, *args, upload_key=None, **kwargs):
+            if upload_key == "key-2":
+                await self.db.execute(text("SELECT 1 / 0"))
+            return await real_create(self, *args, upload_key=upload_key, **kwargs)
+
+        files = [
+            ("images", (f"{n}.jpg", _make_distinct_image_bytes(n), "image/jpeg")) for n in range(3)
+        ]
+        with patch("app.api.items.ItemService.create", new=fail_on_the_second_photo):
+            response = await client.post(
+                "/api/v1/items/bulk",
+                files=files,
+                data={"upload_keys": ["key-1", "key-2", "key-3"], "skip_ai": "true"},
+                headers=auth_headers,
+            )
+
+        assert response.status_code == 201
+        results = response.json()["results"]
+        assert [r["success"] for r in results] == [True, False, True]
+        assert results[1]["error_code"] == "processing_failed"
+        saved = await db_session.scalars(
+            select(ClothingItem.upload_key).where(ClothingItem.user_id == user_id)
+        )
+        assert set(saved) == {"key-1", "key-3"}
 
     @pytest.mark.asyncio
     async def test_no_upload_keys_behaves_exactly_as_before(

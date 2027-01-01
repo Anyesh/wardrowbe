@@ -18,13 +18,16 @@ from app.models.item import (
 )
 from app.schemas.item import (
     DEFAULT_WASH_INTERVALS,
+    FABRIC_TAG_KEYS,
     USER_TAG_KEYS,
     ItemCreate,
     ItemFilter,
     ItemFilterFields,
     ItemUpdate,
 )
+from app.services.item_search import search_clauses
 from app.utils.errors import Coded
+from app.utils.garment_vocabulary import FABRIC_TYPES
 from app.utils.tag_validation import normalize_tag_edits
 from app.workers.queues import IMAGE_PROCESSING_KINDS
 
@@ -162,16 +165,16 @@ class ItemService:
             clauses.append(ClothingItem.colors.overlap(filters.colors))
         if filters.needs_wash is not None:
             clauses.append(ClothingItem.needs_wash == filters.needs_wash)
+        if filters.fabric_confirmed is not None:
+            confirmed = ClothingItem.tags["fabric_confirmed"].as_boolean().is_(True)
+            if filters.fabric_confirmed:
+                clauses.append(confirmed)
+            else:
+                # The items still to check: a shoe or a bag has no fabric weight to vouch for.
+                clauses.append(confirmed.is_not(True))
+                clauses.append(ClothingItem.type.in_(FABRIC_TYPES))
         if filters.search:
-            search_term = f"%{filters.search}%"
-            clauses.append(
-                or_(
-                    ClothingItem.name.ilike(search_term),
-                    ClothingItem.brand.ilike(search_term),
-                    ClothingItem.type.ilike(search_term),
-                    ClothingItem.notes.ilike(search_term),
-                )
-            )
+            clauses.extend(search_clauses(filters.search))
 
         return clauses
 
@@ -394,6 +397,10 @@ class ItemService:
                 for key, val in incoming.items()
                 if key not in USER_TAG_KEYS and existing.get(key) != val
             ]
+            # Agreeing with the AI's answer changes nothing, yet it must survive a re-analysis
+            # just as a correction does, and so must a fabric left empty on purpose.
+            if incoming.get("fabric_confirmed"):
+                edited += [key for key in FABRIC_TAG_KEYS if key not in edited]
             if not client_sent_colors:
                 edited = [key for key in edited if key != "colors"]
             unlocked = _handed_back_to_the_ai(update_data, incoming, edited)

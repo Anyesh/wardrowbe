@@ -105,5 +105,11 @@ module.exports = {
       },
     },
   },
-  plugins: [require('tailwindcss-animate')],
+  plugins: [
+    require('tailwindcss-animate'),
+    // Room for a whole page without scrolling: a tablet either way up, but no phone, not even on
+    // its side, where it is as wide as a tablet.
+    ({ addVariant }) =>
+      addVariant('tablet', '@media (min-width: 640px) and (min-height: 600px)'),
+  ],
 };

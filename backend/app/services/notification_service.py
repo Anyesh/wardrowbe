@@ -239,6 +239,8 @@ class NotificationDispatcher:
         self.settings = get_settings()
 
     async def enabled_channels(self, user_id: UUID | str) -> list[NotificationSettings]:
+        if not self.settings.user_notification_channels_enabled:
+            return []
         result = await self.db.execute(
             select(NotificationSettings)
             .where(
@@ -387,16 +389,8 @@ class NotificationDispatcher:
                 retryable=False,
             )
 
-        channel_result = await self.db.execute(
-            select(NotificationSettings).where(
-                and_(
-                    NotificationSettings.user_id == notification.user_id,
-                    NotificationSettings.channel == notification.channel,
-                    NotificationSettings.enabled == True,  # noqa: E712
-                )
-            )
-        )
-        channel_config = channel_result.scalar_one_or_none()
+        channels = await self.enabled_channels(notification.user_id)
+        channel_config = next((c for c in channels if c.channel == notification.channel), None)
         if not channel_config:
             return NotificationResult(
                 channel=notification.channel,

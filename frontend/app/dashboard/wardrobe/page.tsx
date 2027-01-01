@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
+import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -690,6 +691,11 @@ export default function WardrobePage() {
               >
                 <Download className="h-4 w-4" />
               </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/dashboard/wardrobe/fabrics" aria-label={t('fabricReview.open')}>
+                  <Layers className="h-4 w-4" />
+                </Link>
+              </Button>
               <Button
                 onClick={() => setAddDialogOpen(true)}
                 size="sm"
@@ -751,6 +757,12 @@ export default function WardrobePage() {
           )}
         </div>
         <div className="hidden sm:flex items-center gap-2">
+          <Button variant="outline" asChild>
+            <Link href="/dashboard/wardrobe/fabrics">
+              <Layers className="mr-2 h-4 w-4" />
+              {t('fabricReview.open')}
+            </Link>
+          </Button>
           <Button variant="outline" onClick={() => setExportDialogOpen(true)}>
             <Download className="mr-2 h-4 w-4" />
             {t('actions.export')}
