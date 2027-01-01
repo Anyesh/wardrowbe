@@ -18,6 +18,14 @@ PATTERN (required, pick one):
 
 MATERIAL (optional, pick one or null):
 <<MATERIALS>>
+Name the fabric you can recognise from its surface: ribbed cords are corduroy, brushed checked cotton is flannel, a knitted garment is knit unless its fiber (wool, cotton, cashmere) is stated or unmistakable, a fine smooth trouser wool is tropical-wool. Use null when the photo does not show it; do not answer cotton just because it is likely.
+
+WEIGHT (optional, pick one or null):
+<<WEIGHTS>>
+How heavy the fabric is: light for summer fabrics (linen, poplin, chambray, fine jersey, tropical-wool), medium for all-year ones (denim, twill, sweatshirt jersey), heavy for winter ones (corduroy, flannel, thick knit, tweed, down). Use null for shoes, bags and accessories, or when you cannot tell.
+
+SLEEVE (only for garments that cover the torso, otherwise null):
+<<SLEEVES>>
 
 FORMALITY (required, pick one):
 <<FORMALITY>>
@@ -32,4 +40,4 @@ FIT (optional, pick one or null):
 <<FITS>>
 
 Output this exact JSON structure (a single object, NOT wrapped in an array):
-{"type":"TYPE","subtype":null,"primary_color":"COLOR","colors":["COLOR1"],"pattern":"PATTERN","material":null,"formality":"FORMALITY","style":["STYLE1"],"season":["SEASON1","SEASON2"],"fit":null}
+{"type":"TYPE","subtype":null,"primary_color":"COLOR","colors":["COLOR1"],"pattern":"PATTERN","material":null,"formality":"FORMALITY","style":["STYLE1"],"season":["SEASON1","SEASON2"],"fit":null,"weight":null,"sleeve":null}

@@ -7,7 +7,9 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from app.models.user import User
 from app.services import image_service as image_service_module
+from app.services.filesystem_storage import FileSystemStorage
 from app.services.image_service import ImageService, ImageTooLargeError
+from tests.image_helpers import stored_image_file
 
 
 def _jpeg(size: tuple[int, int]) -> bytes:
@@ -72,7 +74,7 @@ class TestPixelCeiling:
             original_filename="ok.png",
         )
 
-        assert Image.open(svc.get_image_path(paths["image_path"])).size == (300, 300)
+        assert Image.open(stored_image_file(paths["image_path"])).size == (300, 300)
 
     def test_phash_rejects_oversized_image(self, tiny_pixel_ceiling):
         svc = ImageService()
@@ -168,9 +170,9 @@ class TestDraftDecode:
             original_filename="big.jpg",
         )
 
-        assert Image.open(svc.get_image_path(paths["image_path"])).size == (2400, 1800)
-        assert Image.open(svc.get_image_path(paths["medium_path"])).size == (800, 600)
-        assert Image.open(svc.get_image_path(paths["thumbnail_path"])).size == (400, 300)
+        assert Image.open(stored_image_file(paths["image_path"])).size == (2400, 1800)
+        assert Image.open(stored_image_file(paths["medium_path"])).size == (800, 600)
+        assert Image.open(stored_image_file(paths["thumbnail_path"])).size == (400, 300)
 
 
 class TestSaveAllSizesResizesFromSource:
@@ -178,9 +180,8 @@ class TestSaveAllSizesResizesFromSource:
         # SIZES iterates smallest first, so a progressive resize (each pass
         # feeding the next) would silently write medium and original at
         # thumbnail size. Each pass must start from a fresh copy of the source.
-        svc = ImageService(storage_path=str(tmp_path))
+        svc = ImageService(FileSystemStorage(tmp_path))
         source = Image.new("RGB", (2000, 2000), (10, 200, 30))
-        (tmp_path / "u").mkdir()
 
         paths = svc._write_variants(source, "u")
 

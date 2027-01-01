@@ -1,29 +1,27 @@
 import json
-from pathlib import Path
 from unittest.mock import AsyncMock, patch
+from uuid import uuid4
 
 import httpx
 import pytest
-from PIL import Image
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import get_settings
 from app.models.item import ClothingItem, ItemImage, ItemStatus
 from app.services.ai_service import (
     AIDisabledError,
     AIResponseTruncatedError,
+    AIService,
     AIUnusableResponseError,
     ClothingTags,
     _AIProviderResponseError,
 )
-from app.workers import tagging
+from app.services.filesystem_storage import FileSystemStorage
 from app.workers.tagging import analysis_failure, tag_item_image, update_item_status_to_error
 from tests.test_error_codes import ERRORS_EN, icu_arguments
 
 FAILURE = {"error": "boom", "error_code": "AI_ANALYSIS_FAILED", "error_params": {}}
 AI_REQUEST = httpx.Request("POST", "http://ai.test/v1/chat/completions")
-PHOTO = Path("/data/images/u/x.jpg")
 
 
 async def _get_item(db_session: AsyncSession, item_id) -> ClothingItem:
@@ -98,11 +96,6 @@ FAILURES = [
     (httpx.DecodingError("bad gzip", request=AI_REQUEST), "AI_RESPONSE_UNUSABLE", {}),
     (httpx.ConnectError("refused", request=AI_REQUEST), "AI_UNREACHABLE", {}),
     (TimeoutError(), "ANALYSIS_TIMED_OUT", {}),
-    (
-        FileNotFoundError(2, "No such file or directory", str(PHOTO)),
-        "IMAGE_FILE_MISSING",
-        {},
-    ),
     (AIDisabledError("Internal AI is disabled"), "AI_VISION_DISABLED", {}),
     (ValueError("boom"), "AI_ANALYSIS_FAILED", {}),
 ]
@@ -115,7 +108,7 @@ class TestAnalysisFailure:
     def test_each_failure_gets_a_code_with_its_message_arguments(self, exc, code, params):
         catalog = json.loads(ERRORS_EN.read_text())
 
-        failure = analysis_failure(exc, PHOTO)
+        failure = analysis_failure(exc)
 
         assert failure["error_code"] == code
         assert failure["error_params"] == params
@@ -123,40 +116,38 @@ class TestAnalysisFailure:
         assert failure["error"]
 
     def test_provider_reply_stays_in_the_english_text(self):
-        failure = analysis_failure(_AIProviderResponseError("model qwen2.5vl not found"), PHOTO)
+        failure = analysis_failure(_AIProviderResponseError("model qwen2.5vl not found"))
 
         assert failure["error"] == "model qwen2.5vl not found"
 
     def test_empty_message_falls_back_to_the_exception_name(self):
-        assert analysis_failure(TimeoutError(), PHOTO)["error"] == "TimeoutError"
-
-    def test_missing_photo_does_not_store_its_path(self):
-        failure = analysis_failure(FileNotFoundError(2, "No such file", str(PHOTO)), PHOTO)
-
-        assert failure["error"] == "Image not found"
+        assert analysis_failure(TimeoutError())["error"] == "TimeoutError"
 
     def test_another_missing_file_is_not_reported_as_the_photo(self):
-        failure = analysis_failure(
-            FileNotFoundError(2, "No such file", "/etc/ssl/missing-ca.pem"), PHOTO
-        )
+        failure = analysis_failure(FileNotFoundError(2, "No such file", "/etc/ssl/missing-ca.pem"))
 
         assert failure["error_code"] == "AI_ANALYSIS_FAILED"
 
     def test_result_is_json_serializable(self):
         for exc, _, _ in FAILURES:
-            json.dumps(analysis_failure(exc, PHOTO))
+            json.dumps(analysis_failure(exc))
 
 
 class TestMissingPhoto:
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("foreign_image_exists", [False, True])
     async def test_stores_coded_failure_without_the_path(
-        self, db_session: AsyncSession, test_user, tmp_path
+        self, db_session: AsyncSession, test_user, tmp_path, foreign_image_exists
     ):
-        missing = tmp_path / "gone.jpg"
+        store = FileSystemStorage(tmp_path)
+        image_key = f"{test_user.id}/gone.jpg"
+        queued_key = f"{uuid4()}/gone.jpg" if foreign_image_exists else image_key
+        if foreign_image_exists:
+            store.write(queued_key, b"another user's image")
         item = ClothingItem(
             user_id=test_user.id,
             type="shirt",
-            image_path="test/gone.jpg",
+            image_path=image_key,
             status=ItemStatus.processing,
         )
         db_session.add(item)
@@ -164,10 +155,13 @@ class TestMissingPhoto:
 
         with (
             patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch("app.workers.tagging.get_object_store", return_value=store),
             patch.object(db_session, "close", new_callable=AsyncMock),
+            patch.object(AIService, "_call_with_fallback", new_callable=AsyncMock) as call,
         ):
-            await tag_item_image({"job_try": 1}, str(item.id), str(missing))
+            await tag_item_image({"job_try": 1}, str(item.id), str(tmp_path / queued_key))
 
+        call.assert_not_awaited()
         refreshed = await _get_item(db_session, item.id)
         assert refreshed.status == ItemStatus.error
         assert refreshed.ai_raw_response == {
@@ -176,34 +170,68 @@ class TestMissingPhoto:
             "error_params": {},
         }
 
+    @pytest.mark.asyncio
+    async def test_legacy_queued_path_can_supply_missing_current_image(
+        self, db_session: AsyncSession, test_user, tmp_path
+    ):
+        store = FileSystemStorage(tmp_path)
+        queued_key = f"{test_user.id}/queued.jpg"
+        store.write(queued_key, b"queued image")
+        item = ClothingItem(
+            user_id=test_user.id,
+            type="unknown",
+            image_path=f"{test_user.id}/missing.jpg",
+            status=ItemStatus.processing,
+        )
+        db_session.add(item)
+        await db_session.commit()
+
+        with (
+            patch("app.workers.tagging.get_db_session", return_value=db_session),
+            patch("app.workers.tagging.get_object_store", return_value=store),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+            patch.object(AIService, "analyze_image", new_callable=AsyncMock) as analyze,
+        ):
+            analyze.return_value = ClothingTags(type="shirt", primary_color="blue")
+            result = await tag_item_image({"job_try": 1}, str(item.id), str(tmp_path / queued_key))
+
+        assert result["status"] == "success"
+        analyze.assert_awaited_once()
+        assert analyze.await_args.args[0]() == b"queued image"
+
 
 @pytest.fixture
 def photo_storage(tmp_path, monkeypatch):
-    # Stored paths are relative to the storage root, as the upload endpoints write them.
-    storage = tmp_path / "storage"
-    (storage / "u").mkdir(parents=True)
+    store = FileSystemStorage(tmp_path)
     for name in ("front.jpg", "back.jpg", "label.jpg"):
-        Image.new("RGB", (8, 8), "navy").save(storage / "u" / name)
-    settings = get_settings().model_copy(update={"storage_path": str(storage)})
-    monkeypatch.setattr(tagging, "get_settings", lambda: settings)
-    return storage
+        store.write(f"u/{name}", name.encode())
+    monkeypatch.setattr("app.workers.tagging.get_object_store", lambda: store)
+    return tmp_path
 
 
 @pytest.fixture
 def photos_sent(monkeypatch):
     seen: dict = {}
 
-    class _RecordingAI:
-        def __init__(self, *args, **kwargs):
-            pass
+    def record(data, max_size=None):
+        if max_size is None:
+            seen["main"] = data
+        else:
+            seen["extra"].append(data)
+        return "encoded"
 
-        async def analyze_image(self, path, *, locale, extra_image_paths=()):
-            seen["main"] = Path(path)
-            seen["extra"] = [Path(p) for p in extra_image_paths]
-            return ClothingTags(type="shirt", primary_color="navy")
-
-    monkeypatch.setattr(tagging, "AIService", _RecordingAI)
-    monkeypatch.setattr(tagging, "_tagging_call_budget", lambda _svc: 30)
+    seen["extra"] = []
+    monkeypatch.setattr(AIService, "_preprocess_image", staticmethod(record))
+    monkeypatch.setattr(
+        AIService,
+        "_call_with_fallback",
+        AsyncMock(
+            side_effect=[
+                ('{"type":"shirt","primary_color":"navy"}', None, None),
+                ("A shirt", None, None),
+            ]
+        ),
+    )
     return seen
 
 
@@ -238,8 +266,8 @@ class TestExtraPhotos:
             await tag_item_image({"job_try": 1}, str(item.id), str(photos / "front.jpg"))
 
         assert photos_sent == {
-            "main": photos / "front.jpg",
-            "extra": [photos / "back.jpg", photos / "label.jpg"],
+            "main": b"front.jpg",
+            "extra": [b"back.jpg", b"label.jpg"],
         }
         refreshed = await _get_item(db_session, item.id)
         assert refreshed.primary_color == "navy"
@@ -291,4 +319,4 @@ class TestExtraPhotos:
             await tag_item_image({"job_try": 1}, str(item.id), str(photos / "front.jpg"))
 
         assert swapped
-        assert photos_sent == {"main": photos / "front.jpg", "extra": [photos / "back.jpg"]}
+        assert photos_sent == {"main": b"front.jpg", "extra": [b"back.jpg"]}

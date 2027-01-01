@@ -23,12 +23,15 @@ Texture and fabric:
 - Contrast textures for visual depth: pair smooth with textured, matte with subtle sheen
 - Do not double the same texture (two shiny pieces, two heavy knits, two identical weaves)
 - Heavier and rougher fabrics read more casual; lighter and refined fabrics read more polished
-- Match fabric weight to weather — linen and cotton for warmth, wool and knit for cold
+- Match fabric weight to weather — linen and cotton for warmth, wool and heavy-weight knits for cold
+- Keep fabric weights together: avoid pairing a light-weight summer fabric (linen, poplin, tropical-wool) with a heavy-weight winter one (corduroy, flannel, thick knit), top to bottom or layer over layer
+- Avoid wearing corduroy, velvet or tweed twice in one outfit
 
 Proportion and silhouette:
 - Balance volume: if the top is relaxed or oversized, the bottom should be more fitted, and vice versa
 - Do not go oversized on both top and bottom simultaneously
 - Prefer not to put a relaxed or oversized shirt under a sweater or sweatshirt: it bunches
+- Under a light-weight blazer prefer a shirt or a fine top to a sweater or cardigan; a heavy-weight wool blazer goes over either
 - Consider the visual line: with separates, where the top breaks (waist vs hip) sets the silhouette; with a one-piece garment, its own waist placement and fit define the line
 - If user body measurements are provided, consider proportions: taller frames carry volume better, broader builds benefit from structured pieces, and item sizes should be compatible with the user's measurements
 

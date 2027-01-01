@@ -17,6 +17,7 @@ from app.schemas.item import ItemCreate
 from app.services.ai_service import AIDisabledError, AIService, require_internal_ai
 from app.services.image_service import ImageService
 from app.services.item_service import ItemService
+from app.services.object_store import get_object_store
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
@@ -94,9 +95,10 @@ async def detect_garments(
         ) from e
     await rate_limit_by_user(current_user.id, "detect-garments", max_requests=10, window_seconds=60)
 
-    image_path = ImageService().get_image_path(item.image_path)
-    if not image_path.exists():
-        raise _image_not_found()
+    try:
+        image = await asyncio.to_thread(get_object_store().read, item.image_path)
+    except FileNotFoundError as e:
+        raise _image_not_found() from e
 
     ai_endpoints = (
         await db.execute(
@@ -104,7 +106,7 @@ async def detect_garments(
         )
     ).scalar_one_or_none()
     try:
-        garments = await AIService(endpoints=ai_endpoints).detect_garments(image_path)
+        garments = await AIService(endpoints=ai_endpoints).detect_garments(image)
     except Exception as e:
         logger.error(f"Garment detection failed for item {item_id}: {e}")
         raise CodedHTTPException(
@@ -163,19 +165,22 @@ async def split_item(
         )
 
     image_service = ImageService()
-    if not image_service.get_image_path(locked.image_path).exists():
-        raise _image_not_found()
+    try:
+        image = await asyncio.to_thread(image_service.store.read, locked.image_path)
+    except FileNotFoundError as e:
+        raise _image_not_found() from e
 
     item_service = ItemService(db)
     source = await _owned_item(item_service, item_id, current_user)
     stored: list[dict[str, str]] = []
     created: list[ClothingItem] = []
+    committing = False
     try:
         for box in body.boxes:
             try:
                 crop = await asyncio.to_thread(
-                    image_service.crop_to_jpeg,
-                    locked.image_path,
+                    image_service.crop_image,
+                    image,
                     box.left,
                     box.top,
                     box.width,
@@ -195,21 +200,24 @@ async def split_item(
                 )
             )
         await item_service.archive(source, SPLIT_ARCHIVE_REASON)
+        committing = True
         await db.commit()
-    except Exception:
+    except (Exception, asyncio.CancelledError) as exc:
+        # A cancelled commit may already have published the photos.
+        if committing and isinstance(exc, asyncio.CancelledError):
+            raise
         await db.rollback()
         for paths in stored:
-            image_service.delete_images(paths)
+            await asyncio.to_thread(image_service.delete_images, paths)
         raise
 
-    await _start_tagging(db, item_service, image_service, created)
+    await _start_tagging(db, item_service, created)
     return SplitResponse(source_id=source.id, item_ids=[i.id for i in created])
 
 
 async def _start_tagging(
     db: DbSession,
     item_service: ItemService,
-    image_service: ImageService,
     items: list[ClothingItem],
 ) -> None:
     """Queue normal AI tagging for each new item (or mark them ready when AI vision is off)."""
@@ -230,7 +238,7 @@ async def _start_tagging(
                 job = await redis.enqueue_job(
                     "tag_item_image",
                     str(item.id),
-                    str(image_service.get_image_path(item.image_path)),
+                    item.image_path,
                     _queue_name=TAGGING_QUEUE,
                 )
                 item.ai_job_id = job.job_id

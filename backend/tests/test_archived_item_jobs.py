@@ -16,6 +16,7 @@ from app.services.image_service import ImageService
 from app.workers import tagging
 from app.workers import worker as worker_module
 from app.workers.worker import recover_stale_processing_items
+from tests.image_helpers import stored_image_file
 
 
 def _jpeg_bytes() -> bytes:
@@ -162,7 +163,7 @@ class TestDirectRequestsRefuseArchivedItems:
     ):
         item = await _archived(db_session, test_user)
         item_id = item.id
-        photo = ImageService().get_image_path(item.image_path)
+        photo = stored_image_file(item.image_path)
         before = photo.read_bytes()
 
         response = await client.post(f"/api/v1/items/{item_id}/rotate", headers=auth_headers)

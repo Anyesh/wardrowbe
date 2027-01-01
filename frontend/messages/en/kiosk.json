@@ -1,0 +1,70 @@
+{
+  "clearSearch": "Clear search",
+  "close": "Close",
+  "count": "{count, plural, one {# outfit} other {# outfits}}",
+  "empty": "No outfits yet",
+  "enter": "Kiosk mode",
+  "exit": "Exit kiosk",
+  "install": {
+    "add": "Choose “Add to Home Screen”.",
+    "body": "It opens full screen, straight here.",
+    "install": "Install",
+    "later": "Not now",
+    "share": "Tap Share <icon></icon>. If you don't see it, open the browser's menu first.",
+    "title": "Keep the kiosk on your home screen"
+  },
+  "loadError": "The outfits could not be loaded",
+  "loading": "Loading outfits",
+  "lock": "Lock: {slot}",
+  "modes": {
+    "all": "All outfits",
+    "label": "View",
+    "mix": "Mix"
+  },
+  "newMix": "New combination",
+  "next": "Next outfit",
+  "nextGarment": "Next: {slot}",
+  "nextPicture": "Next picture",
+  "noResults": "No outfit matches this search",
+  "occasions": "Occasion",
+  "open": "Open {title}",
+  "partialError": "Some outfits could not be loaded",
+  "photoAlt": {
+    "look": "Photo of {title} laid out",
+    "worn": "Photo of {title} being worn"
+  },
+  "previous": "Previous outfit",
+  "previousGarment": "Previous: {slot}",
+  "previousPicture": "Previous picture",
+  "retry": "Try again",
+  "save": "Save",
+  "saveError": "Could not save the outfit",
+  "saved": "Outfit saved",
+  "searchLabel": "Search outfits",
+  "searchPlaceholder": "Search by name, garment or colour",
+  "seasons": "Season",
+  "showAll": "Show all",
+  "shuffle": "Surprise me",
+  "slots": {
+    "bag": "Bag",
+    "bottom": "Bottom",
+    "hosiery": "Hosiery",
+    "jacket": "Jacket",
+    "knit": "Sweaters and hoodies",
+    "onePiece": "Dress or suit",
+    "other": "Accessories and more",
+    "shoes": "Shoes",
+    "top": "Shirts and tees"
+  },
+  "title": "Outfits",
+  "views": {
+    "board": "Board",
+    "label": "Shown as",
+    "look": "Laid out",
+    "worn": "Worn"
+  },
+  "wear": "I'll wear it",
+  "wearError": "Could not mark it as worn",
+  "wearLogged": "Marked as worn today",
+  "wornToday": "Wearing it today"
+}

@@ -1,18 +1,24 @@
+import asyncio
 import logging
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
+from typing import TypeVar
 
+import anyio
 import imagehash
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 
 from app.config import get_settings
 from app.services import background_removal
+from app.services.object_store import InvalidObjectKey, ObjectStore, get_object_store
 from app.utils.errors import Coded, CodedValueError
+
+PhotoResult = TypeVar("PhotoResult", bound=Mapping[str, str | None])
 
 logger = logging.getLogger(__name__)
 
@@ -93,14 +99,8 @@ class ImageTooLargeError(Coded, ValueError):
 
 
 class ImageService:
-    def __init__(self, storage_path: str | None = None):
-        self.storage_path = Path(storage_path or settings.storage_path)
-        self.storage_path.mkdir(parents=True, exist_ok=True)
-
-    def _get_user_path(self, user_id: uuid.UUID) -> Path:
-        user_path = self.storage_path / str(user_id)
-        user_path.mkdir(parents=True, exist_ok=True)
-        return user_path
+    def __init__(self, store: ObjectStore | None = None):
+        self.store = store if store is not None else get_object_store()
 
     def _generate_filename(self, extension: str = ".jpg") -> str:
         """Generate a unique filename."""
@@ -143,21 +143,39 @@ class ImageService:
         image.save(output, format="JPEG", quality=variant.quality, optimize=True)
         return output.getvalue()
 
+    async def run_photo_write(self, write: Callable[[], PhotoResult]) -> PhotoResult:
+        """Run a blocking write and discard its unpublished variants on cancellation."""
+        task = asyncio.create_task(asyncio.to_thread(write))
+        try:
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            # Cancelling the waiter cannot stop the thread. Let it finish before
+            # cleanup so a later write cannot recreate an object we just deleted.
+            with anyio.CancelScope(shield=True):
+                try:
+                    paths = await task
+                    # A background removal may also return the existing original
+                    # as its backup. Only the freshly named variants belong to us.
+                    await asyncio.to_thread(
+                        self.delete_images,
+                        {v.path_field: paths.get(v.path_field) for v in VARIANTS},
+                    )
+                except Exception:
+                    logger.exception("Could not finish or discard a cancelled photo write")
+            raise
+
     def small_copy(self, image_data: bytes, original_filename: str) -> bytes:
         """An upright, reduced JPEG of an upload, for a look at it before it is stored."""
         image = self._open_bounded(image_data, Path(original_filename).suffix.lower())
         return self.encode_variant(ImageOps.exif_transpose(image), MEDIUM)
 
     async def process_and_store(
-        self,
-        user_id: uuid.UUID,
-        image_data: bytes,
-        original_filename: str,
+        self, user_id: uuid.UUID, image_data: bytes, original_filename: str
     ) -> dict[str, str]:
         """
         Process an uploaded image and store all sizes.
 
-        Returns the relative path of each variant plus the pHash:
+        Returns the object key of each variant plus the pHash:
         {
             "image_path": "user_id/20240116_123456_abc123.jpg",
             "medium_path": "user_id/20240116_123456_abc123_medium.jpg",
@@ -165,6 +183,16 @@ class ImageService:
             "image_hash": "c3d4...",
         }
         """
+        return await self.run_photo_write(
+            lambda: self._process_and_store(user_id, image_data, original_filename)
+        )
+
+    def _process_and_store(
+        self,
+        user_id: uuid.UUID,
+        image_data: bytes,
+        original_filename: str,
+    ) -> dict[str, str]:
         # Validate file extension
         ext = Path(original_filename).suffix.lower()
         if ext not in ALLOWED_EXTENSIONS:
@@ -177,9 +205,9 @@ class ImageService:
         # transposed here or they end up sideways in storage and in AI tagging.
         image = ImageOps.exif_transpose(image)
 
-        self._get_user_path(user_id)
+        image_hash = self._phash_of(image)
         paths: dict[str, str] = self._write_variants(image, str(user_id))
-        paths["image_hash"] = self._phash_of(image)
+        paths["image_hash"] = image_hash
         return paths
 
     def crop_to_jpeg(
@@ -189,10 +217,12 @@ class ImageService:
 
         Stored photos are already upright, so a box drawn on one lines up with the pixels.
         """
-        source = self.storage_path / image_path
-        if not source.exists():
-            raise _missing_image(image_path)
-        with Image.open(source) as opened:
+        return self.crop_image(self._source(image_path), left, top, width, height)
+
+    @staticmethod
+    def crop_image(data: bytes, left: float, top: float, width: float, height: float) -> bytes:
+        """Crop the supplied image at fractional coordinates and encode it as JPEG."""
+        with Image.open(BytesIO(data)) as opened:
             image = _flatten_to_rgb(opened)
             full_w, full_h = image.size
             x0, y0 = left * full_w, top * full_h
@@ -210,29 +240,23 @@ class ImageService:
             image.crop(box).save(output, format="JPEG", quality=VARIANTS[0].quality, optimize=True)
             return output.getvalue()
 
-    def get_image_path(self, relative_path: str) -> Path:
-        """Get full path for an image."""
-        return self.storage_path / relative_path
-
     def delete_superseded(
         self, old: Mapping[str, str | None], new: Mapping[str, str | None]
     ) -> None:
-        """Delete the files of the columns `new` rewrites that `new` no longer names.
+        """Delete the objects of the columns `new` rewrites that `new` no longer names.
 
         Columns `new` leaves out (a rotate keeps the backup) are untouched. Call it
         only after `new` is committed, so a failed commit never leaves a row
-        pointing at a deleted file.
+        pointing at a deleted object.
         """
         kept = {path for path in new.values() if path}
         self.delete_images({key: old[key] for key in new if key in old and old[key] not in kept})
 
     def delete_images(self, paths: Mapping[str, str | None]) -> None:
-        """Delete all image files for an item."""
-        for path in paths.values():
-            if path:
-                full_path = self.storage_path / path
-                if full_path.exists():
-                    full_path.unlink()
+        """Delete all image objects named by the supplied photo fields."""
+        for field, key in paths.items():
+            if key and field != "image_hash":
+                self.store.delete(key)
 
     def validate_image(self, image_data: bytes, content_type: str) -> bool:
         """Validate image data and content type."""
@@ -268,14 +292,6 @@ class ImageService:
             image = image.convert("RGB")
         return str(imagehash.phash(image))
 
-    def compute_phash_from_path(self, image_path: Path) -> str:
-        """Compute pHash from a file path."""
-        image = Image.open(image_path)
-        if image.mode != "RGB":
-            image = image.convert("RGB")
-        phash = imagehash.phash(image)
-        return str(phash)
-
     @staticmethod
     def hash_distance(hash1: str, hash2: str) -> int:
         """
@@ -303,17 +319,35 @@ class ImageService:
         # Every rewrite gets a fresh base name, because clients cache images by URL.
         base_name = self._generate_filename(".jpg").rsplit(".", 1)[0]
         paths = {}
-        for variant in VARIANTS:
-            path = f"{folder}/{base_name}{variant.suffix}.jpg"
-            (self.storage_path / path).write_bytes(self.encode_variant(image, variant))
-            paths[variant.path_field] = path
+        try:
+            for variant in VARIANTS:
+                path = f"{folder}/{base_name}{variant.suffix}.jpg"
+                data = self.encode_variant(image, variant)
+                paths[variant.path_field] = path
+                self.store.write(path, data)
+        except Exception:
+            for key in paths.values():
+                try:
+                    self.store.delete(key)
+                except (OSError, InvalidObjectKey):
+                    logger.exception("Could not discard unpublished image %s", key)
+            raise
         return paths
 
-    def _source(self, image_path: str) -> Path:
-        full = self.storage_path / image_path
-        if not full.exists():
-            raise _missing_image(image_path)
-        return full
+    def _source(self, image_path: str) -> bytes:
+        try:
+            return self.store.read(image_path)
+        except FileNotFoundError as e:
+            raise _missing_image(image_path) from e
+
+    def regenerate_variants(self, image_path: str) -> None:
+        """Regenerate an item's medium and thumbnail objects under their existing names."""
+        folder, filename = image_path.rsplit("/", 1)
+        base_name = filename.rsplit(".", 1)[0].replace("_medium", "").replace("_thumb", "")
+        with Image.open(BytesIO(self.store.read(image_path))) as image:
+            for variant in VARIANTS[1:]:
+                key = f"{folder}/{base_name}{variant.suffix}.jpg"
+                self.store.write(key, self.encode_variant(image, variant))
 
     def remove_background(
         self,
@@ -326,7 +360,8 @@ class ImageService:
         The first removal keeps the untouched photo as the backup, so a later
         removal never replaces the true original with a processed one.
         """
-        image = Image.open(self._source(image_path)).convert("RGB")
+        with Image.open(BytesIO(self._source(image_path))) as opened:
+            image = opened.convert("RGB")
         result = background_removal.get_provider().remove(image)
 
         background = Image.new("RGBA", result.size, (*bg_color, 255))
@@ -337,15 +372,20 @@ class ImageService:
         return paths
 
     def restore_original(self, backup_path: str) -> dict[str, str]:
-        backup_full = self.storage_path / backup_path
-        if not backup_full.exists():
-            raise CodedValueError(f"Backup not found: {backup_path}", code="ORIGINAL_IMAGE_MISSING")
-
-        image = Image.open(backup_full).convert("RGB")
+        try:
+            data = self.store.read(backup_path)
+        except FileNotFoundError as e:
+            raise CodedValueError(
+                f"Backup not found: {backup_path}", code="ORIGINAL_IMAGE_MISSING"
+            ) from e
+        with Image.open(BytesIO(data)) as opened:
+            image = opened.convert("RGB")
         return self._write_variants(image, _folder_of(backup_path))
 
     def rotate_image(self, image_path: str, direction: str = "cw") -> dict[str, str]:
         """Rotate 90 degrees ("cw" or "ccw") and write every size under new names."""
         angle = -90 if direction == "cw" else 90
-        image = _flatten_to_rgb(Image.open(self._source(image_path)))
+        with Image.open(BytesIO(self._source(image_path))) as opened:
+            image = _flatten_to_rgb(opened)
+            image.load()
         return self._write_variants(image.rotate(angle, expand=True), _folder_of(image_path))

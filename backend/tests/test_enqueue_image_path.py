@@ -7,6 +7,7 @@ import pytest
 from httpx import AsyncClient
 from PIL import Image, ImageDraw
 
+from app.services.filesystem_storage import FileSystemStorage
 from app.services.image_service import ImageService
 
 
@@ -34,12 +35,12 @@ def _enqueued_paths(pool) -> list[str]:
     return [c.args[2] for c in pool.enqueue_job.call_args_list if c.args[0] == "tag_item_image"]
 
 
-class TestEnqueuedImagePathUsesStorageRoot:
+class TestEnqueuedImageKeys:
     @pytest.mark.asyncio
     async def test_single_upload_and_reanalyze(self, client: AsyncClient, auth_headers, tmp_path):
         pool = _redis_pool()
         with (
-            patch("app.api.items.ImageService", partial(ImageService, storage_path=str(tmp_path))),
+            patch("app.api.items.ImageService", partial(ImageService, FileSystemStorage(tmp_path))),
             patch("app.api.items.create_pool", new_callable=AsyncMock, return_value=pool),
         ):
             resp = await client.post(
@@ -49,7 +50,7 @@ class TestEnqueuedImagePathUsesStorageRoot:
             )
             assert resp.status_code == 201
             item = resp.json()
-            expected = str(tmp_path / item["image_path"])
+            expected = item["image_path"]
             assert _enqueued_paths(pool) == [expected]
 
             pool.enqueue_job.reset_mock()
@@ -66,7 +67,7 @@ class TestEnqueuedImagePathUsesStorageRoot:
         pool = _redis_pool()
         files = [("images", (f"i{i}.jpg", _image_bytes(i + 2), "image/jpeg")) for i in range(2)]
         with (
-            patch("app.api.items.ImageService", partial(ImageService, storage_path=str(tmp_path))),
+            patch("app.api.items.ImageService", partial(ImageService, FileSystemStorage(tmp_path))),
             patch("app.api.items.create_pool", new_callable=AsyncMock, return_value=pool),
         ):
             resp = await client.post("/api/v1/items/bulk", files=files, headers=auth_headers)
@@ -74,5 +75,6 @@ class TestEnqueuedImagePathUsesStorageRoot:
         assert resp.status_code == 201
         paths = _enqueued_paths(pool)
         assert len(paths) == 2
-        for path in paths:
-            assert path.startswith(f"{tmp_path}/")
+        for key in paths:
+            assert (tmp_path / key).is_file()
+            assert not key.startswith(str(tmp_path))

@@ -1,5 +1,6 @@
 # FastAPI and web framework
 fastapi>=0.168.4
+starlette>=1.11.1
 uvicorn[standard]>=0.58.0
 python-multipart>=0.0.37
 
