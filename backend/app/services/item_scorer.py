@@ -10,7 +10,7 @@ from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.weather_service import WeatherData
 from app.utils.clothing import ITEM_ROLE
-from app.utils.garment_vocabulary import FORMALITY, OCCASION_FORMALITY
+from app.utils.garment_vocabulary import FABRIC_TYPES, FORMALITY, OCCASION_FORMALITY
 from app.utils.preference_defaults import DEFAULT_PREFER_UNDERUSED_ITEMS
 from app.utils.scales import (
     DEFAULT_AVOID_REPEAT_DAYS,
@@ -104,7 +104,18 @@ WARM_LAYER_TYPES = REMOVABLE_LAYER_TYPES | {"sweater", "sweatshirt"}
 COLD_EXPOSED_TYPES = {"shorts", "tank-top", "sandals", "camisole"}
 HOT_PENALTY_TYPES = WARM_LAYER_TYPES | {"boots"}
 HEAVY_LAYER_TYPES = {"coat"}
-HEAVY_LAYER_MATERIALS = {"wool", "fleece", "down", "shearling"}
+BARE_SLEEVES = {"short", "sleeveless"}
+HEAVY_LAYER_MATERIALS = {"wool", "fleece", "down", "shearling", "tweed", "corduroy"}
+WARM_MATERIALS = {
+    "wool", "fleece", "corduroy", "flannel", "tweed", "cashmere", "mohair", "velvet",
+    "shearling", "down", "wool-blend",
+}  # fmt: skip
+# Knit says how a fabric is made, not of what: it can be a winter jumper or a summer polo. So its
+# weight decides which fabric it is scored like; a medium or unknown one is neither warm nor cool.
+KNIT_SCORED_LIKE = {"heavy": "wool", "light": "cotton"}
+COOL_MATERIALS = {
+    "cotton", "linen", "silk", "poplin", "chambray", "viscose", "tropical-wool", "jersey", "pique",
+}  # fmt: skip
 HEAVY_LAYER_SUBTYPES = {
     "puffer",
     "parka",
@@ -150,12 +161,11 @@ def _temp_bucket_score(
     # Sheer and thermal tights serve different weather needs, so the type alone
     # must not mark every pair as a warm layer. The materials match the cold-weather
     # rule below so the heat penalty hits the same pairs the cold reward favours.
-    warm_tights = item_type == "tights" and (
-        subtype == "thermal" or material in ("wool", "fleece", "knit")
-    )
+    warm_fabric = material in WARM_MATERIALS or material == "knit"
+    warm_tights = item_type == "tights" and (subtype == "thermal" or warm_fabric)
     band = _temp_band(temp, cold_threshold, hot_threshold)
     if band == "cold":
-        if warm_tights or item_type in WARM_LAYER_TYPES or material in ("wool", "fleece", "knit"):
+        if warm_tights or item_type in WARM_LAYER_TYPES or warm_fabric:
             return 1.0
         elif "winter" in seasons:
             return 1.0
@@ -166,7 +176,7 @@ def _temp_bucket_score(
     elif band == "hot":
         if warm_tights:
             return 0.05
-        if material in ("cotton", "linen", "silk") or "summer" in seasons:
+        if material in COOL_MATERIALS or "summer" in seasons:
             return 1.0
         elif item_type in HOT_PENALTY_TYPES:
             return 0.05
@@ -174,6 +184,17 @@ def _temp_bucket_score(
             return 0.8
     else:
         return 1.0
+
+
+def _fabric_factor(item: ClothingItem, band: str) -> float:
+    """How far the fabric's weight and the sleeves rule the item out for this temperature."""
+    tags = item.tags or {}
+    weight, sleeve = tags.get("weight"), tags.get("sleeve")
+    if band == "cold":
+        return (0.5 if weight == "light" else 1.0) * (0.5 if sleeve in BARE_SLEEVES else 1.0)
+    if band == "hot":
+        return 0.3 if weight == "heavy" else 1.0
+    return 1.0
 
 
 def _is_heavy_layer(item_type: str, material: str, subtype: str) -> bool:
@@ -238,6 +259,8 @@ def _weather_score(
     material = (item.material or "").lower()
     subtype = (item.subtype or "").lower()
     seasons = item.season or []
+    if material == "knit" and item_type in FABRIC_TYPES:
+        material = KNIT_SCORED_LIKE.get((item.tags or {}).get("weight"), "")
 
     temp_range = scoring_temp_range(weather)
 
@@ -250,7 +273,10 @@ def _weather_score(
         )
         if item_type in REMOVABLE_LAYER_TYPES and not _is_heavy_layer(item_type, material, subtype):
             high = max(high, REMOVABLE_LAYER_HOT_FLOOR)
-        score = (low + high) / 2
+        score = (
+            low * _fabric_factor(item, _temp_band(temp_range[0], cold_threshold, hot_threshold))
+            + high * _fabric_factor(item, _temp_band(temp_range[1], cold_threshold, hot_threshold))
+        ) / 2
     else:
         score = _temp_bucket_score(
             item_type,
@@ -260,7 +286,7 @@ def _weather_score(
             weather.temperature,
             cold_threshold,
             hot_threshold,
-        )
+        ) * _fabric_factor(item, temperature_band(weather.temperature, preferences))
 
     if rain_likely(weather) and item_type in RAIN_LAYER_TYPES:
         score = min(1.0, score + 0.1)

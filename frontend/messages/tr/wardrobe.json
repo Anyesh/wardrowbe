@@ -300,7 +300,9 @@
       "secondaryColor": "İkinci renk",
       "style": "Tarz",
       "tertiaryColor": "Üçüncü renk",
-      "title": "Yapay zekâ etiketleri"
+      "title": "Yapay zekâ etiketleri",
+      "weight": "Kalınlık",
+      "sleeve": "Kol"
     },
     "titles": {
       "analysisInProgress": "Analiz sürüyor...",
@@ -430,5 +432,24 @@
     "daysAgo": "{days} gün önce giyildi",
     "today": "Bugün giyildi",
     "yesterday": "Dün giyildi"
+  },
+  "fabricReview": {
+    "all": "Tümü",
+    "back": "Gardıroba dön",
+    "confirm": "Onayla",
+    "description": "Kumaş fotoğraftan her zaman anlaşılmaz. Yapay zekânın tahminini düzelt ve onayla: bir daha üzerine yazılmaz.",
+    "descriptionManual": "Kumaş fotoğraftan her zaman anlaşılmaz. Kumaşı gir veya düzelt, sonra onayla.",
+    "done": "Tüm kumaşlar kontrol edildi",
+    "doneForType": "Kontrol edilecek bir şey kalmadı: {type}",
+    "knitFiberUnknown": "Örgü (lifi bilinmiyor)",
+    "loadFailed": "Kontrol edilecek parçalar yüklenemedi.",
+    "open": "Kumaşları kontrol et",
+    "remaining": "{count, plural, one {Kontrol edilecek # parça} other {Kontrol edilecek # parça}}",
+    "saveFailed": "Kumaş kaydedilemedi",
+    "title": "Kumaşları kontrol et",
+    "material": "Malzeme",
+    "weight": "Kalınlık",
+    "sleeve": "Kol",
+    "none": "Yok"
   }
 }

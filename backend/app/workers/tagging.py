@@ -134,6 +134,8 @@ def tags_to_item_fields(tags: ClothingTags, raw_response: str | None = None) -> 
         "season": tags.season or [],
         "formality": tags.formality,
         "fit": tags.fit,
+        "weight": tags.weight,
+        "sleeve": tags.sleeve,
     }
     if tags.logprobs_confidence is not None:
         tags_jsonb["logprobs_confidence"] = tags.logprobs_confidence

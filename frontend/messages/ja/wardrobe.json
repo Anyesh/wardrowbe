@@ -300,7 +300,9 @@
       "secondaryColor": "サブカラー",
       "style": "スタイル",
       "tertiaryColor": "3番目の色",
-      "title": "AIタグ"
+      "title": "AIタグ",
+      "weight": "生地の厚さ",
+      "sleeve": "袖"
     },
     "titles": {
       "analysisInProgress": "分析中...",
@@ -430,5 +432,24 @@
     "daysAgo": "{days}日前に着用",
     "today": "今日着用",
     "yesterday": "昨日着用"
+  },
+  "fabricReview": {
+    "all": "すべて",
+    "back": "ワードローブに戻る",
+    "confirm": "確定",
+    "description": "写真だけでは素材がわからないことがあります。AIの推定を直して確定すると、以後上書きされません。",
+    "descriptionManual": "写真だけでは素材がわからないことがあります。入力または修正して確定してください。",
+    "done": "すべての素材を確認しました",
+    "doneForType": "確認が必要なものはもうありません：{type}",
+    "knitFiberUnknown": "ニット（繊維不明）",
+    "loadFailed": "確認するアイテムを読み込めませんでした。",
+    "open": "素材を確認",
+    "remaining": "{count, plural, other {未確認のアイテム：#点}}",
+    "saveFailed": "素材を保存できませんでした",
+    "title": "素材を確認",
+    "material": "素材",
+    "weight": "生地の厚さ",
+    "sleeve": "袖",
+    "none": "なし"
   }
 }

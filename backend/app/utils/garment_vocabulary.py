@@ -25,6 +25,16 @@ DEFAULT_WASH_INTERVALS: dict[str, int] = {
     entry["value"]: entry["wash_interval"] for entry in _DATA["types"]
 }
 MATERIALS: tuple[str, ...] = tuple(_DATA["materials"])
+# How heavy the fabric looks and wears, and how long the sleeves are. Both live in an item's tags.
+WEIGHTS: tuple[str, ...] = tuple(_DATA["weights"])
+MATERIAL_WEIGHTS: dict[str, str] = dict(_DATA["material_weights"])
+SLEEVES: tuple[str, ...] = tuple(_DATA["sleeves"])
+# The garments whose fabric matters to an outfit's coherence, unlike shoes, bags and jewellery.
+FABRIC_TYPES: tuple[str, ...] = tuple(
+    entry["value"]
+    for entry in _DATA["types"]
+    if entry["role"] in {"full_body", "base_top", "mid_layer", "suit", "outer_layer", "bottom"}
+)
 # Ordered from least to most formal; the scorer measures distance along this scale.
 FORMALITY: tuple[str, ...] = tuple(_DATA["formality"])
 PATTERNS: tuple[str, ...] = tuple(_DATA["patterns"])
@@ -102,6 +112,8 @@ def render_tagging_prompt(template: str) -> str:
         .replace("<<STYLES>>", ", ".join(STYLES))
         .replace("<<SEASONS>>", ", ".join(SEASONS))
         .replace("<<FITS>>", ", ".join(FITS))
+        .replace("<<WEIGHTS>>", ", ".join(WEIGHTS))
+        .replace("<<SLEEVES>>", ", ".join(SLEEVES))
     )
 
 

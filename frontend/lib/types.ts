@@ -12,11 +12,15 @@ export interface ItemTags {
   season: string[];
   formality?: string;
   fit?: string;
+  weight?: string;
+  sleeve?: string;
   logprobs_confidence?: number;
   // User-owned keys. The AI never emits these.
   size?: string;
   care_instructions?: string;
   source_url?: string;
+  // The person checked material, weight and sleeve.
+  fabric_confirmed?: boolean;
   // Tag keys changed by hand. Maintained by the server; "re-analyse and replace" leaves these alone.
   user_edited_keys?: string[];
 }
@@ -140,6 +144,7 @@ export interface ItemFilter {
   status?: string;
   favorite?: boolean;
   needs_wash?: boolean;
+  fabric_confirmed?: boolean;
   is_archived?: boolean;
   search?: string;
   sort_by?: string;

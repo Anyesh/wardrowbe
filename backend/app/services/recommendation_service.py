@@ -155,14 +155,15 @@ def format_outerwear_text(weather: WeatherData, preferences: UserPreference | No
     if temperature_band(weather.feels_like - OUTERWEAR_MARGIN, preferences) == "cold":
         return (
             "- It is cold out: every option needs a jacket, a coat or a blazer if the list has "
-            "one, and no short sleeves on their own."
+            "one, and no short sleeves on their own. A sweater or cardigan goes under a jacket, a "
+            "coat or a heavy-weight blazer rather than a light one."
         )
     coolest = weather.feels_like
     if weather.window_min is not None:
         coolest = min(coolest, weather.window_min)
     if coolest >= MILD_FROM and not rain_likely(weather):
         return (
-            "- It is mild or warm: no parka, coat or heavy jacket, and most looks need no "
+            "- It is mild or warm: no parka, coat or heavy-weight jacket, and most looks need no "
             "outer layer at all."
         )
     return ""
@@ -455,6 +456,10 @@ class RecommendationService:
             fit = item.tags.get("fit") if item.tags else None
             if fit:
                 parts.append(f"{fit} fit")
+            for key, wording in (("weight", "{}-weight fabric"), ("sleeve", "{} sleeves")):
+                value = item.tags.get(key) if item.tags else None
+                if value:
+                    parts.append("sleeveless" if value == "sleeveless" else wording.format(value))
 
             if item.name:
                 parts.insert(0, f'"{item.name}"')
