@@ -5,10 +5,10 @@ all: the upload queue in the browser resends a group it got no answer for, so an
 because of a passing failure would be taken for a finished one.
 """
 
+import asyncio
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from uuid import UUID
 
 from arq.connections import ArqRedis
@@ -48,14 +48,12 @@ def _failure(filename: str, error: str, code: BulkUploadErrorCode) -> BulkUpload
     return BulkUploadResult(filename=filename, success=False, error=error, error_code=code)
 
 
-async def queue_tagging(
-    db: AsyncSession, redis: ArqRedis, item: ClothingItem, image_path: Path
-) -> None:
+async def queue_tagging(db: AsyncSession, redis: ArqRedis, item: ClothingItem) -> None:
     """Hand a committed item to the AI worker. A failure is logged, not raised: the item is saved,
     and the stale-item sweep marks it as failed so the user can ask for the analysis again."""
     try:
         job = await redis.enqueue_job(
-            "tag_item_image", str(item.id), str(image_path), _queue_name=TAGGING_QUEUE
+            "tag_item_image", str(item.id), item.image_path, _queue_name=TAGGING_QUEUE
         )
         item.ai_job_id = job.job_id
         await db.commit()
@@ -158,9 +156,7 @@ class GroupedUpload:
 
         await self.db.refresh(item, ["additional_images", "updated_at"])
         if self.auto_tag and self.redis:
-            await queue_tagging(
-                self.db, self.redis, item, self.images.get_image_path(item.image_path)
-            )
+            await queue_tagging(self.db, self.redis, item)
         response = ItemResponse.model_validate(item)
         return results | {
             read.position: BulkUploadResult(
@@ -220,9 +216,7 @@ class GroupedUpload:
         if item_id and (saved := await self.items.get_by_id(item_id, self.user_id)):
             return saved
         for _, paths in stored:
-            self.images.delete_images(
-                {name: path for name, path in paths.items() if name != "image_hash"}
-            )
+            await asyncio.to_thread(self.images.delete_images, paths)
         return None
 
     @staticmethod

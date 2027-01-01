@@ -300,7 +300,9 @@
       "secondaryColor": "Color secundario",
       "style": "Estilo",
       "tertiaryColor": "Color terciario",
-      "title": "Etiquetas de la IA"
+      "title": "Etiquetas de la IA",
+      "weight": "Grosor",
+      "sleeve": "Mangas"
     },
     "titles": {
       "analysisInProgress": "Análisis en curso…",
@@ -430,5 +432,24 @@
     "daysAgo": "Usada hace {days} d",
     "today": "Usada hoy",
     "yesterday": "Usada ayer"
+  },
+  "fabricReview": {
+    "all": "Todas",
+    "back": "Volver al armario",
+    "confirm": "Confirmar",
+    "description": "El tejido no siempre se reconoce en la foto. Corrige lo que ha supuesto la IA y confirma: no se volverá a sobrescribir.",
+    "descriptionManual": "El tejido no siempre se reconoce en la foto. Indícalo o corrígelo y confirma.",
+    "done": "Todos los tejidos están revisados",
+    "doneForType": "No queda nada por revisar en: {type}",
+    "knitFiberUnknown": "Punto (fibra desconocida)",
+    "loadFailed": "No se han podido cargar las prendas por revisar.",
+    "open": "Revisar tejidos",
+    "remaining": "{count, plural, one {# prenda por revisar} other {# prendas por revisar}}",
+    "saveFailed": "No se ha podido guardar el tejido",
+    "title": "Revisar tejidos",
+    "material": "Material",
+    "weight": "Grosor",
+    "sleeve": "Mangas",
+    "none": "Ninguno"
   }
 }

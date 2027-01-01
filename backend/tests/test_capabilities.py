@@ -264,7 +264,9 @@ async def test_tag_item_image_skips_when_vision_disabled(monkeypatch):
     assert marked["id"] == item_id
 
 
+# Missing image short-circuits before construction, so stub the store to return bytes.
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("stub_tagging_image_store")
 async def test_tag_item_image_runs_ai_when_enabled(monkeypatch):
     """Regression: vision on still reaches the AI path (constructs a client)."""
     from app.workers import tagging
@@ -295,7 +297,10 @@ async def test_tag_item_image_runs_ai_when_enabled(monkeypatch):
 
         def scalar_one_or_none(self):
             return SimpleNamespace(
-                user_id=uuid4(), ai_endpoints=None, image_path=None, additional_images=[]
+                user_id=uuid4(),
+                ai_endpoints=None,
+                image_path="test/photo.jpg",
+                additional_images=[],
             )
 
     class _Session:
@@ -310,11 +315,10 @@ async def test_tag_item_image_runs_ai_when_enabled(monkeypatch):
 
     monkeypatch.setattr(tagging, "get_db_session", lambda ctx: _Session())
 
-    # Missing image short-circuits before construction, so point at this file.
     # The failure comes back as Retry because attempts remain; what matters here
     # is that the AI client was built at all.
     with pytest.raises(Retry):
-        await tagging.tag_item_image({}, str(uuid4()), __file__)
+        await tagging.tag_item_image({}, str(uuid4()), "test/photo.jpg")
 
     # It did NOT take the "skipped" branch, it proceeded into the AI path.
     assert constructed["called"] is True

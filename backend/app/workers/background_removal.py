@@ -1,5 +1,3 @@
-import asyncio
-
 from app.models.item import ItemStatus
 from app.services.image_service import ImageService
 from app.workers.db import get_db_session
@@ -13,11 +11,11 @@ async def remove_item_background_job(
     bg_color = tuple(int(hex_color[i : i + 2], 16) for i in (0, 2, 4))
 
     async def remove(paths: ImagePaths) -> dict:
-        return await asyncio.to_thread(
-            ImageService().remove_background,
-            paths["image_path"],
-            paths["original_image_path"],
-            bg_color,
+        service = ImageService()
+        return await service.run_photo_write(
+            lambda: service.remove_background(
+                paths["image_path"], paths["original_image_path"], bg_color
+            )
         )
 
     return await run_image_job(

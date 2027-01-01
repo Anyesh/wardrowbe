@@ -18,7 +18,6 @@ Split these classes into test_items.py (1 and 2) and test_tagging_worker.py
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.item import ClothingItem, ItemStatus
@@ -76,12 +75,12 @@ class _StubAI:
     def __init__(self, *args, **kwargs):
         pass
 
-    async def analyze_image(self, path, *, locale, extra_image_paths=()):
+    async def analyze_image(self, path, *, locale, extra_images=()):
         return type(self).returns
 
 
 @pytest.fixture
-def stub_ai(monkeypatch):
+def stub_ai(monkeypatch, stub_tagging_image_store):
     def _install(tags: ClothingTags):
         _StubAI.returns = tags
         monkeypatch.setattr(tagging, "AIService", _StubAI)
@@ -92,10 +91,8 @@ def stub_ai(monkeypatch):
 
 
 @pytest.fixture
-def item_image(tmp_path):
-    p = tmp_path / "item.jpg"
-    Image.new("RGB", (64, 64), "black").save(p)
-    return p
+def item_image(test_user):
+    return f"{test_user.id}/tagging-fixture.jpg"
 
 
 # --------------------------------------------------------------------------

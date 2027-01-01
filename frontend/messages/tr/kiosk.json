@@ -1,0 +1,70 @@
+{
+  "clearSearch": "Aramayı temizle",
+  "close": "Kapat",
+  "count": "{count, plural, one {# kombin} other {# kombin}}",
+  "empty": "Henüz kombin yok",
+  "enter": "Kiosk modu",
+  "exit": "Kiosktan çık",
+  "install": {
+    "add": "“Ana Ekrana Ekle”yi seç.",
+    "body": "Tam ekran olarak doğrudan burada açılır.",
+    "install": "Yükle",
+    "later": "Şimdi değil",
+    "share": "Paylaş <icon></icon> düğmesine dokun. Görmüyorsan önce tarayıcı menüsünü aç.",
+    "title": "Kiosku ana ekranına ekle"
+  },
+  "loadError": "Kombinler yüklenemedi",
+  "loading": "Kombinler yükleniyor",
+  "lock": "Kilitle: {slot}",
+  "modes": {
+    "all": "Tüm kombinler",
+    "label": "Görünüm",
+    "mix": "Eşleştir"
+  },
+  "newMix": "Yeni kombinasyon",
+  "next": "Sonraki kombin",
+  "nextGarment": "Sonraki: {slot}",
+  "nextPicture": "Sonraki görsel",
+  "noResults": "Bu aramayla eşleşen kombin yok",
+  "occasions": "Ortam",
+  "open": "{title} kombinini aç",
+  "partialError": "Bazı kombinler yüklenemedi",
+  "photoAlt": {
+    "look": "{title}, serilmiş hâlinin fotoğrafı",
+    "worn": "{title}, giyilmiş hâlinin fotoğrafı"
+  },
+  "previous": "Önceki kombin",
+  "previousGarment": "Önceki: {slot}",
+  "previousPicture": "Önceki görsel",
+  "retry": "Yeniden dene",
+  "save": "Kaydet",
+  "saveError": "Kombin kaydedilemedi",
+  "saved": "Kombin kaydedildi",
+  "searchLabel": "Kombinlerde ara",
+  "searchPlaceholder": "Ada, parçaya veya renge göre ara",
+  "seasons": "Mevsim",
+  "showAll": "Tümünü göster",
+  "shuffle": "Beni şaşırt",
+  "slots": {
+    "bag": "Çanta",
+    "bottom": "Alt giyim",
+    "hosiery": "Çorap",
+    "jacket": "Ceket",
+    "knit": "Kazak ve sweatshirt",
+    "onePiece": "Elbise veya takım",
+    "other": "Aksesuar ve diğerleri",
+    "shoes": "Ayakkabı",
+    "top": "Gömlek ve tişört"
+  },
+  "title": "Kombinler",
+  "views": {
+    "board": "Pano",
+    "label": "Gösterim",
+    "look": "Serilmiş",
+    "worn": "Giyildi"
+  },
+  "wear": "Bunu giyeceğim",
+  "wearError": "Giyildi olarak işaretlenemedi",
+  "wearLogged": "Bugün giyildi olarak işaretlendi",
+  "wornToday": "Bugün giyiyorsun"
+}

@@ -39,20 +39,36 @@
   },
   "materials": {
     "canvas": "Tela",
+    "cashmere": "Cashmere",
+    "chambray": "Chambray",
+    "corduroy": "Velluto a coste",
     "cotton": "Cotone",
     "denim": "Denim",
     "down": "Piumino",
+    "faux-leather": "Ecopelle",
+    "flannel": "Flanella",
     "fleece": "Pile",
+    "jersey": "Jersey",
     "knit": "Maglia",
     "leather": "Pelle",
     "linen": "Lino",
+    "mohair": "Mohair",
     "nylon": "Nylon",
+    "pique": "Piqué",
     "polyester": "Poliestere",
+    "poplin": "Popeline",
+    "satin": "Raso",
     "shearling": "Montone",
     "silk": "Seta",
     "suede": "Camoscio",
+    "technical": "Tessuto tecnico",
+    "tropical-wool": "Fresco lana",
+    "tweed": "Tweed",
+    "twill": "Twill",
     "velvet": "Velluto",
-    "wool": "Lana"
+    "viscose": "Viscosa",
+    "wool": "Lana",
+    "wool-blend": "Misto lana"
   },
   "occasions": {
     "beach": "Spiaggia",
@@ -283,5 +299,15 @@
     "thunderstorm": "Temporale",
     "thunderstorm-with-hail": "Temporale con grandine",
     "unknown": "Sconosciuto"
+  },
+  "weights": {
+    "heavy": "Pesante",
+    "light": "Leggero",
+    "medium": "Medio"
+  },
+  "sleeves": {
+    "long": "Lunghe",
+    "short": "Corte",
+    "sleeveless": "Senza maniche"
   }
 }

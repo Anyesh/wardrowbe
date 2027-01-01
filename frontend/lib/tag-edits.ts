@@ -8,6 +8,9 @@ export interface TagChanges {
   material?: string | null;
   formality?: string | null;
   fit?: string | null;
+  weight?: string | null;
+  sleeve?: string | null;
+  fabric_confirmed?: boolean;
   style?: string[];
   season?: string[];
   colors?: string[];
@@ -24,13 +27,15 @@ export interface TagDraft {
   material: string | null;
   formality: string | null;
   fit: string | null;
+  weight: string | null;
+  sleeve: string | null;
   style: string[];
   season: string[];
   // Secondary, tertiary and anything after them.
   extraColors: string[];
 }
 
-const SINGLE_VALUE_KEYS = ['pattern', 'material', 'formality', 'fit'] as const;
+const SINGLE_VALUE_KEYS = ['pattern', 'material', 'formality', 'fit', 'weight', 'sleeve'] as const;
 
 export function primaryColorOf(tags: ItemTags): string | undefined {
   return tags.primary_color || tags.colors?.[0] || undefined;
@@ -48,6 +53,8 @@ export function draftFromTags(tags: ItemTags, primary = primaryColorOf(tags)): T
     material: tags.material ?? null,
     formality: tags.formality ?? null,
     fit: tags.fit ?? null,
+    weight: tags.weight ?? null,
+    sleeve: tags.sleeve ?? null,
     style: [...(tags.style ?? [])],
     season: [...(tags.season ?? [])],
     extraColors: (tags.colors ?? []).filter((c) => c !== primary),

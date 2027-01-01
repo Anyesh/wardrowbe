@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from datetime import date, datetime
 from typing import Annotated
@@ -820,7 +821,7 @@ async def bulk_delete_outfits(
             failed += 1
 
     await db.commit()
-    delete_photo_files(photos)
+    await asyncio.to_thread(delete_photo_files, photos)
 
     return BulkDeleteOutfitsResponse(
         deleted=deleted,
@@ -942,7 +943,7 @@ async def delete_outfit(
     photos = all_photo_paths(outfit)
     await db.delete(outfit)
     await db.commit()
-    delete_photo_files(photos)
+    await asyncio.to_thread(delete_photo_files, photos)
 
 
 @router.post("/{outfit_id}/feedback", response_model=FeedbackResponse)
@@ -1514,10 +1515,10 @@ async def _store_outfit_photo(
     try:
         await db.commit()
     except Exception:
-        image_service.delete_images(new)
+        await asyncio.to_thread(image_service.delete_images, new)
         raise
     # The old files go only after the outfit points at the new ones.
-    image_service.delete_superseded(old, new)
+    await asyncio.to_thread(image_service.delete_superseded, old, new)
 
     full = await StudioService(db).get_full_outfit(outfit.id)
     return outfit_to_response(full)

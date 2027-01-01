@@ -13,6 +13,7 @@ from sqlalchemy.orm import selectinload
 from app.models.item import ClothingItem, ItemStatus
 from app.services.image_service import ImageService
 from app.services.item_service import ItemService
+from tests.image_helpers import stored_image_file
 
 URL = "/api/v1/items/bulk"
 BAD = b"not an image"
@@ -84,7 +85,7 @@ async def _items(db: AsyncSession, user_id) -> list[ClothingItem]:
 
 
 def _stored_files(user_id) -> set[str]:
-    folder = ImageService().storage_path / str(user_id)
+    folder = stored_image_file(str(user_id))
     return {path.name for path in folder.iterdir()} if folder.exists() else set()
 
 
@@ -107,7 +108,7 @@ class TestGroupedUpload:
         hashes = [ImageService().compute_phash(_photo(i), "x.jpg") for i in (1, 2, 3)]
         assert grouped.image_hash == hashes[0]
         stored = [
-            ImageService().compute_phash_from_path(ImageService().get_image_path(i.image_path))
+            ImageService().compute_phash(stored_image_file(i.image_path).read_bytes(), i.image_path)
             for i in grouped.additional_images
         ]
         assert stored == hashes[1:]
@@ -130,10 +131,11 @@ class TestGroupedUpload:
     ):
         seen_by_worker = []
 
-        async def enqueue(_job, item_id, *_args, **_kwargs):
+        async def enqueue(_job, item_id, image_key, **_kwargs):
             # A connection of its own, like the worker's: it only sees what was committed.
             async with session_maker() as session:
                 items = await _items(session, user_id)
+            assert image_key == items[0].image_path
             seen_by_worker.append(
                 [(str(item.id) == item_id, len(item.additional_images)) for item in items]
             )
@@ -239,7 +241,7 @@ class TestGroupedUpload:
             [item] = items
             paths = [item.image_path, *(i.image_path for i in item.additional_images)]
             assert len(paths) == 2
-            assert all(ImageService().get_image_path(path).exists() for path in paths)
+            assert all(stored_image_file(path).exists() for path in paths)
         else:
             assert [r["error_code"] for r in results] == ["processing_failed"] * 2
             assert items == []
