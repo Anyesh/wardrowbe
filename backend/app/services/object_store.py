@@ -53,6 +53,12 @@ class ObjectStore(Protocol):
 
 def get_object_store() -> ObjectStore:
     """Return the store for application-owned files."""
+    settings = get_settings()
+    if settings.image_storage_backend == "s3":
+        from app.services.s3_storage import S3Storage
+
+        return S3Storage(settings.s3_bucket, region=settings.s3_region, prefix=settings.s3_prefix)
+
     from app.services.filesystem_storage import FileSystemStorage
 
-    return FileSystemStorage(get_settings().storage_path)
+    return FileSystemStorage(settings.storage_path)

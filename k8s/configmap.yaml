@@ -83,6 +83,16 @@ data:
   SMTP_FROM_NAME: "Wardrowbe"
   SMTP_FROM_EMAIL: ""
 
+  # Photo storage (API and both workers)
+  IMAGE_STORAGE_BACKEND: "local"
+  # S3_BUCKET: "your-private-wardrobe-bucket"
+  # S3_REGION: "eu-west-1"
+  # S3_PREFIX: "wardrowbe/photos"
+  AWS_ENDPOINT_URL_S3: ""
+  # Set both to "when_required" for Garage or other providers that require it.
+  AWS_REQUEST_CHECKSUM_CALCULATION: "when_supported"
+  AWS_RESPONSE_CHECKSUM_VALIDATION: "when_supported"
+
   # Image worker (rotation, background removal)
   IMAGE_WORKER_CONCURRENCY: "1"
   MAX_IMAGE_MEGAPIXELS: "50"

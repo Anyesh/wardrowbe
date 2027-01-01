@@ -24,6 +24,9 @@ certifi>=2026.11.20
 pillow>=13.0.0
 pillow-heif>=1.9.0
 
+# Optional S3 photo storage backend
+boto3>=1.43.36,<2
+
 # Background jobs
 redis>=5.3.1,<6  # arq requires redis<6
 arq>=0.28.0

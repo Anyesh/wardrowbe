@@ -2,7 +2,7 @@ import logging
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, PostgresDsn, field_validator
+from pydantic import Field, PostgresDsn, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.utils.redis_url import parse_redis_url
@@ -150,6 +150,18 @@ class Settings(BaseSettings):
     smtp_from_email: str | None = None
     # Storage
     storage_path: str = Field(default="/data/wardrobe")
+    image_storage_backend: Literal["local", "s3"] = "local"
+    s3_bucket: str = ""
+    s3_region: str = ""
+    s3_prefix: str = ""
+
+    @model_validator(mode="after")
+    def validate_image_storage(self) -> "Settings":
+        """Require a bucket before selecting S3 for the application."""
+        if self.image_storage_backend == "s3" and not self.s3_bucket.strip():
+            raise ValueError("S3_BUCKET is required when IMAGE_STORAGE_BACKEND=s3")
+        return self
+
     max_upload_size_mb: int = Field(default=50, ge=1)
     max_bulk_upload_count: int = Field(default=20)
     # Byte size is a poor proxy for decode cost: a 3.8MB JPEG can be 108MP,
