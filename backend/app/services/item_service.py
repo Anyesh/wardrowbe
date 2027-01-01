@@ -853,10 +853,10 @@ class ItemService:
         # Wear by month (last 6 months)
         wear_by_month: dict[str, int] = {}
         for i in range(5, -1, -1):
-            d = user_today - timedelta(days=30 * i)
-            key = d.strftime("%Y-%m")
-            wear_by_month[key] = 0
-        for h in recent_wears:
+            # count months, steps of 30 days can skip one (February, on March 1)
+            year, month = divmod(user_today.year * 12 + user_today.month - 1 - i, 12)
+            wear_by_month[f"{year}-{month + 1:02d}"] = 0
+        for h in history:
             key = h.worn_at.strftime("%Y-%m")
             if key in wear_by_month:
                 wear_by_month[key] += 1
