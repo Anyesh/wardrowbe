@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.18.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.17.0...wardrowbe-v1.18.0) (2027-01-01)
+
+
+### ✨ Features
+
+* add optional S3-compatible photo storage ([#432](https://github.com/Anyesh/wardrowbe/issues/432)) ([982da9d](https://github.com/Anyesh/wardrowbe/commit/982da9d17ae4b187c1f9797f3bbb61e60ec52818))
+
+
+### ♻️ Refactoring
+
+* extract photo storage behind an object store interface ([#431](https://github.com/Anyesh/wardrowbe/issues/431)) ([9e81bb5](https://github.com/Anyesh/wardrowbe/commit/9e81bb5f351911bda7e0c1bfdffc5808620331a2))
+
 ## [1.17.0](https://github.com/Anyesh/wardrowbe/compare/wardrowbe-v1.16.0...wardrowbe-v1.17.0) (2027-01-01)
 
 
