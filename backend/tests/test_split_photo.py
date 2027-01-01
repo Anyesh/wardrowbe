@@ -27,6 +27,7 @@ from app.services.garment_detector import (
 )
 from app.services.image_service import ImageService
 from app.workers import tagging
+from tests.image_helpers import stored_image_file
 
 
 def _reply(*garments: dict) -> str:
@@ -196,11 +197,11 @@ class TestCropToJpeg:
     @staticmethod
     def _store(size=(400, 600)) -> tuple[ImageService, str]:
         service = ImageService()
-        (service.storage_path / "crops").mkdir(parents=True, exist_ok=True)
+        (stored_image_file() / "crops").mkdir(parents=True, exist_ok=True)
         path = f"crops/{uuid4()}.jpg"
         image = Image.new("RGB", size, (255, 255, 255))
         image.paste(Image.new("RGB", (100, 200), (255, 0, 0)), (100, 100))
-        image.save(service.storage_path / path, format="JPEG", quality=95)
+        image.save(stored_image_file() / path, format="JPEG", quality=95)
         return service, path
 
     def test_crops_the_box_with_a_little_room_round_it(self):
@@ -473,12 +474,11 @@ class TestSplitEndpoint:
         assert refreshed.is_archived and refreshed.archive_reason == "split"
         assert refreshed.status == ItemStatus.archived
 
-        service = ImageService()
         for item_id in body["item_ids"]:
             new = by_id[item_id]
             assert new.type == "unknown" and not new.is_archived
             assert new.status == ItemStatus.processing and new.ai_job_id == "job-1"
-            assert (service.storage_path / new.image_path).exists()
+            assert stored_image_file(new.image_path).exists()
             assert new.image_path != source.image_path
 
         assert redis.enqueue_job.await_count == 2
@@ -524,7 +524,7 @@ class TestSplitEndpoint:
 
         [new_id] = response.json()["item_ids"]
         new = next(i for i in await _all_items(db_session, test_user) if str(i.id) == new_id)
-        with Image.open(ImageService().storage_path / new.image_path) as crop:
+        with Image.open(stored_image_file(new.image_path)) as crop:
             # half of a 400x600 photo, plus the 2% padding on the sides that are not at an edge
             assert 200 <= crop.width <= 212
             assert 300 <= crop.height <= 318
@@ -598,8 +598,7 @@ class TestSplitEndpoint:
     ):
         source = await _make_item(db_session, test_user)
         source_id, user_id = source.id, test_user.id
-        service = ImageService()
-        before = sorted(p.name for p in (service.storage_path / str(user_id)).iterdir())
+        before = sorted(p.name for p in stored_image_file(str(user_id)).iterdir())
         real = ImageService.process_and_store
         calls = {"n": 0}
 
@@ -621,7 +620,7 @@ class TestSplitEndpoint:
         items = await _all_items(db_session, user_id)
         assert [i.id for i in items] == [source_id]
         assert not items[0].is_archived
-        after = sorted(p.name for p in (service.storage_path / str(user_id)).iterdir())
+        after = sorted(p.name for p in stored_image_file(str(user_id)).iterdir())
         assert after == before
 
     @pytest.mark.asyncio
@@ -729,7 +728,7 @@ class TestSplitEndpoint:
         self, client: AsyncClient, db_session: AsyncSession, test_user, auth_headers, action, body
     ):
         source = await _make_item(db_session, test_user)
-        (ImageService().storage_path / source.image_path).unlink()
+        stored_image_file(source.image_path).unlink()
 
         with patch("app.api.split.settings", _vision(False)), _detects([]) as detect:
             response = await client.post(
@@ -776,7 +775,7 @@ class TestArchivedWhileAnalysing:
             def __init__(self, *args, **kwargs):
                 pass
 
-            async def analyze_image(self, path, locale="en", extra_image_paths=()):
+            async def analyze_image(self, path, locale="en", extra_images=()):
                 return ClothingTags(type="shirt", primary_color="blue", colors=["blue"])
 
         with (
@@ -784,7 +783,7 @@ class TestArchivedWhileAnalysing:
             patch("app.workers.tagging.get_db_session", return_value=db_session),
             patch.object(db_session, "close", new_callable=AsyncMock),
         ):
-            result = await tagging.tag_item_image({}, str(item_id), __file__)
+            result = await tagging.tag_item_image({}, str(item_id), item.image_path)
 
         assert result["status"] == "success"
         [done] = [i for i in await _all_items(db_session, test_user) if i.id == item_id]

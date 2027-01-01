@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from datetime import date, datetime
 from typing import Annotated
@@ -402,4 +403,4 @@ async def delete_pairing(
     photos = all_photo_paths(pairing)
     await db.delete(pairing)
     await db.commit()
-    delete_photo_files(photos)
+    await asyncio.to_thread(delete_photo_files, photos)

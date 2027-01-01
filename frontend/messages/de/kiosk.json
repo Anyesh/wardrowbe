@@ -1,0 +1,70 @@
+{
+  "clearSearch": "Suche löschen",
+  "close": "Schließen",
+  "count": "{count, plural, one {# Outfit} other {# Outfits}}",
+  "empty": "Noch keine Outfits",
+  "enter": "Kioskmodus",
+  "exit": "Kiosk verlassen",
+  "install": {
+    "add": "Wähle „Zum Home-Bildschirm“.",
+    "body": "Er öffnet sich im Vollbild, direkt hier.",
+    "install": "Installieren",
+    "later": "Nicht jetzt",
+    "share": "Tippe auf Teilen <icon></icon>. Falls es fehlt, öffne zuerst das Menü des Browsers.",
+    "title": "Kiosk auf den Home-Bildschirm legen"
+  },
+  "loadError": "Die Outfits konnten nicht geladen werden",
+  "loading": "Outfits werden geladen",
+  "lock": "Sperren: {slot}",
+  "modes": {
+    "all": "Alle Outfits",
+    "label": "Ansicht",
+    "mix": "Kombinieren"
+  },
+  "newMix": "Neue Kombination",
+  "next": "Nächstes Outfit",
+  "nextGarment": "Weiter: {slot}",
+  "nextPicture": "Nächstes Bild",
+  "noResults": "Kein Outfit passt zu dieser Suche",
+  "occasions": "Anlass",
+  "open": "{title} öffnen",
+  "partialError": "Einige Outfits konnten nicht geladen werden",
+  "photoAlt": {
+    "look": "Foto von {title}, ausgelegt",
+    "worn": "Foto von {title}, getragen"
+  },
+  "previous": "Vorheriges Outfit",
+  "previousGarment": "Zurück: {slot}",
+  "previousPicture": "Vorheriges Bild",
+  "retry": "Erneut versuchen",
+  "save": "Speichern",
+  "saveError": "Das Outfit konnte nicht gespeichert werden",
+  "saved": "Outfit gespeichert",
+  "searchLabel": "Outfits suchen",
+  "searchPlaceholder": "Nach Name, Kleidungsstück oder Farbe suchen",
+  "seasons": "Jahreszeit",
+  "showAll": "Alle anzeigen",
+  "shuffle": "Überrasch mich",
+  "slots": {
+    "bag": "Tasche",
+    "bottom": "Unterteil",
+    "hosiery": "Strümpfe",
+    "jacket": "Jacke",
+    "knit": "Pullover und Sweats",
+    "onePiece": "Kleid oder Anzug",
+    "other": "Accessoires und mehr",
+    "shoes": "Schuhe",
+    "top": "Hemden und T-Shirts"
+  },
+  "title": "Outfits",
+  "views": {
+    "board": "Tafel",
+    "label": "Anzeigen als",
+    "look": "Ausgelegt",
+    "worn": "Getragen"
+  },
+  "wear": "Ziehe ich an",
+  "wearError": "Konnte nicht als getragen markiert werden",
+  "wearLogged": "Als heute getragen markiert",
+  "wornToday": "Heute getragen"
+}

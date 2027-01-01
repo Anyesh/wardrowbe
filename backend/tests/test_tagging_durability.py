@@ -105,6 +105,7 @@ class TestEnqueueHappensAfterCommit:
                 assert "commit" in rec.events[:idx], f"enqueue at {idx} with no prior commit"
 
 
+@pytest.mark.usefixtures("stub_tagging_image_store")
 class TestWorkerFailsLoudly:
     @pytest.mark.asyncio
     async def test_raises_when_item_not_visible(self, db_session: AsyncSession):
@@ -148,7 +149,7 @@ class TestWorkerFailsLoudly:
         ):
             analyze.side_effect = error
             with pytest.raises(Retry):
-                await tag_item_image({"job_try": 1}, str(item.id), __file__)
+                await tag_item_image({"job_try": 1}, str(item.id), item.image_path)
 
         # Still processing: arq has retries left, so the item must not be
         # condemned until the final attempt is spent.
@@ -187,7 +188,7 @@ class TestWorkerFailsLoudly:
         ):
             analyze.side_effect = error
             with pytest.raises(type(error)):
-                await tag_item_image({"job_try": job_try}, str(item.id), __file__)
+                await tag_item_image({"job_try": job_try}, str(item.id), item.image_path)
 
         await db_session.refresh(item)
         assert item.status == ItemStatus.error
@@ -195,6 +196,7 @@ class TestWorkerFailsLoudly:
         assert item.ai_raw_response["error_code"] == code
 
 
+@pytest.mark.usefixtures("stub_tagging_image_store")
 class TestAiStartedAtLifecycle:
     @pytest.mark.asyncio
     async def test_sets_ai_started_at_on_attempt(self, db_session: AsyncSession, test_user):
@@ -215,7 +217,7 @@ class TestAiStartedAtLifecycle:
             analyze.return_value = ClothingTags(
                 type="shirt", primary_color="blue", colors=["blue"], confidence=0.9
             )
-            await tag_item_image({"job_try": 1}, str(item.id), __file__)
+            await tag_item_image({"job_try": 1}, str(item.id), item.image_path)
 
         await db_session.refresh(item)
         assert item.ai_started_at is not None
@@ -240,7 +242,7 @@ class TestAiStartedAtLifecycle:
         ):
             analyze.side_effect = RuntimeError("upstream 500")
             with pytest.raises(Retry):
-                await tag_item_image({"job_try": 1}, str(item.id), __file__)
+                await tag_item_image({"job_try": 1}, str(item.id), item.image_path)
 
         await db_session.refresh(item)
         assert item.status == ItemStatus.processing
@@ -266,7 +268,7 @@ class TestAiStartedAtLifecycle:
         ):
             analyze.side_effect = asyncio.CancelledError()
             with pytest.raises(asyncio.CancelledError):
-                await tag_item_image({"job_try": 1}, str(item.id), __file__)
+                await tag_item_image({"job_try": 1}, str(item.id), item.image_path)
 
         await db_session.refresh(item)
         # Not `error` - cancel_item_analysis owns the terminal state for a
@@ -290,7 +292,7 @@ class TestAiStartedAtLifecycle:
         monkeypatch.setattr(tagging_module, "_tagging_call_budget", lambda ai_service: 0.05)
         started = False
 
-        async def _hang(self, path, locale="en", extra_image_paths=()):
+        async def _hang(self, path, locale="en", extra_images=()):
             nonlocal started
             started = True
             await asyncio.sleep(10)
@@ -301,7 +303,7 @@ class TestAiStartedAtLifecycle:
             patch.object(AIService, "analyze_image", _hang),
         ):
             with pytest.raises(Retry):
-                await tag_item_image({"job_try": 1}, str(item.id), __file__)
+                await tag_item_image({"job_try": 1}, str(item.id), item.image_path)
 
         assert started, "the timeout test must reach the simulated hung AI call"
         await db_session.refresh(item)
@@ -647,6 +649,7 @@ class TestTaggingConcurrencySetting:
         assert max_in_flight == 3
 
 
+@pytest.mark.usefixtures("stub_tagging_image_store")
 class TestAnalysisDuration:
     @pytest.mark.asyncio
     async def test_records_completion_time_on_success(self, db_session: AsyncSession, test_user):
@@ -667,7 +670,7 @@ class TestAnalysisDuration:
             analyze.return_value = ClothingTags(
                 type="shirt", primary_color="blue", colors=["blue"], confidence=0.9
             )
-            await tag_item_image({"job_try": 1}, str(item.id), __file__)
+            await tag_item_image({"job_try": 1}, str(item.id), item.image_path)
 
         await db_session.refresh(item)
         assert item.ai_completed_at is not None
@@ -700,7 +703,7 @@ class TestAnalysisDuration:
         ):
             analyze.side_effect = RuntimeError("upstream 500")
             with pytest.raises(Retry):
-                await tag_item_image({"job_try": 1}, str(item.id), __file__)
+                await tag_item_image({"job_try": 1}, str(item.id), item.image_path)
 
         await db_session.refresh(item)
         assert item.ai_completed_at is None

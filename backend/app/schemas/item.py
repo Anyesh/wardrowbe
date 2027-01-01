@@ -22,17 +22,26 @@ class ItemTags(BaseModel):
     season: list[str] = Field(default_factory=list)
     formality: str | None = None
     fit: str | None = None
+    weight: str | None = None
+    sleeve: str | None = None
     # User-owned keys. The AI never emits these, so the tagging worker and
     # ItemService.update must merge the tags JSONB rather than replace it.
     size: str | None = Field(None, max_length=32)
     care_instructions: str | None = Field(None, max_length=255)
     source_url: str | None = Field(None, max_length=500)
+    # The person checked the fabric, so material, weight and sleeve are facts rather than guesses.
+    fabric_confirmed: bool | None = None
     # Tag keys changed by hand, kept so a later "re-analyse and replace" can leave them alone.
     # The server maintains it; whatever a client sends for it is ignored.
     user_edited_keys: list[str] = Field(default_factory=list)
 
 
-USER_TAG_KEYS = frozenset({"size", "care_instructions", "source_url", "user_edited_keys"})
+USER_TAG_KEYS = frozenset(
+    {"size", "care_instructions", "source_url", "fabric_confirmed", "user_edited_keys"}
+)
+
+# What confirming the fabric vouches for, changed or not.
+FABRIC_TAG_KEYS = ("material", "weight", "sleeve")
 
 
 class ItemBase(BaseModel):
@@ -250,6 +259,7 @@ class ItemFilterFields(BaseModel):
     tagging_status: TaggingStatus | None = None
     favorite: bool | None = None
     needs_wash: bool | None = None
+    fabric_confirmed: bool | None = None
     is_archived: bool = False
     search: str | None = None
     home_id: UUID | None = None

@@ -71,6 +71,14 @@ describe('outfits load more', () => {
   })
 })
 
+describe('kiosk button', () => {
+  it('opens the kiosk from the outfits page', () => {
+    vi.mocked(api.get).mockResolvedValue({ outfits: [], total: 0, page: 1, page_size: 1, has_more: false })
+    render(<OutfitsPage />, { wrapper })
+    expect(screen.getByRole('link', { name: 'enter' })).toHaveAttribute('href', '/kiosk')
+  })
+})
+
 describe('bulk outfit delete', () => {
   it('removes the deleted outfits from every loaded page of the infinite list', async () => {
     vi.mocked(api.post).mockResolvedValue({ deleted: 1 })

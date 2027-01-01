@@ -300,7 +300,9 @@
       "secondaryColor": "次要颜色",
       "style": "风格",
       "tertiaryColor": "第三颜色",
-      "title": "AI 标签"
+      "title": "AI 标签",
+      "weight": "厚度",
+      "sleeve": "袖长"
     },
     "titles": {
       "analysisInProgress": "分析进行中...",
@@ -430,5 +432,24 @@
     "daysAgo": "{days}天前穿过",
     "today": "今天穿过",
     "yesterday": "昨天穿过"
+  },
+  "fabricReview": {
+    "all": "全部",
+    "back": "返回衣橱",
+    "confirm": "确认",
+    "description": "照片不一定能看出面料。修正 AI 的判断并确认后，就不会再被覆盖。",
+    "descriptionManual": "照片不一定能看出面料。请填写或修正，然后确认。",
+    "done": "所有面料都已核对",
+    "doneForType": "没有需要核对的了：{type}",
+    "knitFiberUnknown": "针织（纤维未知）",
+    "loadFailed": "无法加载待核对的单品。",
+    "open": "核对面料",
+    "remaining": "{count, plural, other {还有 # 件待核对}}",
+    "saveFailed": "无法保存面料",
+    "title": "核对面料",
+    "material": "材质",
+    "weight": "厚度",
+    "sleeve": "袖长",
+    "none": "无"
   }
 }

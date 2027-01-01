@@ -1,13 +1,13 @@
-import importlib.util
 from io import BytesIO
-from pathlib import Path
 
 import pytest
 from PIL import Image
 
 from app.models.item import ClothingItem
 from app.models.user import User
+from app.services.filesystem_storage import FileSystemStorage
 from app.services.image_service import VARIANTS, ImageService
+from tests.image_helpers import stored_image_file
 
 GREEN = (10, 200, 30)
 
@@ -31,7 +31,7 @@ class TestExifOrientation:
             user_id=test_user.id, image_data=data, original_filename="portrait.jpg"
         )
 
-        stored = Image.open(svc.get_image_path(paths["image_path"]))
+        stored = Image.open(stored_image_file(paths["image_path"]))
         assert stored.size == (400, 600)
         assert "exif" not in stored.info or stored.getexif().get(0x0112) in (None, 1)
 
@@ -44,7 +44,7 @@ class TestExifOrientation:
             user_id=test_user.id, image_data=data, original_filename="normal.jpg"
         )
 
-        stored = Image.open(svc.get_image_path(paths["image_path"]))
+        stored = Image.open(stored_image_file(paths["image_path"]))
         assert stored.size == (600, 400)
 
 
@@ -73,26 +73,21 @@ class TestVariantTable:
         assert paths["medium_path"].endswith("_medium.jpg")
         assert paths["thumbnail_path"].endswith("_thumb.jpg")
         for variant in VARIANTS:
-            assert Image.open(svc.get_image_path(paths[variant.path_field])).size == (
+            assert Image.open(stored_image_file(paths[variant.path_field])).size == (
                 variant.max_px,
                 variant.max_px // 2,
             )
 
 
-class TestRegenerateThumbnailsScript:
+class TestRegenerateVariants:
     def test_rewrites_derived_variants_from_the_table(self, tmp_path):
-        spec = importlib.util.spec_from_file_location(
-            "regenerate_thumbnails",
-            Path(__file__).parent.parent / "scripts" / "regenerate_thumbnails.py",
-        )
-        script = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(script)
-        original = tmp_path / "abc.jpg"
+        original = tmp_path / "user" / "abc.jpg"
+        original.parent.mkdir()
         Image.new("RGBA", (3000, 1500), (200, 10, 10, 128)).convert("RGB").save(original)
 
-        script.regenerate_variants(ImageService(str(tmp_path)), original)
+        ImageService(FileSystemStorage(tmp_path)).regenerate_variants("user/abc.jpg")
 
         for variant in VARIANTS[1:]:
-            written = Image.open(tmp_path / f"abc{variant.suffix}.jpg")
+            written = Image.open(original.parent / f"abc{variant.suffix}.jpg")
             assert written.size == (variant.max_px, variant.max_px // 2)
         assert Image.open(original).size == (3000, 1500)
