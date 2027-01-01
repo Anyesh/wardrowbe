@@ -13,6 +13,7 @@ from app.models.item import ClothingItem, ItemStatus
 from app.models.user import User
 from app.services.image_service import ImageService
 from app.workers.background_removal import remove_item_background_job
+from tests.image_helpers import stored_image_file
 
 GREEN = (10, 200, 30)
 RED = (220, 30, 20)
@@ -94,26 +95,26 @@ class TestRemoveBackgroundBackup:
     @pytest.mark.asyncio
     async def test_the_untouched_photo_becomes_the_backup(self, item_with_image: ClothingItem):
         svc = ImageService()
-        original_bytes = svc.get_image_path(item_with_image.image_path).read_bytes()
+        original_bytes = stored_image_file(item_with_image.image_path).read_bytes()
 
         with patch("app.services.background_removal.get_provider", return_value=_mock_provider()):
             result = svc.remove_background(item_with_image.image_path)
 
         assert result["original_image_path"] == item_with_image.image_path
-        assert svc.get_image_path(item_with_image.image_path).read_bytes() == original_bytes
-        assert _close(_pixel(svc.get_image_path(result["image_path"])), BLUE)
+        assert stored_image_file(item_with_image.image_path).read_bytes() == original_bytes
+        assert _close(_pixel(stored_image_file(result["image_path"])), BLUE)
 
     @pytest.mark.asyncio
     async def test_a_later_removal_keeps_the_existing_backup(self, item_with_image: ClothingItem):
         svc = ImageService()
-        original_bytes = svc.get_image_path(item_with_image.image_path).read_bytes()
+        original_bytes = stored_image_file(item_with_image.image_path).read_bytes()
 
         with patch("app.services.background_removal.get_provider", return_value=_mock_provider()):
             first = svc.remove_background(item_with_image.image_path)
             second = svc.remove_background(first["image_path"], first["original_image_path"])
 
         assert second["original_image_path"] == first["original_image_path"]
-        backup_full = svc.get_image_path(second["original_image_path"])
+        backup_full = stored_image_file(second["original_image_path"])
         assert backup_full.read_bytes() == original_bytes
 
     @pytest.mark.asyncio
@@ -125,9 +126,9 @@ class TestRemoveBackgroundBackup:
         restored = svc.restore_original(result["original_image_path"])
 
         assert set(restored) == {"image_path", "medium_path", "thumbnail_path"}
-        assert _close(_pixel(svc.get_image_path(restored["image_path"])), GREEN)
-        assert _close(_pixel(svc.get_image_path(restored["medium_path"])), GREEN)
-        assert _close(_pixel(svc.get_image_path(restored["thumbnail_path"])), GREEN)
+        assert _close(_pixel(stored_image_file(restored["image_path"])), GREEN)
+        assert _close(_pixel(stored_image_file(restored["medium_path"])), GREEN)
+        assert _close(_pixel(stored_image_file(restored["thumbnail_path"])), GREEN)
 
     @pytest.mark.asyncio
     async def test_restore_missing_backup_raises(self, item_with_image: ClothingItem):
@@ -150,7 +151,7 @@ class TestRemoveBackgroundEndpointBackup:
         backup_path = await _remove_background(client, auth_headers, db_session, item_with_image.id)
 
         assert backup_path == untouched_path
-        assert ImageService().get_image_path(backup_path).exists()
+        assert stored_image_file(backup_path).exists()
 
 
 class TestRestoreOriginalEndpoint:
@@ -172,9 +173,8 @@ class TestRestoreOriginalEndpoint:
         assert response.status_code == 200
         data = response.json()
         assert data["original_image_path"] is None
-        svc = ImageService()
-        assert _close(_pixel(svc.get_image_path(data["image_path"])), GREEN)
-        assert not svc.get_image_path(backup_path).exists()
+        assert _close(_pixel(stored_image_file(data["image_path"])), GREEN)
+        assert not stored_image_file(backup_path).exists()
 
     @pytest.mark.asyncio
     async def test_no_backup_returns_400(
@@ -225,7 +225,6 @@ class TestReplaceImageEndpoint:
         db_session: AsyncSession,
         item_with_image: ClothingItem,
     ):
-        svc = ImageService()
         old_paths = {
             "image_path": item_with_image.image_path,
             "medium_path": item_with_image.medium_path,
@@ -245,10 +244,10 @@ class TestReplaceImageEndpoint:
         assert data["image_path"] != old_paths["image_path"]
         assert data["original_image_path"] is None
         assert data["image_hash"] != old_hash if "image_hash" in data else True
-        assert _close(_pixel(svc.get_image_path(data["image_path"])), RED)
+        assert _close(_pixel(stored_image_file(data["image_path"])), RED)
         for path in old_paths.values():
-            assert not svc.get_image_path(path).exists()
-        assert not svc.get_image_path(backup_path).exists()
+            assert not stored_image_file(path).exists()
+        assert not stored_image_file(backup_path).exists()
 
     @pytest.mark.asyncio
     async def test_invalid_file_400(
@@ -289,8 +288,8 @@ class TestDeleteCleansBackup:
         item_with_image: ClothingItem,
     ):
         backup_path = await _remove_background(client, auth_headers, db_session, item_with_image.id)
-        assert ImageService().get_image_path(backup_path).exists()
+        assert stored_image_file(backup_path).exists()
 
         response = await client.delete(f"/api/v1/items/{item_with_image.id}", headers=auth_headers)
         assert response.status_code == 204
-        assert not ImageService().get_image_path(backup_path).exists()
+        assert not stored_image_file(backup_path).exists()

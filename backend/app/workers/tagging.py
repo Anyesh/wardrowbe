@@ -1,7 +1,7 @@
 import asyncio
 import logging
 from datetime import UTC, datetime
-from pathlib import Path
+from functools import partial
 from typing import Any
 from uuid import UUID
 
@@ -27,6 +27,7 @@ from app.services.ai_service import (
     repeats_identically,
 )
 from app.services.item_service import status_unless_archived
+from app.services.object_store import ObjectStore, get_object_store
 from app.utils.errors import Coded
 from app.utils.locale import DEFAULT_LOCALE
 from app.workers.db import get_db_session
@@ -80,18 +81,15 @@ def _tagging_call_budget(ai_service: AIService) -> float:
     )
 
 
-def _extra_photo_paths(item: ClothingItem) -> list[Path]:
-    """The item's extra photos (back, fabric, label) in their gallery order, skipping any
-    whose file is gone, since a missing extra photo must not fail the analysis."""
-    storage = Path(get_settings().storage_path)
-    images = sorted(item.additional_images, key=lambda image: (image.position, image.created_at))
-    paths = [storage / image.image_path for image in images]
-    present = [path for path in paths if path.exists()]
-    if len(present) < len(paths):
-        logger.warning(
-            f"{len(paths) - len(present)} extra photo(s) of item {item.id} missing from storage"
-        )
-    return present
+def _read_main_photo(store: ObjectStore, key: str, queued_key: str, user_id: UUID) -> bytes:
+    # A rotate or background removal can leave the queued photo behind as a backup.
+    # Prefer the current photo, accepting a legacy queued path only for the same owner.
+    try:
+        return store.read(key)
+    except FileNotFoundError:
+        if queued_key == key or not queued_key.startswith(f"{user_id}/"):
+            raise
+        return store.read(queued_key)
 
 
 async def _clear_ai_started_at(ctx: dict, item_id: str) -> None:
@@ -204,13 +202,8 @@ def _failure_code(exc: BaseException) -> dict[str, Any]:
     return {"error_code": "AI_ANALYSIS_FAILED", "error_params": {}}
 
 
-def analysis_failure(exc: BaseException, photo: Path) -> dict[str, Any]:
-    if (
-        isinstance(exc, FileNotFoundError)
-        and exc.filename is not None
-        and Path(exc.filename) == photo
-    ):
-        return dict(MISSING_PHOTO_FAILURE)
+def analysis_failure(exc: BaseException) -> dict[str, Any]:
+    """Return diagnostic text and a translatable error code for a failed analysis."""
     return {"error": str(exc) or type(exc).__name__, **_failure_code(exc)}
 
 
@@ -271,7 +264,7 @@ async def tag_item_image(
     Args:
         ctx: arq context
         item_id: UUID of the item to tag
-        image_path: Path to the image file
+        image_path: Queued object key, or a full path from an older producer
         replace: overwrite the AI's earlier tags (except those a person edited) instead
             of only filling the empty ones
 
@@ -285,12 +278,10 @@ async def tag_item_image(
         await mark_item_tagging_skipped(ctx, item_id)
         return {"status": "skipped", "reason": "vision disabled", "item_id": item_id}
 
-    path = Path(image_path)
     try:
         # Get user's AI endpoints from preferences, and mark this attempt as started
         ai_endpoints = None
         locale = DEFAULT_LOCALE
-        extra_paths: list[Path] = []
         db = get_db_session(ctx)
         try:
             # Joined, not a second query: choosing another main photo swaps it with an extra
@@ -304,19 +295,17 @@ async def tag_item_image(
             if item is None:
                 raise ItemVanishedError(f"Item {item_id} not visible to worker")
 
-            # The queued path predates any photo change since queueing; a background
-            # removal leaves the old file behind as the backup, so existence proves nothing.
-            current = (
-                Path(get_settings().storage_path) / item.image_path if item.image_path else None
-            )
-            if current and current.exists():
-                path = current
-            if not path.exists():
-                logger.error(f"Image not found for item {item_id}: {path}")
-                await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
-                return {"status": "error", "error": "Image not found"}
-
-            extra_paths = _extra_photo_paths(item)
+            # Snapshot keys while the joined gallery is loaded. Reads run later in
+            # the preprocessing thread, after the database session has closed.
+            store = get_object_store()
+            queued_key = "/".join(image_path.replace("\\", "/").split("/")[-2:])
+            read_main = partial(_read_main_photo, store, item.image_path, queued_key, item.user_id)
+            extra_images = [
+                partial(store.read, image.image_path)
+                for image in sorted(
+                    item.additional_images, key=lambda image: (image.position, image.created_at)
+                )
+            ]
 
             locale_result = await db.execute(select(User.locale).where(User.id == item.user_id))
             locale = locale_result.scalar_one_or_none() or DEFAULT_LOCALE
@@ -342,10 +331,15 @@ async def tag_item_image(
 
         # Analyze with AI (uses custom endpoints if available)
         ai_service = AIService(endpoints=ai_endpoints)
-        tags = await asyncio.wait_for(
-            ai_service.analyze_image(path, locale=locale, extra_image_paths=extra_paths),
-            timeout=_tagging_call_budget(ai_service),
-        )
+        try:
+            tags = await asyncio.wait_for(
+                ai_service.analyze_image(read_main, locale=locale, extra_images=extra_images),
+                timeout=_tagging_call_budget(ai_service),
+            )
+        except FileNotFoundError:
+            logger.error("Missing primary photo for item %s", item_id)
+            await update_item_status_to_error(ctx, item_id, dict(MISSING_PHOTO_FAILURE))
+            return {"status": "error", "error": "Image not found"}
 
         logger.info(
             f"AI analysis complete for item {item_id}: type={tags.type}, color={tags.primary_color}"
@@ -488,7 +482,7 @@ async def tag_item_image(
         # as success. arq only reschedules on Retry, so a plain re-raise would
         # surface the failure but still never retry.
         if _is_final_attempt(ctx) or repeats_identically(e):
-            await update_item_status_to_error(ctx, item_id, analysis_failure(e, path))
+            await update_item_status_to_error(ctx, item_id, analysis_failure(e))
             raise
         await clear_ai_started_at(ctx, item_id)
         raise Retry(defer=retry_delay_seconds(ctx)) from e

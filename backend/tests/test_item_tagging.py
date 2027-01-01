@@ -440,6 +440,7 @@ class TestTagsToColumnsProjection:
         assert updated.formality == "casual"
 
 
+@pytest.mark.usefixtures("stub_tagging_image_store")
 class TestWorkerTaggingOrigin:
     @pytest.mark.asyncio
     async def test_happy_path_stamps_auto(self, db_session: AsyncSession, test_user, monkeypatch):
@@ -463,7 +464,7 @@ class TestWorkerTaggingOrigin:
             def __init__(self, *args, **kwargs):
                 pass
 
-            async def analyze_image(self, path, locale="en", extra_image_paths=()):
+            async def analyze_image(self, path, locale="en", extra_images=()):
                 analyzed["locale"] = locale
                 return stub_tags
 
@@ -473,7 +474,7 @@ class TestWorkerTaggingOrigin:
             patch("app.workers.tagging.get_db_session", return_value=db_session),
             patch.object(db_session, "close", new_callable=AsyncMock),
         ):
-            result = await tagging.tag_item_image({}, str(item.id), __file__)
+            result = await tagging.tag_item_image({}, str(item.id), item.image_path)
 
         assert result["status"] == "success"
         assert analyzed["locale"] == "de"
@@ -503,7 +504,7 @@ class TestWorkerTaggingOrigin:
             def __init__(self, *args, **kwargs):
                 pass
 
-            async def analyze_image(self, path, locale="en", extra_image_paths=()):
+            async def analyze_image(self, path, locale="en", extra_images=()):
                 analyzed_locales.append(locale)
                 if len(analyzed_locales) == 1:
                     raise RuntimeError("temporary AI failure")
@@ -516,12 +517,12 @@ class TestWorkerTaggingOrigin:
             patch.object(db_session, "close", new_callable=AsyncMock),
         ):
             with pytest.raises(Retry):
-                await tagging.tag_item_image({"job_try": 1}, str(item.id), __file__)
+                await tagging.tag_item_image({"job_try": 1}, str(item.id), item.image_path)
 
             test_user.locale = "fr"
             await db_session.commit()
 
-            result = await tagging.tag_item_image({"job_try": 2}, str(item.id), __file__)
+            result = await tagging.tag_item_image({"job_try": 2}, str(item.id), item.image_path)
 
         assert result["status"] == "success"
         assert analyzed_locales == ["de", "fr"]
@@ -551,7 +552,7 @@ class TestWorkerTaggingOrigin:
             def __init__(self, *args, **kwargs):
                 pass
 
-            async def analyze_image(self, path, locale="en", extra_image_paths=()):
+            async def analyze_image(self, path, locale="en", extra_images=()):
                 return stub_tags
 
         monkeypatch.setattr(tagging, "AIService", _StubAI)
@@ -560,7 +561,7 @@ class TestWorkerTaggingOrigin:
             patch("app.workers.tagging.get_db_session", return_value=db_session),
             patch.object(db_session, "close", new_callable=AsyncMock),
         ):
-            result = await tagging.tag_item_image({}, str(item.id), __file__)
+            result = await tagging.tag_item_image({}, str(item.id), item.image_path)
 
         assert result["status"] == "success"
         refreshed = await _get_item(db_session, item.id)

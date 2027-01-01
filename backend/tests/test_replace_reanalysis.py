@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from httpx import AsyncClient
-from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.item import ClothingItem, ItemStatus
@@ -68,12 +67,12 @@ class _StubAI:
     def __init__(self, *args, **kwargs):
         pass
 
-    async def analyze_image(self, path, *, locale, extra_image_paths=()):
+    async def analyze_image(self, path, *, locale, extra_images=()):
         return type(self).returns
 
 
 @pytest.fixture
-def stub_ai(monkeypatch):
+def stub_ai(monkeypatch, stub_tagging_image_store):
     def _install(**overrides):
         _StubAI.returns = ClothingTags(
             **{**NEW_ANSWER, "confidence": 0.9, "description": "A fresh description."},
@@ -86,10 +85,8 @@ def stub_ai(monkeypatch):
 
 
 @pytest.fixture
-def item_image(tmp_path):
-    path = tmp_path / "item.jpg"
-    Image.new("RGB", (64, 64), "black").save(path)
-    return path
+def item_image(test_user):
+    return f"{test_user.id}/tagging-fixture.jpg"
 
 
 async def _analyse(db_session, item, image, *, replace: bool):

@@ -1,4 +1,3 @@
-import asyncio
 from io import BytesIO
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -15,6 +14,7 @@ from app.services.image_service import ImageService
 from app.workers.background_removal import remove_item_background_job
 from app.workers.rotation import rotate_item_image_job
 from app.workers.tagging import tag_item_image
+from tests.image_helpers import stored_image_file
 
 JOB_ID = "versioned-names-job"
 GREEN = (10, 200, 30)
@@ -35,7 +35,7 @@ def _mock_provider():
 
 
 def _pixel(path: str) -> tuple[int, int, int]:
-    return Image.open(ImageService().get_image_path(path)).convert("RGB").getpixel((5, 5))
+    return Image.open(stored_image_file(path)).convert("RGB").getpixel((5, 5))
 
 
 def _close(a: tuple, b: tuple, tolerance: int = 20) -> bool:
@@ -43,7 +43,7 @@ def _close(a: tuple, b: tuple, tolerance: int = 20) -> bool:
 
 
 def _exists(path: str) -> bool:
-    return ImageService().get_image_path(path).exists()
+    return stored_image_file(path).exists()
 
 
 async def _make_item(db_session: AsyncSession, user: User, **overrides) -> ClothingItem:
@@ -131,7 +131,7 @@ class TestRotateEndpoint:
         _assert_every_variant_renamed(before, after)
         for field in VARIANT_FIELDS:
             assert not _exists(before[field]), field
-        assert Image.open(ImageService().get_image_path(after["image_path"])).size == (600, 400)
+        assert Image.open(stored_image_file(after["image_path"])).size == (600, 400)
         body = response.json()
         assert body["thumbnail_url"].startswith(f"/api/v1/images/{after['thumbnail_path']}?")
         assert body["image_url"].startswith(f"/api/v1/images/{after['image_path']}?")
@@ -165,7 +165,7 @@ class TestRotateJob:
         _assert_every_variant_renamed(before, after)
         for field in VARIANT_FIELDS:
             assert not _exists(before[field]), field
-        assert Image.open(ImageService().get_image_path(after["image_path"])).size == (600, 400)
+        assert Image.open(stored_image_file(after["image_path"])).size == (600, 400)
 
     @pytest.mark.asyncio
     async def test_a_photo_replaced_during_the_job_is_kept(
@@ -176,10 +176,10 @@ class TestRotateJob:
             user_id=test_user.id, image_data=_jpeg_bytes(), original_filename="new.jpg"
         )
         written: dict[str, str] = {}
-        real_to_thread = asyncio.to_thread
+        run_write = ImageService.run_photo_write
 
-        async def rotate_while_the_photo_is_replaced(func, *args, **kwargs):
-            written.update(await real_to_thread(func, *args, **kwargs))
+        async def rotate_while_the_photo_is_replaced(self, write):
+            written.update(await run_write(self, write))
             await db_session.execute(
                 update(ClothingItem)
                 .where(ClothingItem.id == item.id)
@@ -187,7 +187,7 @@ class TestRotateJob:
             )
             return written
 
-        with patch("app.workers.rotation.asyncio.to_thread", rotate_while_the_photo_is_replaced):
+        with patch.object(ImageService, "run_photo_write", rotate_while_the_photo_is_replaced):
             result = await _run_rotate_job(db_session, item.id)
 
         assert result["status"] == "success"
@@ -205,7 +205,7 @@ class TestRemoveBackgroundJob:
     ):
         item = await _make_item(db_session, test_user)
         before = await _paths(db_session, item.id)
-        original_bytes = ImageService().get_image_path(before["image_path"]).read_bytes()
+        original_bytes = stored_image_file(before["image_path"]).read_bytes()
 
         result = await _run_remove_background_job(db_session, item.id)
 
@@ -217,7 +217,7 @@ class TestRemoveBackgroundJob:
         assert not _exists(before["thumbnail_path"])
         backup = after["original_image_path"]
         assert backup not in {after[field] for field in VARIANT_FIELDS}
-        assert ImageService().get_image_path(backup).read_bytes() == original_bytes
+        assert stored_image_file(backup).read_bytes() == original_bytes
 
     @pytest.mark.asyncio
     async def test_a_second_removal_removes_the_first_result_and_keeps_the_backup(
@@ -294,7 +294,7 @@ class TestQueuedTaggingAfterABackgroundRemoval:
         self, db_session: AsyncSession, test_user: User
     ):
         item = await _make_item(db_session, test_user, type="unknown")
-        queued_path = str(ImageService().get_image_path(item.image_path))
+        queued_path = str(stored_image_file(item.image_path))
         await _run_remove_background_job(db_session, item.id)
         current = (await _paths(db_session, item.id))["image_path"]
         assert _exists(item.image_path)
@@ -304,14 +304,14 @@ class TestQueuedTaggingAfterABackgroundRemoval:
             .values(status=ItemStatus.processing, processing_kind=None, ai_job_id=None)
         )
         await db_session.commit()
-        analysed: list[str] = []
+        analysed: list[bytes] = []
 
         class StubAI:
             def __init__(self, *args, **kwargs):
                 pass
 
-            async def analyze_image(self, path, locale="en", extra_image_paths=()):
-                analysed.append(str(path))
+            async def analyze_image(self, data, locale="en", extra_images=()):
+                analysed.append(data())
                 return ClothingTags(type="shirt", primary_color="blue", colors=["blue"])
 
         with (
@@ -322,7 +322,7 @@ class TestQueuedTaggingAfterABackgroundRemoval:
             result = await tag_item_image({"job_try": 1}, str(item.id), queued_path)
 
         assert result["status"] == "success"
-        assert analysed == [str(ImageService().get_image_path(current))]
+        assert analysed == [stored_image_file(current).read_bytes()]
 
 
 class TestQueuedTaggingAfterARotate:
@@ -331,7 +331,7 @@ class TestQueuedTaggingAfterARotate:
         self, client: AsyncClient, auth_headers, db_session: AsyncSession, test_user: User
     ):
         item = await _make_item(db_session, test_user, type="unknown")
-        queued_path = str(ImageService().get_image_path(item.image_path))
+        queued_path = str(stored_image_file(item.image_path))
         await client.post(f"/api/v1/items/{item.id}/rotate", headers=auth_headers)
         rotated = (await _paths(db_session, item.id))["image_path"]
         await db_session.execute(
@@ -340,14 +340,14 @@ class TestQueuedTaggingAfterARotate:
             .values(status=ItemStatus.processing)
         )
         await db_session.commit()
-        analysed: list[str] = []
+        analysed: list[bytes] = []
 
         class StubAI:
             def __init__(self, *args, **kwargs):
                 pass
 
-            async def analyze_image(self, path, locale="en", extra_image_paths=()):
-                analysed.append(str(path))
+            async def analyze_image(self, data, locale="en", extra_images=()):
+                analysed.append(data())
                 return ClothingTags(type="shirt", primary_color="blue", colors=["blue"])
 
         with (
@@ -358,11 +358,11 @@ class TestQueuedTaggingAfterARotate:
             result = await tag_item_image({"job_try": 1}, str(item.id), queued_path)
 
         assert result["status"] == "success"
-        assert analysed == [str(ImageService().get_image_path(rotated))]
+        assert analysed == [stored_image_file(rotated).read_bytes()]
 
 
 def _stored_files() -> set:
-    root = ImageService().storage_path
+    root = stored_image_file()
     return {path for path in root.rglob("*") if path.is_file()}
 
 

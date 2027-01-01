@@ -13,6 +13,7 @@ from app.models.outfit import Outfit, OutfitSource
 from app.models.user import User
 from app.services.image_service import ImageService
 from app.services.studio_service import StudioService
+from tests.image_helpers import stored_image_file
 
 RED = (220, 30, 20)
 BLUE = (20, 40, 220)
@@ -60,10 +61,9 @@ async def _upload(client: AsyncClient, headers, outfit_id, kind="look", color=RE
 
 
 def _files(outfit: Outfit, kind="look") -> list:
-    svc = ImageService()
     prefix = PREFIX[kind]
     return [
-        svc.get_image_path(getattr(outfit, prefix + suffix))
+        stored_image_file(getattr(outfit, prefix + suffix))
         for suffix in ("_path", "_medium_path", "_thumbnail_path")
     ]
 

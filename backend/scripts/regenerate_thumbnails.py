@@ -16,7 +16,6 @@ from pathlib import Path
 # Add parent to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
@@ -26,20 +25,10 @@ from app.models.item import ClothingItem
 from app.services.image_service import VARIANTS, ImageService
 
 
-def regenerate_variants(service: ImageService, original_path: Path) -> None:
-    base_name = original_path.stem.replace("_medium", "").replace("_thumb", "")
-    with Image.open(original_path) as image:
-        image.load()
-        for variant in VARIANTS[1:]:
-            target = original_path.parent / f"{base_name}{variant.suffix}.jpg"
-            target.write_bytes(service.encode_variant(image, variant))
-
-
 async def regenerate_all():
     """Regenerate thumbnails for all items."""
     settings = get_settings()
-    storage_path = Path(settings.storage_path)
-    service = ImageService(settings.storage_path)
+    service = ImageService()
 
     # Create async engine
     engine = create_async_engine(str(settings.database_url))
@@ -58,19 +47,14 @@ async def regenerate_all():
 
         for item in items:
             try:
-                # Get original image path
-                original_path = storage_path / item.image_path
-
-                if not original_path.exists():
-                    print(f"  [{item.id}] Original not found: {item.image_path}")
-                    skipped += 1
-                    continue
-
-                regenerate_variants(service, original_path)
+                await asyncio.to_thread(service.regenerate_variants, item.image_path)
 
                 print(f"  [{item.id}] Regenerated: {item.name or 'unnamed'}")
                 success += 1
 
+            except FileNotFoundError:
+                print(f"  [{item.id}] Original not found: {item.image_path}")
+                skipped += 1
             except Exception as e:
                 print(f"  [{item.id}] Error: {e}")
                 failed += 1

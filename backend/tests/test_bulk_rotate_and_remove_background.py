@@ -17,6 +17,7 @@ from app.models.item import ClothingItem, ItemStatus
 from app.models.user import User
 from app.services.image_service import ImageService
 from app.workers.background_removal import remove_item_background_job
+from tests.image_helpers import stored_image_file
 
 BLUE = (0, 0, 255)
 
@@ -67,8 +68,7 @@ class TestBulkRotate:
     ):
         item = await _make_item(db_session, test_user)
         item_id = item.id
-        svc = ImageService()
-        before_size = Image.open(svc.get_image_path(item.image_path)).size
+        before_size = Image.open(stored_image_file(item.image_path)).size
 
         with patch("app.api.items.create_pool", new_callable=AsyncMock) as mock_create_pool:
             mock_redis = AsyncMock()
@@ -100,7 +100,7 @@ class TestBulkRotate:
         )
         job_id = mock_redis.enqueue_job.call_args.kwargs["_job_id"]
         # The request itself must not touch the image; that is the worker's job.
-        assert Image.open(svc.get_image_path(item.image_path)).size == before_size
+        assert Image.open(stored_image_file(item.image_path)).size == before_size
 
         db_session.expire_all()
         refreshed = await _get_item(db_session, item_id)
