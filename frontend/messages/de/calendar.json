@@ -1,0 +1,16 @@
+{
+  "address": "Private iCal-Adresse",
+  "addressHint": "In Google Kalender: Einstellungen, dein Kalender, „Privatadresse im iCal-Format“. Wer diese Adresse kennt, kann deinen Kalender lesen. Sie wird deshalb verschlüsselt gespeichert und nie wieder angezeigt.",
+  "allDay": "Ganztägig",
+  "connect": "Verbinden",
+  "connectFailed": "Der Kalender konnte nicht verbunden werden",
+  "connected": "Kalender verbunden",
+  "description": "Erhalte Outfits, die zu den Terminen von heute und morgen passen. Dein Kalender wird nur gelesen, nie geändert.",
+  "disconnect": "Trennen",
+  "disconnectFailed": "Der Kalender konnte nicht getrennt werden",
+  "isConnected": "Dein Kalender ist verbunden.",
+  "pickEvent": "Für einen Termin anziehen",
+  "title": "Kalender",
+  "unavailable": "Dein Kalender kann gerade nicht gelesen werden.",
+  "untitled": "Termin ohne Titel"
+}

@@ -15,3 +15,6 @@ def configure_logging(settings: Settings) -> None:
         handler = logging.StreamHandler()
         handler.setFormatter(logging.Formatter(LOG_FORMAT))
         app_logger.addHandler(handler)
+    # At INFO httpx logs every address it requests, and a calendar address is a secret.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)

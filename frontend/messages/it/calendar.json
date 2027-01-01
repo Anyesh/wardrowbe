@@ -1,0 +1,16 @@
+{
+  "address": "Indirizzo iCal privato",
+  "addressHint": "In Google Calendar: Impostazioni, il tuo calendario, \"Indirizzo segreto in formato iCal\". Chi ha questo indirizzo può leggere il calendario, quindi viene salvato cifrato e non viene più mostrato.",
+  "allDay": "Tutto il giorno",
+  "connect": "Collega",
+  "connectFailed": "Impossibile collegare il calendario",
+  "connected": "Calendario collegato",
+  "description": "Ricevi outfit adatti agli eventi di oggi e domani. Il calendario viene solo letto, mai modificato.",
+  "disconnect": "Scollega",
+  "disconnectFailed": "Impossibile scollegare il calendario",
+  "isConnected": "Il tuo calendario è collegato.",
+  "pickEvent": "Vestirsi per un evento",
+  "title": "Calendario",
+  "unavailable": "Al momento il calendario non può essere letto.",
+  "untitled": "Evento senza titolo"
+}

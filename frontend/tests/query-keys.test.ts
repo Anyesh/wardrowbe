@@ -14,6 +14,7 @@ describe('queryKeys equal the literal keys they replaced', () => {
     ['userProfile', queryKeys.userProfile, ['user-profile']],
     ['features', queryKeys.features, ['features']],
     ['weather', queryKeys.weather, ['weather']],
+    ['calendar', queryKeys.calendar, ['calendar']],
     ['preferences', queryKeys.preferences, ['preferences']],
     ['family', queryKeys.family, ['family']],
     ['items.all', queryKeys.items.all, ['items']],

@@ -15,6 +15,7 @@ from app.models.outfit import Outfit, OutfitSource, OutfitStatus, TimeOfDay
 from app.models.schedule import Schedule
 from app.models.user import User
 from app.services.ai_service import AIDisabledError
+from app.services.calendar_service import CalendarError, CalendarService
 from app.services.learning_service import LearningService
 from app.services.notification_providers import NotificationMessage
 from app.services.notification_service import NotificationDispatcher
@@ -26,6 +27,8 @@ from app.workers.db import get_db_session
 from app.workers.queues import WORKER_MAX_TRIES
 
 logger = logging.getLogger(__name__)
+
+MAX_EVENTS_PER_OUTFIT = 3
 
 
 async def _retry_notification(
@@ -213,6 +216,13 @@ async def process_scheduled_notification(ctx: dict, schedule_id: str):
                 except Exception as e:
                     logger.warning(f"Failed to fetch tomorrow's weather: {e}")
 
+            # The outfit is due whether or not the calendar can be read.
+            events = []
+            try:
+                events = await CalendarService(db).events_on(user, target_date)
+            except CalendarError as e:
+                logger.warning(f"Calendar of user {user.id} is unavailable: {e.code}")
+
             recommendation_service = RecommendationService(db)
             outfit = await recommendation_service.generate_recommendation(
                 user=user,
@@ -222,6 +232,7 @@ async def process_scheduled_notification(ctx: dict, schedule_id: str):
                 time_of_day=TimeOfDay.full_day if is_for_tomorrow else None,
                 single_outfit=True,
                 scheduled_date=target_date,
+                events=events[:MAX_EVENTS_PER_OUTFIT],
             )
 
         await dispatcher.send_outfit_notification(user_id=str(user.id), outfit_id=str(outfit.id))

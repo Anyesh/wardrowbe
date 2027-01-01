@@ -150,5 +150,11 @@
     "title": "Caricamento della pagina fallito"
   },
   "WASH_DATE_IN_FUTURE": "Un lavaggio non può avere una data successiva a oggi.",
-  "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi."
+  "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi.",
+  "CALENDAR_UNAVAILABLE": "Al momento il calendario non può essere letto. Riprova più tardi o ricollegalo nelle impostazioni.",
+  "CALENDAR_INVALID": "Questo indirizzo non porta a un calendario leggibile.",
+  "CALENDAR_EVENT_NOT_FOUND": "Questo evento è terminato o non è più nel calendario.",
+  "FETCH_FAILED": "Impossibile raggiungere l'indirizzo. Controllalo o riprova più tardi.",
+  "FETCH_REFUSED": "Questo indirizzo non può essere usato. Deve essere un indirizzo https pubblico.",
+  "FETCH_TOO_LARGE": "Il contenuto di questo indirizzo è troppo grande."
 }

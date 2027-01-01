@@ -43,6 +43,12 @@ from app.schemas.outfit import (
     stored_occasion_or_default,
 )
 from app.services.ai_service import AIDisabledError
+from app.services.calendar_service import (
+    CalendarError,
+    CalendarEvent,
+    CalendarEventNotFoundError,
+    CalendarService,
+)
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.image_service import ImageService
 from app.services.item_service import ItemService
@@ -122,12 +128,36 @@ def _default_occasion(user: User) -> str:
     )
 
 
+async def _requested_event(
+    db: AsyncSession, user: User, event_id: str | None
+) -> CalendarEvent | None:
+    if event_id is None:
+        return None
+    try:
+        return await CalendarService(db).get_event(user, event_id)
+    except CalendarEventNotFoundError as e:
+        raise http_error(status.HTTP_404_NOT_FOUND, e, "CALENDAR_EVENT_NOT_FOUND") from None
+    except CalendarError as e:
+        raise http_error(status.HTTP_502_BAD_GATEWAY, e, "CALENDAR_UNAVAILABLE") from None
+
+
+def _day_to_dress_for(user: User, event: CalendarEvent | None) -> date | None:
+    # An event that began yesterday and is still going on is dressed for today.
+    return max(event.starts_at.date(), get_user_today(user)) if event else None
+
+
 class SuggestRequest(BaseModel):
     occasion: Occasion | None = None
     time_of_day: TimeOfDay | None = None
     weather_override: WeatherOverrideRequest | None = None
     exclude_items: list[UUID] = Field(default_factory=list, description="Items to exclude")
     include_items: list[UUID] = Field(default_factory=list, description="Items to include")
+    calendar_event_id: str | None = Field(
+        None,
+        max_length=64,
+        description="An event of GET /calendar to dress for. Its occasion, time of day and "
+        "date are used where the request leaves them out",
+    )
 
 
 class OutfitItemResponse(BaseModel):
@@ -527,7 +557,8 @@ async def suggest_outfit(
 
     service = RecommendationService(db)
 
-    occasion = request.occasion or _default_occasion(current_user)
+    event = await _requested_event(db, current_user, request.calendar_event_id)
+    occasion = request.occasion or (event and event.occasion) or _default_occasion(current_user)
 
     try:
         outfit = await service.generate_recommendation(
@@ -536,7 +567,9 @@ async def suggest_outfit(
             weather_override=weather_override,
             exclude_items=request.exclude_items,
             include_items=request.include_items,
-            time_of_day=request.time_of_day,
+            time_of_day=request.time_of_day or (event.time_of_day if event else None),
+            scheduled_date=_day_to_dress_for(current_user, event),
+            events=[event] if event else None,
         )
     except InsufficientWardrobeError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSUFFICIENT_WARDROBE") from e
@@ -571,7 +604,8 @@ async def suggest_outfit_options(
 
     service = RecommendationService(db)
 
-    occasion = request.occasion or _default_occasion(current_user)
+    event = await _requested_event(db, current_user, request.calendar_event_id)
+    occasion = request.occasion or (event and event.occasion) or _default_occasion(current_user)
 
     try:
         outfits = await service.generate_recommendations(
@@ -580,7 +614,9 @@ async def suggest_outfit_options(
             weather_override=weather_override,
             exclude_items=request.exclude_items,
             include_items=request.include_items,
-            time_of_day=request.time_of_day,
+            time_of_day=request.time_of_day or (event.time_of_day if event else None),
+            scheduled_date=_day_to_dress_for(current_user, event),
+            events=[event] if event else None,
             count=3,
         )
     except InsufficientWardrobeError as e:

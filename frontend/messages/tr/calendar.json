@@ -1,0 +1,16 @@
+{
+  "address": "Özel iCal adresi",
+  "addressHint": "Google Takvim'de: Ayarlar, takvimin, \"iCal biçiminde gizli adres\". Bu adrese sahip olan herkes takvimini okuyabilir; bu yüzden şifrelenerek saklanır ve bir daha gösterilmez.",
+  "allDay": "Tüm gün",
+  "connect": "Bağla",
+  "connectFailed": "Takvim bağlanamadı",
+  "connected": "Takvim bağlandı",
+  "description": "Bugünün ve yarının etkinliklerine uygun kombinler al. Takvimin yalnızca okunur, asla değiştirilmez.",
+  "disconnect": "Bağlantıyı kes",
+  "disconnectFailed": "Takvimin bağlantısı kesilemedi",
+  "isConnected": "Takvimin bağlı.",
+  "pickEvent": "Bir etkinliğe göre giyin",
+  "title": "Takvim",
+  "unavailable": "Takvimin şu anda okunamıyor.",
+  "untitled": "Adsız etkinlik"
+}

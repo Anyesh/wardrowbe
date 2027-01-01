@@ -429,6 +429,12 @@ If browser geolocation is denied or unavailable, an optional fallback can approx
 
 </details>
 
+### Calendar
+
+Each user can connect one calendar in Settings by pasting its private iCal address. In Google Calendar that is "Secret address in iCal format" in the settings of the calendar. The Suggest page then offers the events of today and tomorrow, and picking one sets the occasion, the time of day and the day's weather. Scheduled outfits take the events of their day into account.
+
+The calendar is only read. The address must be public and use https, and is stored encrypted with a key derived from `SECRET_KEY`, so users connect again if you change `SECRET_KEY`. Event titles and times are sent to your AI provider when an outfit is made for them. Descriptions, places and guests are not.
+
 ### Background Removal
 
 Works out of the box: the backend image ships rembg with the default `u2net` model already downloaded.

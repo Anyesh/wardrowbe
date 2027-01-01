@@ -405,6 +405,7 @@ export interface SuggestRequest {
   };
   exclude_items?: string[];
   include_items?: string[];
+  calendar_event_id?: string;
 }
 
 // Pairing types

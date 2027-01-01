@@ -1,0 +1,16 @@
+{
+  "address": "Adresse iCal privée",
+  "addressHint": "Dans Google Agenda : Paramètres, votre agenda, « Adresse secrète au format iCal ». Toute personne disposant de cette adresse peut lire votre agenda : elle est donc chiffrée et n'est plus jamais affichée.",
+  "allDay": "Toute la journée",
+  "connect": "Connecter",
+  "connectFailed": "Impossible de connecter l'agenda",
+  "connected": "Agenda connecté",
+  "description": "Obtenez des tenues adaptées aux événements d'aujourd'hui et de demain. Votre agenda est seulement lu, jamais modifié.",
+  "disconnect": "Déconnecter",
+  "disconnectFailed": "Impossible de déconnecter l'agenda",
+  "isConnected": "Votre agenda est connecté.",
+  "pickEvent": "S'habiller pour un événement",
+  "title": "Agenda",
+  "unavailable": "Votre agenda ne peut pas être lu pour le moment.",
+  "untitled": "Événement sans titre"
+}

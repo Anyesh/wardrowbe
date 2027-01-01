@@ -150,5 +150,11 @@
     "title": "Échec du chargement de cette page"
   },
   "WASH_DATE_IN_FUTURE": "Un lavage ne peut pas être daté après aujourd'hui.",
-  "WORN_DATE_IN_FUTURE": "Un port ne peut pas être daté après aujourd'hui."
+  "WORN_DATE_IN_FUTURE": "Un port ne peut pas être daté après aujourd'hui.",
+  "CALENDAR_UNAVAILABLE": "Votre agenda ne peut pas être lu pour le moment. Réessayez plus tard ou reconnectez-le dans les paramètres.",
+  "CALENDAR_INVALID": "Cette adresse ne mène pas à un agenda lisible.",
+  "CALENDAR_EVENT_NOT_FOUND": "Cet événement est terminé ou ne figure plus dans votre agenda.",
+  "FETCH_FAILED": "Impossible de joindre l'adresse. Vérifiez-la ou réessayez plus tard.",
+  "FETCH_REFUSED": "Cette adresse ne peut pas être utilisée. Il faut une adresse https publique.",
+  "FETCH_TOO_LARGE": "Le contenu envoyé par cette adresse est trop volumineux."
 }

@@ -21,6 +21,7 @@ const preferences = vi.hoisted(() => ({
   ],
 }))
 
+vi.mock('@/components/calendar/calendar-card', () => ({ CalendarCard: () => null }))
 vi.mock('@/lib/hooks/use-features', () => ({
   useAiUiEnabled: vi.fn(),
   useUserAiEndpointsEnabled: vi.fn(),

@@ -1,0 +1,16 @@
+{
+  "address": "비공개 iCal 주소",
+  "addressHint": "Google Calendar: 설정, 내 캘린더, 'iCal 형식의 비공개 주소'. 이 주소를 아는 사람은 누구나 캘린더를 볼 수 있으므로 암호화하여 저장하고 다시 표시하지 않아요.",
+  "allDay": "종일",
+  "connect": "연결",
+  "connectFailed": "캘린더를 연결하지 못했어요",
+  "connected": "캘린더를 연결했어요",
+  "description": "오늘과 내일 일정에 어울리는 코디를 받아 보세요. 캘린더는 읽기만 하고 변경하지 않아요.",
+  "disconnect": "연결 해제",
+  "disconnectFailed": "캘린더 연결을 해제하지 못했어요",
+  "isConnected": "캘린더가 연결되어 있어요.",
+  "pickEvent": "일정에 맞춰 입기",
+  "title": "캘린더",
+  "unavailable": "지금은 캘린더를 읽을 수 없어요.",
+  "untitled": "제목 없는 일정"
+}

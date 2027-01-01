@@ -35,6 +35,10 @@ apscheduler>=3.11.4
 # Notifications
 aiosmtplib>=5.1.3
 
+# Calendars
+icalendar>=7.3.3,<8
+recurring-ical-events>=3.10.3
+
 # Utilities
 tenacity>=9.2.1
 python-dateutil>=4.0.0

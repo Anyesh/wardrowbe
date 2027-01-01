@@ -32,6 +32,11 @@ from app.services.ai_service import (
     TextGenerationResult,
     require_internal_ai,
 )
+from app.services.calendar_service import (
+    CalendarEvent,
+    events_digest,
+    format_events_for_prompt,
+)
 from app.services.item_scorer import (
     rain_likely,
     rank_by_fit,
@@ -71,7 +76,7 @@ from app.utils.prompts import (
     picked_item_ids,
     with_outfit_language,
 )
-from app.utils.timezone import get_user_now, get_user_today
+from app.utils.timezone import get_user_now, get_user_today, time_of_day_at
 
 logger = logging.getLogger(__name__)
 
@@ -100,15 +105,7 @@ SINGLE_OUTFIT_FORMAT = (
 
 
 def get_time_of_day(user: User) -> TimeOfDay:
-    hour = get_user_now(user).hour
-    if 6 <= hour < 12:
-        return TimeOfDay.morning
-    elif 12 <= hour < 17:
-        return TimeOfDay.afternoon
-    elif 17 <= hour < 21:
-        return TimeOfDay.evening
-    else:
-        return TimeOfDay.night
+    return time_of_day_at(get_user_now(user).hour)
 
 
 def format_temp_range_text(weather: WeatherData) -> str:
@@ -175,6 +172,7 @@ def suggestion_context(
     preferences: UserPreference | None,
     body_measurements: dict | None,
     locale: str,
+    events: list[CalendarEvent] | None = None,
 ) -> dict:
     return {
         "temps": [weather.temperature, weather.feels_like, *(scoring_temp_range(weather) or ())],
@@ -188,6 +186,8 @@ def suggestion_context(
         ).hexdigest(),
         # The cached text is already written, so it cannot follow a change of language.
         "locale": locale,
+        # A digest here too: what is in a calendar stays out of Redis.
+        "events": events_digest(events or []),
     }
 
 
@@ -867,12 +867,14 @@ class RecommendationService:
         count: int = 1,
         single_outfit: bool = False,
         scheduled_date: date | None = None,
+        events: list[CalendarEvent] | None = None,
     ) -> list[Outfit]:
         # Guard first so deferral is unconditional, before any location/weather work.
         require_internal_ai("text")
 
         exclude_items = exclude_items or []
         include_items = include_items or []
+        events = events or []
 
         if not time_of_day:
             time_of_day = get_time_of_day(user)
@@ -910,7 +912,15 @@ class RecommendationService:
                     code="LOCATION_NOT_SET",
                 )
             try:
-                weather = await self.weather_service.get_current_weather(lat, lon)
+                # The worker brings its own forecast, and falls back to the weather of now.
+                if (
+                    source == OutfitSource.on_demand
+                    and scheduled_date
+                    and scheduled_date > get_user_today(user)
+                ):
+                    weather = await self.weather_service.get_tomorrow_weather(lat, lon)
+                else:
+                    weather = await self.weather_service.get_current_weather(lat, lon)
             except WeatherServiceError as e:
                 logger.error(f"Weather service failed: {e}")
                 raise CodedValueError(
@@ -926,6 +936,7 @@ class RecommendationService:
             preferences,
             getattr(user, "body_measurements", None),
             user.locale,
+            events,
         )
 
         ai_endpoints = None
@@ -1082,6 +1093,7 @@ class RecommendationService:
                 for line in (
                     format_temp_range_text(weather),
                     format_outerwear_text(weather, preferences),
+                    format_events_for_prompt(events),
                 )
                 if line
             ),
@@ -1093,7 +1105,9 @@ class RecommendationService:
         # For single_outfit mode (notifications), replace multi-outfit format
         if single_outfit:
             prompt = re.sub(
-                r"Respond with valid JSON containing exactly \d+.*$",
+                # The last one, because an event title or item name may hold the same words.
+                r"Respond with valid JSON containing exactly \d+"
+                r"(?!.*Respond with valid JSON containing exactly \d).*$",
                 SINGLE_OUTFIT_FORMAT,
                 prompt,
                 flags=re.DOTALL,
@@ -1252,6 +1266,7 @@ class RecommendationService:
         time_of_day: TimeOfDay | None = None,
         single_outfit: bool = False,
         scheduled_date: date | None = None,
+        events: list[CalendarEvent] | None = None,
     ) -> Outfit:
         outfits = await self.generate_recommendations(
             user=user,
@@ -1264,6 +1279,7 @@ class RecommendationService:
             count=1,
             single_outfit=single_outfit,
             scheduled_date=scheduled_date,
+            events=events,
         )
         return outfits[0]
 
