@@ -78,6 +78,7 @@
       "replaced": "Backup wiederhergestellt",
       "restoring": "Wird wiederhergestellt…",
       "title": "Wie möchtest du dieses Backup wiederherstellen?",
+      "unknownOutcome": "Der Server hat noch nicht geantwortet, und die Wiederherstellung läuft möglicherweise noch. Sieh in ein paar Minuten in deinem Kleiderschrank nach, bevor du es erneut versuchst.",
       "uploading": "Wird hochgeladen… {percent} %"
     },
     "title": "Backup"

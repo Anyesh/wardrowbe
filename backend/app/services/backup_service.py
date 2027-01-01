@@ -4,7 +4,7 @@ Layout of the archive:
 
 - data.json: one list of rows per table, with every id and image path as stored.
 - photos/<image path>: every photo those rows refer to.
-- manifest.json: format version, creation time, row counts and the photos that were missing on disk.
+- manifest.json: format version, creation time, row counts and the photos missing from storage.
 
 Rows are written from the mapped columns, so a column added to a model is backed up without a change
 here. What is left out on purpose is listed below, and a test fails until a new table is either
@@ -19,7 +19,6 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from enum import Enum
-from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID
@@ -43,7 +42,7 @@ from app.models import (
     UserPreference,
     WashHistory,
 )
-from app.services.image_service import ImageService
+from app.services.object_store import InvalidObjectKey, ObjectStore, get_object_store
 
 logger = logging.getLogger(__name__)
 
@@ -54,8 +53,6 @@ BACKUP_VERSION = 1
 DATA_NAME = "data.json"
 MANIFEST_NAME = "manifest.json"
 PHOTOS_DIR = "photos"
-
-_READ_SIZE = 1024 * 1024
 
 
 def _items_of(user_id: UUID):
@@ -243,40 +240,37 @@ class _Outbox:
         return data
 
 
-def stored_photo(root: Path, relative: str) -> Path | None:
-    path = (root / relative).resolve()
-    return path if path.is_relative_to(root) and path.is_file() else None
+def read_photo(store: ObjectStore, key: str) -> bytes | None:
+    """The photo, or None when it is missing. Any other failure to read it is raised."""
+    try:
+        return store.read(key)
+    except (FileNotFoundError, InvalidObjectKey):
+        return None
 
 
 def _json_bytes(value: Any) -> bytes:
     return (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode()
 
 
-def stream_backup(backup: Backup, storage_path: Path | None = None) -> Iterator[bytes]:
-    """Yield the archive piece by piece, so its size is bound by neither memory nor free disk."""
-    root = (storage_path or ImageService().storage_path).resolve()
+def stream_backup(backup: Backup) -> Iterator[bytes]:
+    """Yield the archive photo by photo, so its size is bound by neither memory nor free disk.
+
+    Storage that fails breaks the download off, instead of completing it without the photos.
+    """
+    store = get_object_store()
     outbox = _Outbox()
     missing: list[str] = []
     with zipfile.ZipFile(outbox, "w", zipfile.ZIP_STORED) as archive:
         archive.writestr(DATA_NAME, _json_bytes(backup.data), zipfile.ZIP_DEFLATED)
         yield outbox.take()
-        for relative in backup.photos:
-            path = stored_photo(root, relative)
-            try:
-                source = path.open("rb") if path else None
-            except OSError:
-                source = None
-            if source is None:
-                missing.append(relative)
+        for key in backup.photos:
+            photo = read_photo(store, key)
+            if photo is None:
+                missing.append(key)
                 continue
-            with source:
-                entry = zipfile.ZipInfo(
-                    f"{PHOTOS_DIR}/{relative}", backup.created_at.timetuple()[:6]
-                )
-                with archive.open(entry, "w", force_zip64=True) as target:
-                    while chunk := source.read(_READ_SIZE):
-                        target.write(chunk)
-                        yield outbox.take()
+            entry = zipfile.ZipInfo(f"{PHOTOS_DIR}/{key}", backup.created_at.timetuple()[:6])
+            archive.writestr(entry, photo)
+            yield outbox.take()
         if missing:
             logger.warning("Backup left out %d photos missing from storage", len(missing))
         manifest = {

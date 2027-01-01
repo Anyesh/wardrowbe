@@ -78,6 +78,7 @@
       "replaced": "Backup ripristinato",
       "restoring": "Ripristino…",
       "title": "Come vuoi ripristinare questo backup?",
+      "unknownOutcome": "Il server non ha ancora risposto e il ripristino potrebbe essere ancora in corso. Controlla il guardaroba tra qualche minuto prima di riprovare.",
       "uploading": "Caricamento… {percent}%"
     },
     "title": "Backup"

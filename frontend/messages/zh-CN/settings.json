@@ -78,6 +78,7 @@
       "replaced": "备份已恢复",
       "restoring": "正在恢复…",
       "title": "你想如何恢复此备份？",
+      "unknownOutcome": "服务器尚未响应，恢复可能仍在进行。请几分钟后查看衣柜，再决定是否重试。",
       "uploading": "正在上传… {percent}%"
     },
     "title": "备份"

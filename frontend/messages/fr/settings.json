@@ -78,6 +78,7 @@
       "replaced": "Sauvegarde restaurée",
       "restoring": "Restauration…",
       "title": "Comment voulez-vous restaurer cette sauvegarde ?",
+      "unknownOutcome": "Le serveur n'a pas encore répondu et la restauration est peut-être toujours en cours. Vérifiez votre garde-robe dans quelques minutes avant de réessayer.",
       "uploading": "Envoi… {percent} %"
     },
     "title": "Sauvegarde"

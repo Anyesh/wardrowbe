@@ -21,6 +21,7 @@ import { useDescribeError } from '@/lib/errors';
 import {
   applyRestore,
   discardUpload,
+  isOutcomeUnknown,
   type RestoreMode,
   type RestorePreview,
   uploadBackup,
@@ -47,7 +48,10 @@ function ModeOption({
     <label
       className={cn(
         'flex cursor-pointer gap-3 rounded-lg border p-3',
-        checked && (mode === 'replace' ? 'border-destructive ring-1 ring-destructive' : 'border-primary ring-1 ring-primary')
+        checked &&
+          (mode === 'replace'
+            ? 'border-destructive ring-1 ring-destructive'
+            : 'border-primary ring-1 ring-primary')
       )}
     >
       <input
@@ -116,13 +120,19 @@ export function RestoreBackup({ disabled }: { disabled?: boolean }) {
       toast.success(
         added ? t('added', { items: added.items, outfits: added.outfits }) : t('replaced')
       );
-      // After a replacement every item and outfit has a new id, so pages must not start from what they last showed.
+    } catch (error) {
+      if (isOutcomeUnknown(error)) {
+        // The server may still be at it, so the upload has to stay and "failed" could be wrong.
+        toast.warning(t('unknownOutcome'), { duration: 15_000 });
+      } else {
+        toast.error(describeError(error, t('failed')));
+        discard();
+      }
+    } finally {
+      // After a replacement every item and outfit has a new id, so no page may start from what it
+      // last showed.
       queryClient.removeQueries({ type: 'inactive' });
       void queryClient.invalidateQueries();
-    } catch (error) {
-      toast.error(describeError(error, t('failed')));
-      discard();
-    } finally {
       setApplying(false);
       setPreview(null);
     }

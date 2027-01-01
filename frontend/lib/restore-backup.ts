@@ -1,4 +1,4 @@
-import { api, NetworkError } from '@/lib/api';
+import { api, ApiError, NetworkError } from '@/lib/api';
 
 const RESTORE = '/users/me/backup/restore';
 const CHUNK_ATTEMPTS = 3;
@@ -58,6 +58,14 @@ export function applyRestore(
   mode: RestoreMode
 ): Promise<{ added: ContentCount | null }> {
   return api.post(`${RESTORE}/${uploadId}/apply`, { mode });
+}
+
+// The connection dropped, or a proxy stopped waiting, while the server was restoring.
+export function isOutcomeUnknown(error: unknown): boolean {
+  return (
+    error instanceof NetworkError ||
+    (error instanceof ApiError && [502, 503, 504].includes(error.status))
+  );
 }
 
 export function discardUpload(): Promise<void> {

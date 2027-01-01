@@ -14,11 +14,12 @@ import typing
 import uuid
 import zipfile
 import zlib
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from graphlib import CycleError, TopologicalSorter
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -44,12 +45,10 @@ from app.services.backup_service import (
     PHOTOS_DIR,
     SKIPPED_COLUMNS,
     TABLES,
-    collect_backup,
     is_photo_column,
     photo_paths,
-    stored_photo,
 )
-from app.services.image_service import ImageService
+from app.services.object_store import InvalidObjectKey, ObjectStore, get_object_store
 from app.services.restore_merge import Fingerprint, MergePlan, plan_merge
 from app.services.suggestion_cache import clear_suggestions
 from app.utils.ai_endpoints import merge_endpoints
@@ -69,7 +68,8 @@ ABANDONED_AFTER_SECONDS = 24 * 60 * 60
 
 _MAX_DATA_SIZE = 100 * BYTES_PER_MB
 _MAX_MANIFEST_SIZE = 10 * BYTES_PER_MB
-_COPY_SIZE = BYTES_PER_MB
+# Far above any photo the app stores, which are all scaled down and compressed.
+_MAX_PHOTO_SIZE = 50 * BYTES_PER_MB
 _EXTENSIONS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
 _BROKEN_ARCHIVE = (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError)
 
@@ -124,10 +124,10 @@ class BackupSummary:
 
 
 class RestoreUpload:
-    """A backup being uploaded, kept on the photo volume because every API replica shares it."""
+    """A backup being uploaded, kept under STORAGE_PATH because every API replica shares it."""
 
     def __init__(self, user_id: UUID, storage_path: Path | None = None):
-        self._root = (storage_path or ImageService().storage_path) / UPLOADS_DIR
+        self._root = (storage_path or Path(get_settings().storage_path)) / UPLOADS_DIR
         self._folder = self._root / str(user_id)
 
     def _file(self, upload_id: UUID) -> Path:
@@ -262,12 +262,9 @@ def _read_archive(path: Path) -> tuple[_Content, dict[str, Fingerprint]]:
         raise BackupInvalidError("the archive is damaged") from None
 
 
-async def summarize(
-    db: AsyncSession, user_id: UUID, path: Path, storage_path: Path | None = None
-) -> BackupSummary:
-    root = (storage_path or ImageService().storage_path).resolve()
+async def summarize(db: AsyncSession, user_id: UUID, path: Path) -> BackupSummary:
     content, photos = await run_in_threadpool(_read_archive, path)
-    plan = await plan_merge(db, user_id, content.tables, photos, root)
+    plan = await plan_merge(db, user_id, content.tables, photos, get_object_store())
     paths = photo_paths(content.tables)
     present = sum(photo in photos for photo in paths)
     try:
@@ -288,10 +285,10 @@ async def summarize(
 # --- Photos -------------------------------------------------------------------------------------
 
 
-def _image_extension(path: Path) -> str | None:
+def _image_extension(data: bytes) -> str | None:
     max_pixels = get_settings().max_image_megapixels * 1_000_000
     try:
-        with Image.open(path, formats=tuple(_EXTENSIONS)) as image:
+        with Image.open(BytesIO(data), formats=tuple(_EXTENSIONS)) as image:
             extension = _EXTENSIONS[image.format]
             if image.width * image.height > max_pixels:
                 return None
@@ -303,46 +300,43 @@ def _image_extension(path: Path) -> str | None:
 
 
 def _store_photos(
-    archive: zipfile.ZipFile, paths: list[str], user_id: UUID, root: Path, written: list[Path]
+    archive: zipfile.ZipFile,
+    paths: list[str],
+    user_id: UUID,
+    store: ObjectStore,
+    written: list[str],
 ) -> dict[str, str]:
-    """Copy the photos under new names and map old path to new.
+    """Store the photos under new names and map old path to new.
 
     A photo that is absent or broken still gets a name: its row then shows a missing photo, as it
     did when the backup was made, instead of making the whole backup unusable. `written` is filled
-    as files appear, so that the caller can remove them after a failure at any point.
+    as photos are stored, so that the caller can remove them after a failure at any point.
     """
-    folder = root / str(user_id)
-    folder.mkdir(parents=True, exist_ok=True)
     members = {info.filename: info for info in archive.infolist()}
     renamed = {}
     for old in paths:
-        name = uuid.uuid4().hex
-        renamed[old] = f"{user_id}/{name}.jpg"
+        name = f"{user_id}/{uuid.uuid4().hex}"
+        renamed[old] = f"{name}.jpg"
         info = members.get(f"{PHOTOS_DIR}/{old}")
         if info is None:
             continue
-        target = folder / f"{name}.jpg"
-        written.append(target)
-        with archive.open(info) as source, target.open("wb") as copy:
-            shutil.copyfileobj(source, copy, _COPY_SIZE)
-        extension = _image_extension(target)
+        data = archive.read(info) if info.file_size <= _MAX_PHOTO_SIZE else b""
+        extension = _image_extension(data)
         if extension is None:
             logger.warning("Restore skipped a photo that is not a readable image")
-            target.unlink()
-            written.pop()
-        elif extension != target.suffix:
-            final = target.with_suffix(extension)
-            target.rename(final)
-            written[-1] = final
-            renamed[old] = f"{user_id}/{final.name}"
+            continue
+        renamed[old] = f"{name}{extension}"
+        # Listed first, because a write that fails may still have stored something.
+        written.append(renamed[old])
+        store.write(renamed[old], data)
     return renamed
 
 
-def _remove_files(paths: list[Path]) -> None:
-    for path in paths:
+def _remove_photos(store: ObjectStore, keys: Iterable[str]) -> None:
+    for key in keys:
         try:
-            path.unlink(missing_ok=True)
-        except OSError:
+            store.delete(key)
+        except (OSError, InvalidObjectKey):
             logger.warning("Could not remove a photo after a restore", exc_info=True)
 
 
@@ -544,8 +538,10 @@ def _outfits_in_order(
     the last resort because a database trigger then sets updated_at to now.
     """
     by_id = {row["id"]: row for row in rows}
+    # An outfit added to an account can also refer to one that is there already.
     references = {
-        row["id"]: {row[name] for name in _SELF_REFERENCES if row.get(name)} for row in rows
+        row["id"]: {row[name] for name in _SELF_REFERENCES if row.get(name) in by_id}
+        for row in rows
     }
     try:
         return [by_id[outfit_id] for outfit_id in TopologicalSorter(references).static_order()], []
@@ -558,11 +554,25 @@ def _outfits_in_order(
         return rows, links
 
 
-async def _lock_user(db: AsyncSession, user_id: UUID) -> User:
+async def _lock_user(db: AsyncSession, user_id: UUID, *, allow_new_rows: bool) -> User:
+    """Hold back any other restore until this one is committed.
+
+    Unless `allow_new_rows`, rows that other requests add for the user have to wait as well.
+    """
     # Loaded rows would clash with new ones under the same key, such as the preferences.
     db.expunge_all()
-    # Locking the user also holds back rows other requests add for them until this is committed.
-    return (await db.execute(select(User).where(User.id == user_id).with_for_update())).scalar_one()
+    query = select(User).where(User.id == user_id).with_for_update(key_share=allow_new_rows)
+    return (await db.execute(query)).scalar_one()
+
+
+async def _stored_photos(db: AsyncSession, user_id: UUID) -> set[str]:
+    photos: set[str] = set()
+    for model, belongs_to in TABLES:
+        columns = [column for column in model.__table__.columns if is_photo_column(column.key)]
+        if columns:
+            for row in await db.execute(select(*columns).where(belongs_to(user_id))):
+                photos.update(filter(None, row))
+    return photos
 
 
 async def _insert_rows(
@@ -597,9 +607,11 @@ async def _insert_rows(
 
 async def _replace_rows(
     db: AsyncSession, user_id: UUID, content: _Content, photos: Mapping[str, str]
-) -> None:
+) -> set[str]:
+    """Replace every row and return the photos that no row refers to any more."""
     reader = _RowReader(user_id, content.tables, photos)
-    user = await _lock_user(db, user_id)
+    user = await _lock_user(db, user_id, allow_new_rows=False)
+    old_photos = await _stored_photos(db, user_id)
     endpoints = await db.scalar(
         select(UserPreference.ai_endpoints).where(UserPreference.user_id == user_id)
     )
@@ -610,6 +622,7 @@ async def _replace_rows(
     await _insert_rows(db, reader, content.tables, endpoints)
     _apply_profile(user, content.profile)
     await db.flush()
+    return old_photos
 
 
 def _is_bad_file(error: BaseException) -> bool:
@@ -624,17 +637,19 @@ def _copy_photos(
     path: Path,
     tables: Mapping[str, list[dict[str, Any]]],
     user_id: UUID,
-    root: Path,
-    written: list[Path],
+    store: ObjectStore,
+    written: list[str],
 ) -> dict[str, str]:
     with _open_archive(path) as archive:
-        return _store_photos(archive, photo_paths(tables), user_id, root, written)
+        return _store_photos(archive, photo_paths(tables), user_id, store, written)
 
 
-async def _undo(db: AsyncSession, written: list[Path], error: BaseException) -> None:
+async def _undo(
+    db: AsyncSession, store: ObjectStore, written: list[str], error: BaseException
+) -> None:
     """Leave the account as it was, and name the file as the cause when it was."""
     await db.rollback()
-    await run_in_threadpool(_remove_files, written)
+    await run_in_threadpool(_remove_photos, store, written)
     if _is_bad_file(error):
         logger.warning("Restore refused the file: %s", type(error).__name__)
         raise BackupInvalidError("its content is damaged") from error
@@ -645,53 +660,47 @@ async def _forget_suggestions(user_id: UUID) -> None:
         await clear_suggestions(user_id, occasion)
 
 
-async def replace_with_backup(
-    db: AsyncSession, user: User, path: Path, storage_path: Path | None = None
-) -> None:
+async def replace_with_backup(db: AsyncSession, user_id: UUID, path: Path) -> None:
     """Replace the content of the account, or change nothing at all when anything fails."""
-    root = (storage_path or ImageService().storage_path).resolve()
-    user_id = user.id
+    store = get_object_store()
     # Ends the request's transaction: copying photos can take long and must not hold a connection.
     await db.commit()
 
-    written: list[Path] = []
+    written: list[str] = []
     try:
         content, _ = await run_in_threadpool(_read_archive, path)
-        photos = await run_in_threadpool(_copy_photos, path, content.tables, user_id, root, written)
-        old_photos = (await collect_backup(db, user)).photos
-        await _replace_rows(db, user_id, content, photos)
+        photos = await run_in_threadpool(
+            _copy_photos, path, content.tables, user_id, store, written
+        )
+        old_photos = await _replace_rows(db, user_id, content, photos)
     except BaseException as error:
-        await _undo(db, written, error)
+        await _undo(db, store, written, error)
         raise
     # Outside the block above: when a commit fails halfway it may still have gone through, and then
     # the new photos are in use.
     await db.commit()
 
     # Only now that no row refers to them any more.
-    old_files = [file for old in old_photos if (file := stored_photo(root, old))]
-    await run_in_threadpool(_remove_files, old_files)
+    await run_in_threadpool(_remove_photos, store, old_photos)
     await _forget_suggestions(user_id)
 
 
-async def add_from_backup(
-    db: AsyncSession, user: User, path: Path, storage_path: Path | None = None
-) -> MergePlan:
+async def add_from_backup(db: AsyncSession, user_id: UUID, path: Path) -> MergePlan:
     """Add the items and outfits the account lacks, and change or delete nothing it has."""
-    root = (storage_path or ImageService().storage_path).resolve()
-    user_id = user.id
+    store = get_object_store()
     await db.commit()
 
-    written: list[Path] = []
+    written: list[str] = []
     try:
         content, fingerprints = await run_in_threadpool(_read_archive, path)
         # Locked before comparing and while photos are copied, unlike in a replacement: two merges
         # at once would otherwise both find the same items missing and add them twice.
-        await _lock_user(db, user_id)
-        plan = await plan_merge(db, user_id, content.tables, fingerprints, root)
-        photos = await run_in_threadpool(_copy_photos, path, plan.tables, user_id, root, written)
+        await _lock_user(db, user_id, allow_new_rows=True)
+        plan = await plan_merge(db, user_id, content.tables, fingerprints, store)
+        photos = await run_in_threadpool(_copy_photos, path, plan.tables, user_id, store, written)
         await _insert_rows(db, _RowReader(user_id, plan.tables, photos, plan.present), plan.tables)
     except BaseException as error:
-        await _undo(db, written, error)
+        await _undo(db, store, written, error)
         raise
     await db.commit()
     await _forget_suggestions(user_id)

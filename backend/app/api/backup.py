@@ -142,15 +142,16 @@ async def preview_restore(
 async def apply_restore(
     upload_id: UUID, data: RestoreApply, db: DbSession, current_user: CurrentUser
 ) -> RestoreResult:
-    upload = RestoreUpload(current_user.id)
+    user_id = current_user.id
+    upload = RestoreUpload(user_id)
     added = None
     try:
         path = upload.path(upload_id)
         if data.mode == "merge":
-            plan = await add_from_backup(db, current_user, path)
+            plan = await add_from_backup(db, user_id, path)
             added = ContentCount(items=plan.new_items, outfits=plan.new_outfits)
         else:
-            await replace_with_backup(db, current_user, path)
+            await replace_with_backup(db, user_id, path)
     except CodedValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "BACKUP_INVALID") from e
     await run_in_threadpool(upload.discard)

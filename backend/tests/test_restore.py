@@ -33,7 +33,7 @@ from app.models import (
 )
 from app.models.item import ItemStatus
 from app.models.outfit import OutfitSource, OutfitStatus
-from app.services import restore_service
+from app.services import backup_service, restore_service
 from app.services.backup_service import BACKED_UP_TABLES
 from app.services.restore_merge import _pair_up
 from app.services.restore_service import CHUNK_SIZE, RestoreUpload
@@ -717,6 +717,25 @@ async def test_merging_brings_back_what_was_deleted_and_keeps_the_rest(
 
 
 @pytest.mark.asyncio
+async def test_a_merged_outfit_can_refer_to_one_that_is_already_there(
+    client: AsyncClient, test_user: User, auth_headers, db_session: AsyncSession
+):
+    ids = await _fill(db_session, test_user)
+    outfit, copy = [await db_session.get(Outfit, ids[key]) for key in ("outfit", "copy")]
+    outfit.cloned_from_outfit_id, copy.cloned_from_outfit_id = None, outfit.id
+    await db_session.commit()
+    content = await _download(client, auth_headers)
+    await db_session.execute(delete(Outfit).where(Outfit.id == ids["copy"]))
+    await db_session.commit()
+
+    assert await _merge(client, auth_headers, content) == {"items": 0, "outfits": 1}
+
+    rows = json.loads(_data(await _download(client, auth_headers)))["tables"]["outfits"]
+    (added,) = [row for row in rows if row["id"] != str(ids["outfit"])]
+    assert added["cloned_from_outfit_id"] == str(ids["outfit"])
+
+
+@pytest.mark.asyncio
 async def test_merging_two_accounts_keeps_both_and_repeats_nothing(
     client: AsyncClient, test_user: User, auth_headers, db_session: AsyncSession
 ):
@@ -749,6 +768,22 @@ async def test_merging_a_bad_file_changes_nothing(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("value", [["x"], {"x": 1}, 7])
+async def test_a_photo_hash_of_the_wrong_type_is_refused(
+    client: AsyncClient, test_user: User, auth_headers, db_session: AsyncSession, value
+):
+    await _fill(db_session, test_user)
+    content = await _download(client, auth_headers)
+    _, headers = await _second_account(db_session)
+    bad = _edited(content, lambda d: _row(d, "clothing_items").update(image_hash=value))
+
+    response = await _restore(client, headers, bad, "merge")
+
+    assert response.status_code == 400
+    assert response.json()["error_code"] == "BACKUP_INVALID"
+
+
+@pytest.mark.asyncio
 async def test_items_uploaded_with_the_same_key_do_not_clash(
     client: AsyncClient, test_user: User, auth_headers, db_session: AsyncSession
 ):
@@ -772,3 +807,102 @@ def test_the_weakest_key_needs_a_single_candidate_on_each_side():
     assert _pair_up({a: (a, "same day")}, {b: (b, "same day"), d: (d, "same day")}) == {}
     # Two copies of one photo need two items to match.
     assert len(_pair_up({a: ("photo", None), c: ("photo", None)}, {b: ("photo", None)})) == 1
+
+
+# --- Photo storage ------------------------------------------------------------------------------
+
+
+class _RemoteStore:
+    """Photos that are on no disk, as in a bucket."""
+
+    def __init__(self) -> None:
+        self.photos: dict[str, bytes] = {}
+        self.reads = 0
+        self.writes_left: int | None = None
+
+    def read(self, key: str) -> bytes:
+        self.reads += 1
+        try:
+            return self.photos[key]
+        except KeyError:
+            raise FileNotFoundError(key) from None
+
+    def write(self, key: str, data: bytes) -> None:
+        if self.writes_left == 0:
+            raise OSError("storage is down")
+        if self.writes_left is not None:
+            self.writes_left -= 1
+        self.photos[key] = data
+
+    def delete(self, key: str) -> None:
+        self.photos.pop(key, None)
+
+
+@pytest.fixture
+def remote(monkeypatch: pytest.MonkeyPatch) -> _RemoteStore:
+    store = _RemoteStore()
+    for module in (backup_service, restore_service):
+        monkeypatch.setattr(module, "get_object_store", lambda: store)
+    return store
+
+
+def _move_photos(user: User, store: _RemoteStore) -> None:
+    for name in _files(user):
+        path = _storage() / str(user.id) / name
+        store.photos[f"{user.id}/{name}"] = path.read_bytes()
+        path.unlink()
+
+
+@pytest.mark.asyncio
+async def test_photos_only_go_through_the_object_store(
+    client: AsyncClient,
+    test_user: User,
+    auth_headers,
+    db_session: AsyncSession,
+    remote: _RemoteStore,
+):
+    await _fill(db_session, test_user)
+    _move_photos(test_user, remote)
+    old = set(remote.photos)
+    content = await _download(client, auth_headers)
+    assert _comparable(content)
+
+    assert (await _restore(client, auth_headers, content)).status_code == 200
+
+    assert _comparable(await _download(client, auth_headers)) == _comparable(content)
+    assert len(remote.photos) == len(old) and not old & set(remote.photos)
+    # Recognized by their photos now that the ids are new, and by their ids without reading any.
+    assert await _merge(client, auth_headers, content) == {"items": 0, "outfits": 0}
+    newer = await _download(client, auth_headers)
+    remote.reads = 0
+    assert await _merge(client, auth_headers, newer) == {"items": 0, "outfits": 0}
+    assert remote.reads == 0
+    assert _files(test_user) == set()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["merge", "replace"])
+async def test_storage_that_fails_halfway_leaves_the_account_as_it_was(
+    client: AsyncClient,
+    test_user: User,
+    auth_headers,
+    db_session: AsyncSession,
+    remote: _RemoteStore,
+    mode: str,
+):
+    await _fill(db_session, test_user)
+    _move_photos(test_user, remote)
+    content = await _download(client, auth_headers)
+    second, headers = await _second_account(db_session)
+    hat = f"{second.id}/hat.jpg"
+    remote.photos[hat] = b"photo"
+    db_session.add(ClothingItem(user_id=second.id, type="hat", image_path=hat))
+    await db_session.commit()
+    before = dict(remote.photos)
+
+    remote.writes_left = 2
+    with pytest.raises(OSError, match="storage is down"):
+        await _restore(client, headers, content, mode)
+
+    assert remote.photos == before
+    assert await _count(db_session, ClothingItem, second) == 1

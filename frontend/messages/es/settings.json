@@ -78,6 +78,7 @@
       "replaced": "Copia restaurada",
       "restoring": "Restaurando…",
       "title": "¿Cómo quieres restaurar esta copia?",
+      "unknownOutcome": "El servidor aún no ha respondido y la restauración puede seguir en curso. Revisa tu armario en unos minutos antes de volver a intentarlo.",
       "uploading": "Subiendo… {percent} %"
     },
     "title": "Copia de seguridad"

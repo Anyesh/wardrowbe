@@ -78,6 +78,7 @@
       "replaced": "Yedek geri yüklendi",
       "restoring": "Geri yükleniyor…",
       "title": "Bu yedeği nasıl geri yüklemek istiyorsun?",
+      "unknownOutcome": "Sunucu henüz yanıt vermedi ve geri yükleme hâlâ sürüyor olabilir. Yeniden denemeden önce birkaç dakika sonra gardırobunu kontrol et.",
       "uploading": "Yükleniyor… %{percent}"
     },
     "title": "Yedekleme"

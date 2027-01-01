@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RestoreBackup } from '@/components/restore-backup'
 import { api, ApiError, NetworkError } from '@/lib/api'
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   api: { get: vi.fn(), post: vi.fn(), delete: vi.fn(), putBlob: vi.fn() },
@@ -61,6 +61,19 @@ describe('RestoreBackup', () => {
     expect(applied()).toEqual([[`${RESTORE}/up/apply`, { mode: 'merge' }]])
     expect(client.getQueryData(['items'])).toBeUndefined()
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  })
+
+  it('does not call a restore failed when the connection drops', async () => {
+    chooseFile()
+    await screen.findByRole('alertdialog')
+    vi.mocked(api.post).mockRejectedValueOnce(new NetworkError('unreachable'))
+    fireEvent.click(screen.getByRole('button', { name: 'confirmMerge' }))
+
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith('unknownOutcome', expect.anything())
+    )
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(api.delete).not.toHaveBeenCalled()
   })
 
   it('warns about the loss before a replacement is even chosen', async () => {

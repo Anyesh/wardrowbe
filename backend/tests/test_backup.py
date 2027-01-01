@@ -4,6 +4,7 @@ import zipfile
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
@@ -26,6 +27,7 @@ from app.models import (
 )
 from app.models.item import ItemStatus
 from app.models.outfit import OutfitSource, OutfitStatus
+from app.services import backup_service
 from app.services.backup_service import (
     BACKED_UP_TABLES,
     EXCLUDED_TABLES,
@@ -245,13 +247,24 @@ async def test_reports_missing_photos_and_stays_inside_the_storage(
     assert _json(archive, "manifest.json")["missing_photos"] == sorted([gone, escape])
 
 
-def test_streams_a_large_photo_in_pieces(tmp_path: Path):
-    content = bytes(range(256)) * 4096 * 3
-    (tmp_path / "big.jpg").write_bytes(content)
-    backup = Backup({"profile": {}, "tables": {}}, ["big.jpg"], datetime.now(UTC))
+def _backup_of(*photos: str) -> Backup:
+    return Backup({"profile": {}, "tables": {}}, list(photos), datetime.now(UTC))
 
-    pieces = list(stream_backup(backup, tmp_path))
 
-    assert max(map(len, pieces)) < len(content) / 2
+def test_streams_one_photo_at_a_time():
+    content = bytes(range(256)) * 4096
+    folder = uuid4()
+    photos = [_store(f"{folder}/{name}.jpg", content) for name in "abc"]
+
+    pieces = list(stream_backup(_backup_of(*photos)))
+
+    assert max(map(len, pieces)) < len(content) * 1.5
     archive = zipfile.ZipFile(io.BytesIO(b"".join(pieces)))
-    assert archive.read("photos/big.jpg") == content
+    assert [archive.read(f"photos/{photo}") for photo in photos] == [content] * 3
+
+
+def test_failing_storage_breaks_the_download_off(monkeypatch: pytest.MonkeyPatch):
+    store = Mock(read=Mock(side_effect=OSError("storage is down")))
+    monkeypatch.setattr(backup_service, "get_object_store", lambda: store)
+    with pytest.raises(OSError, match="storage is down"):
+        list(stream_backup(_backup_of("a.jpg")))

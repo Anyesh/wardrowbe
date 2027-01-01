@@ -78,6 +78,7 @@
       "replaced": "Backup restored",
       "restoring": "Restoring…",
       "title": "How do you want to restore this backup?",
+      "unknownOutcome": "The server has not answered yet, and the restore may still be running. Check your wardrobe in a few minutes before trying again.",
       "uploading": "Uploading… {percent}%"
     },
     "title": "Backup"

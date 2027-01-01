@@ -78,6 +78,7 @@
       "replaced": "備份已還原",
       "restoring": "正在還原…",
       "title": "你想如何還原此備份？",
+      "unknownOutcome": "伺服器尚未回應，還原可能仍在進行。請幾分鐘後查看衣櫥，再決定是否重試。",
       "uploading": "正在上傳… {percent}%"
     },
     "title": "備份"

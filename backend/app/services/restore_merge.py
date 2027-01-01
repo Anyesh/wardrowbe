@@ -5,7 +5,6 @@ from collections import Counter, defaultdict
 from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -14,14 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.models import ClothingItem, ItemPairScore, Outfit, OutfitItem
-from app.services.backup_service import stored_photo
+from app.services.backup_service import read_photo
+from app.services.object_store import ObjectStore
 
 Row = Mapping[str, Any]
 Tables = Mapping[str, list[dict[str, Any]]]
 # Length and CRC-32 of a file. The archive's index holds both, so its photos need not be read.
 Fingerprint = tuple[int, int]
-
-_READ_SIZE = 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -84,25 +82,52 @@ def _pair_up(
     return pairs
 
 
-def _fingerprint(path: Path) -> Fingerprint:
-    crc = size = 0
-    with path.open("rb") as source:
-        while chunk := source.read(_READ_SIZE):
-            crc = zlib.crc32(chunk, crc)
-            size += len(chunk)
-    return size, crc
-
-
-def _stored_fingerprints(
-    root: Path, paths: Mapping[UUID, str], wanted_sizes: set[int]
-) -> dict[UUID, Fingerprint]:
+def _fingerprints(store: ObjectStore, paths: Mapping[UUID, str]) -> dict[UUID, Fingerprint]:
     prints = {}
-    for item_id, relative in paths.items():
-        path = stored_photo(root, relative)
-        # Only a file as long as one in the backup can be the same, so few have to be read.
-        if path and path.stat().st_size in wanted_sizes:
-            prints[item_id] = _fingerprint(path)
+    for item_id, path in paths.items():
+        photo = read_photo(store, path)
+        if photo is not None:
+            prints[item_id] = len(photo), zlib.crc32(photo)
     return prints
+
+
+async def _present_items(
+    db: AsyncSession,
+    user_id: UUID,
+    items: Mapping[UUID, Row],
+    photos: Mapping[str, Fingerprint],
+    store: ObjectStore,
+) -> dict[UUID, UUID]:
+    current = {
+        row.id: row
+        for row in await db.execute(
+            select(
+                ClothingItem.id,
+                ClothingItem.created_at,
+                ClothingItem.image_path,
+                ClothingItem.image_hash,
+            ).where(ClothingItem.user_id == user_id)
+        )
+    }
+    same_id = {item: item for item in items if item in current}
+    others = {item: row for item, row in items.items() if item not in same_id}
+    # Every photo read may be a request to a remote store. The perceptual hash kept with each item
+    # is equal for equal photos, so only those that share one have to be compared.
+    hashes = [row.get("image_hash") for row in others.values()]
+    shared = {value for value in hashes if value is None or isinstance(value, str)}
+    unmatched = {item: row for item, row in current.items() if item not in same_id}
+    stored = await run_in_threadpool(
+        _fingerprints,
+        store,
+        {item: row.image_path for item, row in unmatched.items() if row.image_hash in shared},
+    )
+    return same_id | _pair_up(
+        {
+            item: (photos.get(row.get("image_path") or ""), _moment(row.get("created_at")))
+            for item, row in others.items()
+        },
+        {item: (stored.get(item), row.created_at) for item, row in unmatched.items()},
+    )
 
 
 def _ids(rows: list[dict[str, Any]]) -> dict[UUID, Row]:
@@ -114,7 +139,7 @@ async def plan_merge(
     user_id: UUID,
     tables: Tables,
     photos: Mapping[str, Fingerprint],
-    root: Path,
+    store: ObjectStore,
 ) -> MergePlan:
     """Split the backup into what the account has and what it lacks.
 
@@ -123,27 +148,7 @@ async def plan_merge(
     already has is left as it is, even where the backup differs.
     """
     items = _ids(tables[ClothingItem.__tablename__])
-    current_items = (
-        await db.execute(
-            select(ClothingItem.id, ClothingItem.created_at, ClothingItem.image_path).where(
-                ClothingItem.user_id == user_id
-            )
-        )
-    ).all()
-    incoming_photos = {item: photos.get(row.get("image_path") or "") for item, row in items.items()}
-    stored = await run_in_threadpool(
-        _stored_fingerprints,
-        root,
-        {row.id: row.image_path for row in current_items},
-        {photo[0] for photo in incoming_photos.values() if photo},
-    )
-    present_items = _pair_up(
-        {
-            item: (item, incoming_photos[item], _moment(row.get("created_at")))
-            for item, row in items.items()
-        },
-        {row.id: (row.id, stored.get(row.id), row.created_at) for row in current_items},
-    )
+    present_items = await _present_items(db, user_id, items, photos, store)
 
     outfits = _ids(tables[Outfit.__tablename__])
     worn_together: dict[UUID, set[UUID]] = defaultdict(set)
