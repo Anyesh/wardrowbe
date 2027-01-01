@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import asdict
 from typing import Annotated
 from uuid import UUID
@@ -127,7 +128,7 @@ async def apply_lookup(
         await db.commit()
     except Exception as e:
         if new_paths:
-            ImageService().delete_images(new_paths)
+            await asyncio.to_thread(ImageService().delete_images, new_paths)
         if isinstance(e, TagVocabularyError):
             raise http_error(status.HTTP_422_UNPROCESSABLE_ENTITY, e, "INVALID_TAG_VALUE") from e
         raise

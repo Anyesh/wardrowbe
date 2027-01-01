@@ -26,6 +26,7 @@ from app.services.item_lookup_service import (
     parse_product,
 )
 from app.utils.safe_fetch import Fetched, FetchError, FetchRefusedError
+from tests.image_helpers import stored_image_file
 
 PAGE_URL = "https://shop.example/p/1"
 IMAGE_URL = "https://cdn.example/1.jpg"
@@ -340,9 +341,8 @@ async def test_applying_saves_the_reviewed_fields_and_keeps_the_old_photo(
     assert [image["image_path"] for image in body["additional_images"]] == [mine]
     assert body["image_path"] != mine
 
-    storage = ImageService()
-    assert storage.get_image_path(mine).exists()
-    red, green, _ = Image.open(storage.get_image_path(body["image_path"])).getpixel((5, 5))
+    assert stored_image_file(mine).exists()
+    red, green, _ = Image.open(stored_image_file(body["image_path"])).getpixel((5, 5))
     assert red > 150 > green
     await db_session.refresh(item)
     assert item.image_hash == my_hash
@@ -391,7 +391,7 @@ async def test_a_refused_field_leaves_no_photo_behind(
     client, auth_headers, db_session, test_user, lookup_on, photo
 ):
     item = await _make_item(db_session, test_user)
-    folder = ImageService().get_image_path(str(test_user.id))
+    folder = stored_image_file(str(test_user.id))
     before = set(folder.iterdir())
     response = await client.post(
         f"/api/v1/items/{item.id}/lookup/apply",
