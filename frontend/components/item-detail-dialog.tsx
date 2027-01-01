@@ -598,8 +598,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   size="icon"
                   onClick={handleRestoreOriginal}
                   disabled={restoreOriginal.isPending}
-                  title={t('titles.undoBackgroundRemoval')}
-                  aria-label={t('titles.undoBackgroundRemoval')}
+                  title={t('titles.restoreOriginalPhoto')}
+                  aria-label={t('titles.restoreOriginalPhoto')}
                 >
                   {restoreOriginal.isPending ? (
                     <Loader2 className="h-5 w-5 animate-spin" />

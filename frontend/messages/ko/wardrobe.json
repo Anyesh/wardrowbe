@@ -314,13 +314,13 @@
       "reanalyzeWithAI": "AI로 재분석",
       "removeBackground": "배경 제거",
       "replaceImage": "이미지 교체",
+      "restoreOriginalPhoto": "원본 사진 복원",
       "rotateLeft": "왼쪽 회전",
       "rotateRight": "오른쪽 회전",
       "setAsPrimary": "대표 이미지로 설정",
       "splitPhoto": "사진 나누기",
       "suggestOutfit": "이 아이템으로 코디 만들기",
-      "toggleFavorite": "즐겨찾기 전환",
-      "undoBackgroundRemoval": "배경 제거 취소"
+      "toggleFavorite": "즐겨찾기 전환"
     },
     "type": "유형",
     "unrecognizedType": "AI가 “{value}”(으)로 인식했지만 지원되지 않는 유형입니다. 아래에서 가장 가까운 유형을 선택하세요. “{value}”는 세부 유형으로 남겨둘 수 있습니다.",
@@ -389,8 +389,10 @@
     "boxLabel": "의류 {number}",
     "create": "{count, plural, =0 {아이템 만들기} other {아이템 #개 만들기}}",
     "createFailed": "사진을 나누지 못했습니다",
+    "createNew": "새 아이템 만들기",
+    "createNewFor": "의류 {number}(으)로 새 아이템 만들기",
     "created": "{count, plural, other {이 사진에서 아이템 #개를 만들었습니다}}",
-    "description": "이 사진에서 각 의류를 찾아 별도의 아이템으로 만듭니다.",
+    "description": "이 아이템의 사진을 자르거나, 사진 속 의류마다 별도의 아이템을 만듭니다.",
     "detectFailed": "AI가 이 사진을 확인하지 못했습니다.",
     "detecting": "의류를 찾는 중…",
     "errors": {
@@ -399,11 +401,16 @@
       "visionDisabled": "의류 자동 감지가 꺼져 있습니다. 의류마다 상자를 추가하세요."
     },
     "hint": "상자를 끌어 이동하거나 모서리를 끌어 크기를 조절하세요.",
+    "keepNote": "의류 {number}은(는) 이 아이템의 사진만 바꿉니다. 이름과 세부 정보는 그대로 유지되며 원본 사진을 복원할 수 있습니다.",
     "noneFound": "의류를 찾지 못했습니다. 상자를 추가해 의류 위로 끌어다 놓으세요.",
     "photoAlt": "나눌 사진",
+    "photoUpdated": "사진을 업데이트했습니다",
     "removeBox": "의류 {number} 삭제",
     "retry": "다시 시도",
-    "title": "사진 나누기"
+    "title": "사진 나누기",
+    "updateAndCreate": "{count, plural, other {사진을 업데이트하고 아이템 #개 만들기}}",
+    "updatePhoto": "사진 업데이트",
+    "updatedAndCreated": "{count, plural, other {사진을 업데이트하고 아이템 #개를 만들었습니다}}"
   },
   "title": "내 옷장",
   "uploadQueue": {

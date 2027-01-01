@@ -6,7 +6,7 @@ from uuid import UUID
 from arq import create_pool
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.config import get_settings
 from app.database import DbSession
@@ -16,7 +16,7 @@ from app.models.user import User
 from app.schemas.item import ItemCreate
 from app.services.ai_service import AIDisabledError, AIService, require_internal_ai
 from app.services.image_service import ImageService
-from app.services.item_service import ItemService
+from app.services.item_service import IMAGE_PATH_COLUMNS, ItemService
 from app.services.object_store import get_object_store
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
@@ -59,8 +59,21 @@ class DetectGarmentsResponse(BaseModel):
     garments: list[DetectedGarmentResponse]
 
 
+class SplitBox(GarmentBox):
+    create_new: bool = Field(
+        default=True,
+        description="False crops the item's own photo to this box instead of making a new item",
+    )
+
+
 class SplitRequest(BaseModel):
-    boxes: list[GarmentBox] = Field(min_length=1, max_length=MAX_SPLIT_BOXES)
+    boxes: list[SplitBox] = Field(min_length=1, max_length=MAX_SPLIT_BOXES)
+
+    @model_validator(mode="after")
+    def _one_photo_for_the_item(self) -> "SplitRequest":
+        if sum(not box.create_new for box in self.boxes) > 1:
+            raise ValueError("Only one box can become the item's own photo")
+        return self
 
 
 class SplitResponse(BaseModel):
@@ -137,8 +150,12 @@ async def split_item(
 ) -> SplitResponse:
     """Make one new item from each box on an item's photo, then archive the original.
 
+    A box with `create_new` off becomes the item's own photo instead: the item keeps its name
+    and details, is not analysed again and is not archived. The uncropped photo is kept as the
+    original to restore.
+
     All or nothing: if any crop fails, the crops already stored are removed and nothing changes.
-    The original is archived and hidden, never deleted. Crops skip the duplicate check, since
+    An archived original is hidden, never deleted. Crops skip the duplicate check, since
     garments that look alike (a white tee and a cream one) are the point.
     """
     # Held until the split commits, so a second split of the same photo waits here and then
@@ -149,7 +166,7 @@ async def split_item(
                 ClothingItem.is_archived,
                 ClothingItem.status,
                 ClothingItem.processing_kind,
-                ClothingItem.image_path,
+                *IMAGE_PATH_COLUMNS,
             )
             .where(ClothingItem.id == item_id, ClothingItem.user_id == current_user.id)
             .with_for_update()
@@ -175,6 +192,7 @@ async def split_item(
     stored: list[dict[str, str]] = []
     created: list[ClothingItem] = []
     committing = False
+    own_photo: dict[str, str] | None = None
     try:
         for box in body.boxes:
             try:
@@ -192,6 +210,9 @@ async def split_item(
             except ValueError as e:
                 raise http_error(status.HTTP_400_BAD_REQUEST, e, "IMAGE_PROCESSING_FAILED") from e
             stored.append(paths)
+            if not box.create_new:
+                own_photo = paths
+                continue
             created.append(
                 await item_service.create(
                     user_id=current_user.id,
@@ -199,7 +220,16 @@ async def split_item(
                     image_paths=paths,
                 )
             )
-        await item_service.archive(source, SPLIT_ARCHIVE_REASON)
+        if own_photo is None:
+            await item_service.archive(source, SPLIT_ARCHIVE_REASON)
+        else:
+            own_photo = {
+                **own_photo,
+                "original_image_path": locked.original_image_path or locked.image_path,
+            }
+            await db.execute(
+                update(ClothingItem).where(ClothingItem.id == item_id).values(**own_photo)
+            )
         committing = True
         await db.commit()
     except (Exception, asyncio.CancelledError) as exc:
@@ -211,7 +241,10 @@ async def split_item(
             await asyncio.to_thread(image_service.delete_images, paths)
         raise
 
-    await _start_tagging(db, item_service, created)
+    if own_photo is not None:
+        await asyncio.to_thread(image_service.delete_superseded, locked._asdict(), own_photo)
+    if created:
+        await _start_tagging(db, item_service, created)
     return SplitResponse(source_id=source.id, item_ids=[i.id for i in created])
 
 

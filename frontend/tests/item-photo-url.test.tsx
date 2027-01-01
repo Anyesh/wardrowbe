@@ -82,7 +82,7 @@ beforeEach(() => {
 describe('item dialog photo URL after a photo change', () => {
   it.each([
     ['rotate', () => screen.getByTitle(itemDetail.titles.rotateRight), itemDetail.actions.imageRotated],
-    ['restore', () => screen.getByTitle(itemDetail.titles.undoBackgroundRemoval), itemDetail.actions.originalRestored],
+    ['restore', () => screen.getByTitle(itemDetail.titles.restoreOriginalPhoto), itemDetail.actions.originalRestored],
   ])('never asks for the old photo again after a %s', async (_name, button, done) => {
     const { rerender } = renderDialog();
     expect(mainPhotoSrc()).toBe(OLD_URL);

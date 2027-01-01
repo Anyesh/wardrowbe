@@ -314,13 +314,13 @@
       "reanalyzeWithAI": "Yapay zekâyla yeniden analiz et",
       "removeBackground": "Arka planı kaldır",
       "replaceImage": "Görseli değiştir",
+      "restoreOriginalPhoto": "Özgün fotoğrafı geri yükle",
       "rotateLeft": "Sola döndür",
       "rotateRight": "Sağa döndür",
       "setAsPrimary": "Ana görsel yap",
       "splitPhoto": "Fotoğrafı böl",
       "suggestOutfit": "Bu parçayla kombin oluştur",
-      "toggleFavorite": "Favorilere ekle/çıkar",
-      "undoBackgroundRemoval": "Arka plan kaldırmayı geri al"
+      "toggleFavorite": "Favorilere ekle/çıkar"
     },
     "type": "Tür",
     "unrecognizedType": "Yapay zekâ “{value}” buldu ama bu desteklenen bir tür değil. Aşağıdan en yakın türü seç; “{value}” değerini alt tür olarak tutabilirsin.",
@@ -389,8 +389,10 @@
     "boxLabel": "Kıyafet {number}",
     "create": "{count, plural, =0 {Parça oluştur} one {# parça oluştur} other {# parça oluştur}}",
     "createFailed": "Fotoğraf bölünemedi",
+    "createNew": "Yeni parça oluştur",
+    "createNewFor": "{number} numaralı kıyafetten yeni parça oluştur",
     "created": "{count, plural, one {Bu fotoğraftan # parça oluşturuldu} other {Bu fotoğraftan # parça oluşturuldu}}",
-    "description": "Bu fotoğraftaki her kıyafeti bul ve her birinden ayrı bir parça oluştur.",
+    "description": "Bu parçanın fotoğrafını kırp ya da fotoğraftaki her kıyafet için ayrı bir parça oluştur.",
     "detectFailed": "Yapay zekâ bu fotoğrafa bakamadı.",
     "detecting": "Kıyafetler aranıyor…",
     "errors": {
@@ -399,11 +401,16 @@
       "visionDisabled": "Otomatik kıyafet tanıma kapalı. Her kıyafet için bir kutu ekle."
     },
     "hint": "Taşımak için kutuyu sürükle, boyutlandırmak için köşesinden sürükle.",
+    "keepNote": "{number} numaralı kıyafet yalnızca bu parçanın fotoğrafını değiştirir. Adı ve ayrıntıları aynı kalır, özgün fotoğrafı geri yükleyebilirsin.",
     "noneFound": "Hiç kıyafet bulunamadı. Bir kutu ekleyip kıyafetin üzerine sürükle.",
     "photoAlt": "Bölünecek fotoğraf",
+    "photoUpdated": "Fotoğraf güncellendi",
     "removeBox": "{number}. kıyafeti kaldır",
     "retry": "Tekrar dene",
-    "title": "Fotoğrafı böl"
+    "title": "Fotoğrafı böl",
+    "updateAndCreate": "{count, plural, one {Fotoğrafı güncelle ve # parça oluştur} other {Fotoğrafı güncelle ve # parça oluştur}}",
+    "updatePhoto": "Fotoğrafı güncelle",
+    "updatedAndCreated": "{count, plural, one {Fotoğraf güncellendi ve # parça oluşturuldu} other {Fotoğraf güncellendi ve # parça oluşturuldu}}"
   },
   "title": "Gardırobum",
   "uploadQueue": {

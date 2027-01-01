@@ -314,13 +314,13 @@
       "reanalyzeWithAI": "Re-analyze with AI",
       "removeBackground": "Remove background",
       "replaceImage": "Replace image",
+      "restoreOriginalPhoto": "Restore original photo",
       "rotateLeft": "Rotate left",
       "rotateRight": "Rotate right",
       "setAsPrimary": "Set as primary",
       "splitPhoto": "Split photo",
       "suggestOutfit": "Create outfit with this item",
-      "toggleFavorite": "Toggle favorite",
-      "undoBackgroundRemoval": "Undo background removal"
+      "toggleFavorite": "Toggle favorite"
     },
     "type": "Type",
     "unrecognizedType": "AI detected “{value}”, which isn't a supported type. Pick the closest type below; you can keep “{value}” as the subtype.",
@@ -389,8 +389,10 @@
     "boxLabel": "Garment {number}",
     "create": "{count, plural, =0 {Create items} one {Create # item} other {Create # items}}",
     "createFailed": "Could not split the photo",
+    "createNew": "Create new item",
+    "createNewFor": "Create a new item from garment {number}",
     "created": "{count, plural, one {Created # item from this photo} other {Created # items from this photo}}",
-    "description": "Find each garment in this photo and make a separate item from it.",
+    "description": "Crop this item’s photo, or make a separate item from each garment in it.",
     "detectFailed": "The AI could not look at this photo.",
     "detecting": "Looking for garments…",
     "errors": {
@@ -399,11 +401,16 @@
       "visionDisabled": "Automatic garment detection is turned off. Add a box for each garment."
     },
     "hint": "Drag a box to move it, or drag a corner to resize it.",
+    "keepNote": "Garment {number} only replaces this item’s photo. Its name and details stay the same, and you can restore the original photo.",
     "noneFound": "No garments were found. Add a box and drag it over a garment.",
     "photoAlt": "The photo to split",
+    "photoUpdated": "Photo updated",
     "removeBox": "Remove garment {number}",
     "retry": "Try again",
-    "title": "Split photo"
+    "title": "Split photo",
+    "updateAndCreate": "{count, plural, one {Update photo and create # item} other {Update photo and create # items}}",
+    "updatePhoto": "Update photo",
+    "updatedAndCreated": "{count, plural, one {Photo updated and # item created} other {Photo updated and # items created}}"
   },
   "title": "My Wardrobe",
   "uploadQueue": {

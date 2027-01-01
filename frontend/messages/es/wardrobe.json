@@ -314,13 +314,13 @@
       "reanalyzeWithAI": "Volver a analizar con la IA",
       "removeBackground": "Quitar el fondo",
       "replaceImage": "Sustituir imagen",
+      "restoreOriginalPhoto": "Restaurar la foto original",
       "rotateLeft": "Girar a la izquierda",
       "rotateRight": "Girar a la derecha",
       "setAsPrimary": "Establecer como principal",
       "splitPhoto": "Dividir la foto",
       "suggestOutfit": "Crear un conjunto con esta prenda",
-      "toggleFavorite": "Marcar como favorita",
-      "undoBackgroundRemoval": "Deshacer la eliminación del fondo"
+      "toggleFavorite": "Marcar como favorita"
     },
     "type": "Tipo",
     "unrecognizedType": "La IA ha detectado «{value}», que no es un tipo admitido. Elige abajo el tipo más cercano; puedes dejar «{value}» como subtipo.",
@@ -389,8 +389,10 @@
     "boxLabel": "Prenda {number}",
     "create": "{count, plural, =0 {Crear prendas} one {Crear # prenda} other {Crear # prendas}}",
     "createFailed": "No se ha podido dividir la foto",
+    "createNew": "Crear prenda nueva",
+    "createNewFor": "Crear una prenda nueva a partir de la prenda {number}",
     "created": "{count, plural, one {Se ha creado # prenda a partir de esta foto} other {Se han creado # prendas a partir de esta foto}}",
-    "description": "Localiza cada prenda en esta foto y añádela al armario por separado.",
+    "description": "Recorta la foto de esta prenda o crea una prenda distinta por cada una que aparece.",
     "detectFailed": "La IA no ha podido analizar esta foto.",
     "detecting": "Buscando prendas…",
     "errors": {
@@ -399,11 +401,16 @@
       "visionDisabled": "La detección automática de prendas está desactivada. Añade un recuadro por cada prenda."
     },
     "hint": "Arrastra un recuadro para moverlo o una esquina para cambiar su tamaño.",
+    "keepNote": "La prenda {number} solo sustituye la foto de esta prenda. El nombre y los detalles no cambian y puedes restaurar la foto original.",
     "noneFound": "No se ha encontrado ninguna prenda. Añade un recuadro y arrástralo sobre una prenda.",
     "photoAlt": "La foto a dividir",
+    "photoUpdated": "Foto actualizada",
     "removeBox": "Quitar la prenda {number}",
     "retry": "Volver a intentar",
-    "title": "Dividir la foto"
+    "title": "Dividir la foto",
+    "updateAndCreate": "{count, plural, one {Actualizar la foto y crear # prenda} other {Actualizar la foto y crear # prendas}}",
+    "updatePhoto": "Actualizar la foto",
+    "updatedAndCreated": "{count, plural, one {Foto actualizada y # prenda creada} other {Foto actualizada y # prendas creadas}}"
   },
   "title": "Mi armario",
   "uploadQueue": {
